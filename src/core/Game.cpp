@@ -1,0 +1,105 @@
+#include "Game.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <numbers>
+
+namespace Core
+{
+    Game::Game() { reset(); }
+
+    void Game::reset()
+    {
+        m_selectedMonster = nullptr;
+        m_monsters.clear();
+        m_monolithe = Monolithe{};
+        m_player = Player{};
+        m_waveNumber = 0;
+        m_nextWaveIn = 0.f;
+        m_waitingForWave = false;
+        startNextWave();
+    }
+
+    void Game::startNextWave()
+    {
+        m_selectedMonster = nullptr;
+        m_monsters.clear();
+        m_waitingForWave = false;
+        m_nextWaveIn = 0.f;
+        ++m_waveNumber;
+        const auto count = std::min<std::size_t>(3 + m_waveNumber, 12);
+        constexpr float pi = std::numbers::pi_v<float>;
+        const float offset = -pi / 2.f + float((m_waveNumber - 1) % 16) * pi / 8.f;
+        for (std::size_t i = 0; i < count; ++i)
+        {
+            const float angle = offset + 2.f * pi * float(i) / float(count);
+            spawnMonster({Arena::center.x + int(std::lround(Arena::spawnRadius * std::cos(angle))),
+                          Arena::center.y + int(std::lround(Arena::spawnRadius * std::sin(angle)))});
+        }
+    }
+
+    void Game::beginIntermission()
+    {
+        m_selectedMonster = nullptr;
+        m_waitingForWave = true;
+        m_nextWaveIn = waveDelay;
+    }
+
+    Monster& Game::spawnMonster(Position position)
+    {
+        m_waitingForWave = false;
+        m_nextWaveIn = 0.f;
+        m_monsters.push_back(std::make_unique<Monster>(m_monolithe, position));
+        return *m_monsters.back();
+    }
+
+    void Game::onUpdate(float deltaTime)
+    {
+        if (isLost() || !std::isfinite(deltaTime) || deltaTime <= 0.f)
+            return;
+        if (m_waitingForWave)
+        {
+            m_nextWaveIn = std::max(0.f, m_nextWaveIn - deltaTime);
+            if (m_nextWaveIn == 0.f)
+                startNextWave();
+            return;
+        }
+        m_monolithe.onUpdate(deltaTime);
+        for (auto& monster : m_monsters)
+            monster->onUpdate(deltaTime);
+        if (m_selectedMonster && !m_selectedMonster->isAlive())
+            m_selectedMonster = nullptr;
+        if (isWaveCleared())
+            beginIntermission();
+    }
+
+    void Game::selectMonster(Monster* monster)
+    {
+        const bool owned = std::any_of(m_monsters.begin(), m_monsters.end(),
+            [monster](const auto& candidate) { return candidate.get() == monster; });
+        m_selectedMonster = owned && monster->isAlive() ? monster : nullptr;
+    }
+
+    bool Game::castBasicSpell()
+    {
+        if (isLost() || !m_selectedMonster)
+            return false;
+        const bool cast = m_player.castBasicSpell(*m_selectedMonster);
+        if (!m_selectedMonster->isAlive())
+            m_selectedMonster = nullptr;
+        if (isWaveCleared() && !m_waitingForWave)
+            beginIntermission();
+        return cast;
+    }
+
+    std::size_t Game::getAliveMonsterCount() const
+    {
+        return std::count_if(m_monsters.begin(), m_monsters.end(),
+            [](const auto& monster) { return monster->isAlive(); });
+    }
+
+    bool Game::isWaveCleared() const
+    {
+        return !isLost() && getAliveMonsterCount() == 0;
+    }
+}

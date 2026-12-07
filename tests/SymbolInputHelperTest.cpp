@@ -5,7 +5,7 @@
 #include <stdexcept>
 
 using namespace std::chrono_literals;
-using namespace mage::input;
+using namespace Input;
 
 namespace
 {

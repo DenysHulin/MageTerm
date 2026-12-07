@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-namespace mage::input
+namespace Input
 {
     struct Point
     {

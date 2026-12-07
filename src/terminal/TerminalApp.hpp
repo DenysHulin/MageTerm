@@ -1,8 +1,8 @@
 #pragma once
 
-namespace mageterm
+namespace Terminal
 {
-    class TerminalApp
+    class App
     {
         public:
             int run();

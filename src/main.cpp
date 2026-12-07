@@ -2,6 +2,6 @@
 
 int main()
 {
-    mageterm::TerminalApp app;
+    Terminal::App app;
     return app.run();
 }

@@ -6,26 +6,10 @@
 #include <string_view>
 #include <span>
 
-namespace mage::render
+#include "../utilities/utilities.hpp"
+
+namespace Render
 {
-    struct Position
-    {
-        int x{};
-        int y{};
-    };
-
-    struct Size
-    {
-        int width{};
-        int height{};
-    };
-
-    struct Rect
-    {
-        Position position;
-        Size size;
-    };
-
     using Color = ftxui::Color;
 
     [[nodiscard]] Size getSize(const ftxui::Screen& screen);

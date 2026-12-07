@@ -1,0 +1,28 @@
+#pragma once
+
+#include "../damage/Damage.hpp"
+#include <map>
+
+namespace Core
+{
+    class Destructible
+    {
+        public:
+            explicit Destructible(float maxLife = 100.f);
+            virtual ~Destructible() = default;
+            void onTakingDamage(Damage damage);
+            void setResistance(Damage::Type type, float percent);
+            [[nodiscard]] float getLife() const { return m_life; }
+            [[nodiscard]] float getMaxLife() const { return m_maxLife; }
+            [[nodiscard]] bool isAlive() const { return m_life > 0.f; }
+
+        protected:
+            virtual void onDeath() = 0;
+            virtual void reduceDamage(Damage& damage);
+
+        private:
+            float m_life;
+            float m_maxLife;
+            std::map<Damage::Type, float> m_resistances;
+    };
+}

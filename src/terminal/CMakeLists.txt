@@ -1,5 +1,6 @@
 add_library(mageterm_terminal STATIC
     TerminalApp.cpp
+    GameView.cpp
     ../rendering/RenderHelper.cpp
 )
 

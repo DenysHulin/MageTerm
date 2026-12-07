@@ -8,7 +8,7 @@ jamais pendant un appui maintenu.
 ```cpp
 #include "SymbolInputHelper.hpp"
 
-mage::input::SymbolInputHelper symbols;
+Input::SymbolInputHelper symbols;
 symbols.addSymbol("croix", {
     {{0, 5}, {10, 5}},
     {{5, 0}, {5, 10}}

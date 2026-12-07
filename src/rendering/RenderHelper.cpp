@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace mage::render
+namespace Render
 {
     Size getSize(const ftxui::Screen& screen)
     {

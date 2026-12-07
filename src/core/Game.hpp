@@ -1,0 +1,50 @@
+#pragma once
+
+#include "monolithe/Monolithe.hpp"
+#include "monsters/Monster.hpp"
+#include "player/Player.hpp"
+
+#include <memory>
+#include <vector>
+
+namespace Core
+{
+    // Monsters target the owned monolith. Dead monsters are removed only between
+    // waves, after clearing the selection, so selected pointers stay valid.
+    class Game
+    {
+        public:
+            Game();
+            Game(const Game&) = delete;
+            Game& operator=(const Game&) = delete;
+            Game(Game&&) = delete;
+            Game& operator=(Game&&) = delete;
+
+            void reset();
+            void onUpdate(float deltaTime);
+            Monster& spawnMonster(Position position);
+            void selectMonster(Monster* monster);
+            [[nodiscard]] bool castBasicSpell();
+            [[nodiscard]] bool isWaveCleared() const;
+            [[nodiscard]] std::size_t getWaveNumber() const { return m_waveNumber; }
+            [[nodiscard]] std::size_t getAliveMonsterCount() const;
+            [[nodiscard]] float getNextWaveIn() const { return m_nextWaveIn; }
+            static constexpr float waveDelay = 4.f;
+            [[nodiscard]] bool isLost() const { return !m_monolithe.isAlive(); }
+            [[nodiscard]] const Monolithe& getMonolithe() const { return m_monolithe; }
+            [[nodiscard]] const Player& getPlayer() const { return m_player; }
+            [[nodiscard]] const Monster* getSelectedMonster() const { return m_selectedMonster; }
+            [[nodiscard]] const auto& getMonsters() const { return m_monsters; }
+
+        private:
+            void startNextWave();
+            void beginIntermission();
+            Monolithe m_monolithe;
+            std::vector<std::unique_ptr<Monster>> m_monsters;
+            Player m_player;
+            Monster* m_selectedMonster = nullptr;
+            std::size_t m_waveNumber = 0;
+            float m_nextWaveIn = 0.f;
+            bool m_waitingForWave = false;
+    };
+}

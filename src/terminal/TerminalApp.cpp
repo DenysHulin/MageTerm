@@ -1,55 +1,68 @@
-
 #include "TerminalApp.hpp"
-#include "../rendering/RenderHelper.hpp"
+#include "GameView.hpp"
+
 #include <ftxui/component/component.hpp>
+#include <ftxui/component/event.hpp>
+#include <ftxui/component/loop.hpp>
 #include <ftxui/component/screen_interactive.hpp>
-#include <ftxui/dom/elements.hpp>
+#include <ftxui/dom/node.hpp>
 
-#include <array>
-#include <string_view>
+#include <algorithm>
+#include <chrono>
+#include <memory>
+#include <thread>
 
-namespace mageterm
+namespace Terminal
 {
-    int TerminalApp::run()
+    namespace
     {
-        using namespace mage::render;
-
-        auto screen = ftxui::Screen::Create(
-            ftxui::Dimension::Full(),
-            ftxui::Dimension::Full()
-        );
-
-        constexpr std::array<std::string_view, 3> monster{
-            R"(/\_/\)",
-            R"( o o )",
-            R"( \_/ )"
+        class GameFrame : public ftxui::Node
+        {
+            public:
+                explicit GameFrame(GameView& view) : m_view(view) {}
+                void Render(ftxui::Screen& screen) override { m_view.render(screen); }
+            private:
+                GameView& m_view;
         };
-
-        const auto center = getCenter(screen);
-
-        drawChar(screen, center, '@', Color::Cyan);
-
-        drawSprite(screen, {10, 5}, monster, Color::Red);
-
-        drawProgressBar(
-            screen,
-            {10, 4},
-            5,
-            0.6f,
-            Color::Green
-        );
-
-        drawText(screen, {2, 1}, "MageTerm", Color::Yellow);
-        drawText(screen, {2, 2}, "Score: 0");
-
-        drawRect(
-            screen,
-            {{0, 0}, getSize(screen)}
-        );
-
-        screen.Print();
-
-        return 0;
     }
 
+    int App::run()
+    {
+        Core::Game game;
+        GameView view(game);
+        auto screen = ftxui::ScreenInteractive::Fullscreen();
+        screen.TrackMouse();
+        const auto quit = screen.ExitLoopClosure();
+        auto component = ftxui::Renderer([&] { return std::make_shared<GameFrame>(view); });
+        component |= ftxui::CatchEvent([&](ftxui::Event event)
+        {
+            if (event == ftxui::Event::Escape || event == ftxui::Event::Character('q'))
+            {
+                quit();
+                return true;
+            }
+            if (event == ftxui::Event::Character('r'))
+            {
+                view.restart();
+                return true;
+            }
+            return event.is_mouse() && view.onMouse(event.mouse());
+        });
+
+        ftxui::Loop loop(&screen, component);
+        auto previous = std::chrono::steady_clock::now();
+        while (!loop.HasQuitted())
+        {
+            const auto now = std::chrono::steady_clock::now();
+            const float deltaTime = std::min(0.1f, std::chrono::duration<float>(now - previous).count());
+            previous = now;
+            if (view.isReady())
+                game.onUpdate(deltaTime);
+            view.onUpdate(deltaTime);
+            screen.PostEvent(ftxui::Event::Custom);
+            loop.RunOnce();
+            std::this_thread::sleep_for(std::chrono::milliseconds(16));
+        }
+        return 0;
+    }
 }
