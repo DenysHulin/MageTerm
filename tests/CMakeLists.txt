@@ -7,13 +7,13 @@ FetchContent_Declare(
 
 FetchContent_MakeAvailable(googletest)
 
-add_executable(symbol_input_tests SymbolInputHelperTest.cpp)
+add_executable(symbol_input_tests SymbolInputHelperTest.cpp LeftGestureTest.cpp)
 target_link_libraries(symbol_input_tests PRIVATE mageterm_input GTest::gtest_main)
 
 include(GoogleTest)
 gtest_discover_tests(symbol_input_tests)
 
-add_executable(gameplay_tests GameplayTest.cpp WaveTest.cpp)
+add_executable(gameplay_tests GameplayTest.cpp WaveTest.cpp ViewportTest.cpp GestureViewTest.cpp SpellCatalogTest.cpp FireCircleTest.cpp MenuTest.cpp)
 target_link_libraries(gameplay_tests PRIVATE
     mageterm_core mageterm_terminal ftxui::component GTest::gtest_main
 )

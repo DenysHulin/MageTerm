@@ -2,6 +2,7 @@
 
 #include "../spells/Spell.hpp"
 #include <vector>
+#include <span>
 
 namespace Core
 {
@@ -10,7 +11,8 @@ namespace Core
     class Player
     {
         public:
-            [[nodiscard]] bool castBasicSpell(Monster& target);
+            [[nodiscard]] bool castBasicSpell(Destructible& target);
+            [[nodiscard]] std::size_t castSpell(const Spell& spell, std::span<Destructible* const> targets);
             [[nodiscard]] float getMana() const { return m_mana; }
             [[nodiscard]] const Spell& getBasicSpell() const { return m_spells.front(); }
 

@@ -22,8 +22,8 @@ FetchContent_Declare(
 
 FetchContent_MakeAvailable(ftxui)
 
-add_subdirectory(src/core)
 add_subdirectory(src/input)
+add_subdirectory(src/core)
 add_subdirectory(src/terminal)
 
 add_executable(MageTerm src/main.cpp)

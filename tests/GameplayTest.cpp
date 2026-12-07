@@ -157,23 +157,23 @@ TEST(Gameplay, InvalidTimeStepsDoNotAdvanceSimulation)
     EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 100);
 }
 
-TEST(GameView, ClickSelectsAndCastsOncePerPressIncludingDrag)
+TEST(GameView, ClickCastsOnReleaseAndTinyJitterDoesNotDuplicateDamage)
 {
     Core::Game game;
     Terminal::GameView view{game};
     auto screen = ftxui::Screen::Create(ftxui::Dimension::Fixed(80), ftxui::Dimension::Fixed(24));
     view.render(screen);
-    ASSERT_TRUE(view.isReady());
-    const auto target = view.toScreen(game.getMonsters().front()->getPosition());
+    const auto target = view.monsterToScreen(game.getMonsters().front()->getPosition());
     EXPECT_TRUE(view.onMouse(mouse(ftxui::Mouse::Left, ftxui::Mouse::Pressed, target.x, target.y)));
+    EXPECT_EQ(game.getSelectedMonster(), nullptr);
+    EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 60);
+    view.onMouse(mouse(ftxui::Mouse::Left, ftxui::Mouse::Pressed, target.x + 1, target.y));
+    view.onMouse(mouse(ftxui::Mouse::Left, ftxui::Mouse::Released, target.x, target.y));
     ASSERT_NE(game.getSelectedMonster(), nullptr);
     EXPECT_FLOAT_EQ(game.getSelectedMonster()->getLife(), 40);
-    view.onMouse(mouse(ftxui::Mouse::Left, ftxui::Mouse::Pressed, target.x + 1, target.y));
-    EXPECT_FLOAT_EQ(game.getSelectedMonster()->getLife(), 40);
-    view.onMouse(mouse(ftxui::Mouse::Left, ftxui::Mouse::Released));
-    EXPECT_FLOAT_EQ(game.getSelectedMonster()->getLife(), 40);
-    // Click on empty arena: the already selected target receives the spell.
-    view.onMouse(mouse(ftxui::Mouse::Left, ftxui::Mouse::Pressed, 3, 5));
+    const auto empty = view.toScreen({0, 0});
+    view.onMouse(mouse(ftxui::Mouse::Left, ftxui::Mouse::Pressed, empty.x, empty.y));
+    view.onMouse(mouse(ftxui::Mouse::Left, ftxui::Mouse::Released, empty.x, empty.y));
     EXPECT_FLOAT_EQ(game.getSelectedMonster()->getLife(), 20);
 }
 
@@ -185,7 +185,7 @@ TEST(GameView, RightButtonWheelAndClicksWithoutTargetDoNoDamage)
     view.render(screen);
     view.onMouse(mouse(ftxui::Mouse::Right, ftxui::Mouse::Pressed));
     view.onMouse(mouse(ftxui::Mouse::WheelUp, ftxui::Mouse::Pressed));
-    view.onMouse(mouse(ftxui::Mouse::Left, ftxui::Mouse::Pressed, 3, 5));
+    view.onMouse(mouse(ftxui::Mouse::Left, ftxui::Mouse::Pressed, view.toScreen({0, 0}).x, view.toScreen({0, 0}).y));
     EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 60);
     EXPECT_EQ(game.getSelectedMonster(), nullptr);
 }
@@ -202,8 +202,9 @@ TEST(GameView, SmallTerminalBlocksClicksAndRenderingShowsCurrentHealth)
     view.restart();
     auto screen = ftxui::Screen::Create(ftxui::Dimension::Fixed(80), ftxui::Dimension::Fixed(24));
     view.render(screen);
-    const auto target = view.toScreen(game.getMonsters().front()->getPosition());
+    const auto target = view.monsterToScreen(game.getMonsters().front()->getPosition());
     view.onMouse(mouse(ftxui::Mouse::Left, ftxui::Mouse::Pressed, target.x, target.y));
+    view.onMouse(mouse(ftxui::Mouse::Left, ftxui::Mouse::Released, target.x, target.y));
     screen.Clear();
     view.render(screen);
     EXPECT_NE(screen.ToString().find("40/60 PV"), std::string::npos);

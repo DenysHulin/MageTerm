@@ -54,9 +54,19 @@ Les sorts ne se limitent pas aux dégâts : le catalogue doit aussi couvrir la
 protection, le blocage, les soins et le contrôle. Leurs cibles, effets, coûts et
 contraintes restent à concevoir.
 
-L’affectation des boutons, le ciblage et la distinction entre un clic et le début
-d’un dessin restent à préciser. Le retour visuel doit permettre de comprendre
-le dessin reconnu, le sort lancé ou un échec de reconnaissance.
+Décision validée le 7 décembre 2026 : le dessin utilise le bouton gauche.
+Le prototype distingue un clic court, dont le sort de base part au relâchement,
+d’un maintien ou déplacement qui constitue un dessin. Le ciblage des autres
+sorts et le protocole de fusion restent à préciser. Le retour visuel montre le
+tracé et la reconnaissance ; les références de diagnostic ne définissent pas
+le catalogue des sorts ni leurs effets.
+
+Premier sort gestuel validé le 7 décembre 2026 : un cercle déclenche un sort de
+feu qui blesse tous les monstres présents dans le cercle dessiné. Les dégâts des
+sorts s’appliquent également au monolithe lorsqu’il est une cible de leur effet,
+notamment lorsqu’il se trouve dans la zone du cercle. Le prototype
+utilise provisoirement 20 dégâts de feu et un coût de mana nul ; ces valeurs ne
+fixent pas l’équilibrage définitif. Le trait et la croix restent des diagnostics.
 
 ## Catalogue et fusions
 
@@ -70,9 +80,12 @@ Tous les sorts restent fusionnables selon le catalogue prévu, y compris les sor
 issus de fusions. Cela ne fixe pas encore une recette pour chaque combinaison
 possible ; la couverture exacte du catalogue reste à définir.
 
-L’ordre des gestes, leur délai d’enchaînement, la validation d’une fusion, le
-traitement d’une combinaison sans recette et la contribution d’un sort simple
-à une fusion restent ouverts. Aucun de ces choix n’est imposé ici.
+Décision validée le 7 décembre 2026 : la fusion est validée automatiquement
+après un délai sans nouveau symbole. La durée de ce délai reste à choisir ; elle
+est distincte de l’attente entre les traits d’un seul symbole. L’ordre des gestes,
+le traitement d’une combinaison sans recette et la contribution d’un sort simple
+à une fusion restent ouverts. La première recette reste à définir avant une
+fusion jouable ; cette décision ne signifie pas que les fusions sont implémentées.
 
 ## Grimoire et progression entre les parties
 
@@ -114,7 +127,7 @@ interrompue ne détruise la progression précédente.
 ## Points de conception à trancher
 
 - Le mage est-il une présence fixe, une entité déplaçable ou seulement le rôle du joueur ?
-- Quels boutons, gestes et modes de ciblage correspondent aux sorts ?
+- Quels gestes et modes de ciblage correspondent aux autres sorts, le dessin utilisant le bouton gauche ?
 - Comment enchaîner et valider les composants d’une fusion, dont les sorts simples ?
 - Quelles recettes existent, notamment pour les sorts déjà issus d’une fusion ?
 - Comment gagner les sorts de base, et que donnent précisément les boss ?

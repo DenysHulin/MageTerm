@@ -1,0 +1,207 @@
+#include "Game.hpp"
+#include "../src/terminal/GameView.hpp"
+#include <ftxui/component/mouse.hpp>
+#include <ftxui/screen/screen.hpp>
+#include <gtest/gtest.h>
+
+namespace
+{
+    using Command = Terminal::GameView::MenuCommand;
+    auto screen(int width = 80, int height = 24)
+    {
+        return ftxui::Screen::Create(ftxui::Dimension::Fixed(width), ftxui::Dimension::Fixed(height));
+    }
+    bool mouse(Terminal::GameView& view, Position p, bool down)
+    {
+        ftxui::Mouse event;
+        event.button = ftxui::Mouse::Left;
+        event.motion = down ? ftxui::Mouse::Pressed : ftxui::Mouse::Released;
+        event.x = p.x;
+        event.y = p.y;
+        return view.onMouse(event);
+    }
+    void click(Terminal::GameView& view, Command command)
+    {
+        const auto p = view.getButtonBounds(command).position;
+        mouse(view, p, true);
+        mouse(view, p, false);
+    }
+    void destroyMonolithe(Core::Game& game)
+    {
+        Core::Destructible* target = &game.getMonolithe();
+        ASSERT_EQ(game.castAreaSpell(Core::Spell{{100, Core::Damage::Fire}}, {&target, 1}), 1u);
+    }
+}
+
+TEST(Menu, SummaryShowsActualWaveAndEnemies)
+{
+    Core::Game game;
+    std::vector<Core::Destructible*> enemies;
+    for (const auto& enemy : game.getMonsters())
+        enemies.push_back(enemy.get());
+    ASSERT_EQ(game.castAreaSpell(Core::Spell{{100, Core::Damage::Fire}}, enemies), 4u);
+    game.onUpdate(Core::Game::waveDelay);
+    destroyMonolithe(game);
+    Terminal::GameView view{game};
+    auto output = screen();
+    view.render(output);
+    const auto text = output.ToString();
+    EXPECT_NE(text.find("PARTIE TERMINEE"), std::string::npos);
+    EXPECT_NE(text.find("Vague atteinte : 2"), std::string::npos);
+    EXPECT_NE(text.find("Ennemis encore en vie : 5"), std::string::npos);
+    EXPECT_NE(text.find("[ Recommencer ]"), std::string::npos);
+    EXPECT_NE(text.find("[ Quitter ]"), std::string::npos);
+}
+
+TEST(Menu, RestartWorksOnReleaseDuringAndAfterGame)
+{
+    for (bool lost : {false, true})
+    {
+        Core::Game game;
+        if (lost)
+            destroyMonolithe(game);
+        else
+            game.getMonolithe().onTakingDamage({20, Core::Damage::Normal});
+        Terminal::GameView view{game};
+        auto output = screen();
+        view.render(output);
+        const auto p = view.getButtonBounds(Command::Restart).position;
+        mouse(view, p, true);
+        EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), lost ? 0 : 80);
+        mouse(view, p, false);
+        EXPECT_FALSE(game.isLost());
+        EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 100);
+        EXPECT_EQ(game.getWaveNumber(), 1u);
+        EXPECT_EQ(game.getAliveMonsterCount(), 4u);
+        EXPECT_EQ(game.getSelectedMonster(), nullptr);
+        EXPECT_FALSE(view.wantsToQuit());
+        EXPECT_FALSE(view.getLastRecognition());
+    }
+}
+
+TEST(Menu, QuitRequiresPressAndReleaseOnSameButton)
+{
+    Core::Game game;
+    Terminal::GameView view{game};
+    auto output = screen();
+    view.render(output);
+    const auto quit = view.getButtonBounds(Command::Quit).position;
+    mouse(view, quit, false);
+    EXPECT_FALSE(view.wantsToQuit());
+    mouse(view, quit, true);
+    EXPECT_FALSE(view.wantsToQuit());
+    mouse(view, quit, false);
+    EXPECT_TRUE(view.wantsToQuit());
+}
+
+TEST(Menu, DraggingBetweenButtonsDoesNotActivateEither)
+{
+    Core::Game game;
+    game.getMonolithe().onTakingDamage({20, Core::Damage::Normal});
+    Terminal::GameView view{game};
+    auto output = screen();
+    view.render(output);
+    mouse(view, view.getButtonBounds(Command::Restart).position, true);
+    mouse(view, view.getButtonBounds(Command::Quit).position, true);
+    mouse(view, view.getButtonBounds(Command::Quit).position, false);
+    EXPECT_FALSE(view.wantsToQuit());
+    EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 80);
+    click(view, Command::Restart);
+    EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 100);
+}
+
+TEST(Menu, DraggingInkOntoQuitCannotExit)
+{
+    Core::Game game;
+    Terminal::GameView view{game};
+    auto output = screen();
+    view.render(output);
+    mouse(view, {32, 12}, true);
+    mouse(view, {44, 12}, true);
+    mouse(view, view.getButtonBounds(Command::Quit).position, true);
+    mouse(view, view.getButtonBounds(Command::Quit).position, false);
+    view.onUpdate(1.f);
+    EXPECT_FALSE(view.wantsToQuit());
+    EXPECT_FALSE(view.getLastRecognition());
+    EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 100);
+}
+
+TEST(Menu, FocusLossCancelsArmedButtonAndAllowsNextClick)
+{
+    Core::Game game;
+    Terminal::GameView view{game};
+    auto output = screen();
+    view.render(output);
+    const auto quit = view.getButtonBounds(Command::Quit).position;
+    mouse(view, quit, true);
+    view.setFocused(false);
+    view.setFocused(true);
+    mouse(view, quit, false);
+    EXPECT_FALSE(view.wantsToQuit());
+    click(view, Command::Quit);
+    EXPECT_TRUE(view.wantsToQuit());
+}
+
+TEST(Menu, ResizeCancelsArmedButtonAndUpdatesBounds)
+{
+    Core::Game game;
+    Terminal::GameView view{game};
+    auto small = screen();
+    view.render(small);
+    const auto oldQuit = view.getButtonBounds(Command::Quit).position;
+    mouse(view, oldQuit, true);
+    auto large = screen(120, 40);
+    view.render(large);
+    const auto newQuit = view.getButtonBounds(Command::Quit).position;
+    EXPECT_NE(oldQuit.y, newQuit.y);
+    mouse(view, newQuit, false);
+    EXPECT_FALSE(view.wantsToQuit());
+    click(view, Command::Quit);
+    EXPECT_TRUE(view.wantsToQuit());
+}
+
+TEST(Menu, MouseQuitRemainsAvailableWhenTerminalIsTooSmallForArena)
+{
+    Core::Game game;
+    Terminal::GameView view{game};
+    auto output = screen(40, 10);
+    view.render(output);
+    EXPECT_FALSE(view.isReady());
+    EXPECT_NE(output.ToString().find("[ Quitter ]"), std::string::npos);
+    click(view, Command::Quit);
+    EXPECT_TRUE(view.wantsToQuit());
+}
+
+TEST(Menu, DefeatCancelsHeldInputAndCannotTurnReleaseIntoRestart)
+{
+    Core::Game game;
+    Terminal::GameView view{game};
+    auto output = screen();
+    view.render(output);
+    mouse(view, {32, 12}, true);
+    destroyMonolithe(game);
+    output.Clear();
+    view.render(output);
+    const auto restart = view.getButtonBounds(Command::Restart).position;
+    mouse(view, restart, true);
+    mouse(view, restart, false);
+    EXPECT_TRUE(game.isLost());
+    click(view, Command::Restart);
+    EXPECT_FALSE(game.isLost());
+}
+
+TEST(Menu, SummaryBackgroundDoesNotCaptureGesturesOrDamageEnemies)
+{
+    Core::Game game;
+    Terminal::GameView view{game};
+    destroyMonolithe(game);
+    auto output = screen();
+    view.render(output);
+    mouse(view, {32, 12}, true);
+    mouse(view, {44, 12}, true);
+    mouse(view, {44, 12}, false);
+    view.onUpdate(1.f);
+    EXPECT_FALSE(view.getLastRecognition());
+    EXPECT_EQ(game.getWaveNumber(), 1u);
+    EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 60);
+}

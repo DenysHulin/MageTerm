@@ -159,7 +159,7 @@ TEST(WaveView, ArenaCenterAndMouseSelectionFollowTerminalSize)
         EXPECT_NEAR(center.y, size.height / 2, 1);
         for (const auto& monster : game.getMonsters())
         {
-            const auto p = view.toScreen(monster->getPosition());
+            const auto p = view.monsterToScreen(monster->getPosition());
             EXPECT_GT(p.x, 2);
             EXPECT_LT(p.x, size.width - 3);
             EXPECT_GT(p.y, 5);
@@ -170,10 +170,10 @@ TEST(WaveView, ArenaCenterAndMouseSelectionFollowTerminalSize)
             event.x = p.x;
             event.y = p.y;
             ASSERT_TRUE(view.onMouse(event));
-            EXPECT_EQ(game.getSelectedMonster(), monster.get());
-            EXPECT_FLOAT_EQ(monster->getLife(), 40);
             event.motion = ftxui::Mouse::Released;
             view.onMouse(event);
+            EXPECT_EQ(game.getSelectedMonster(), monster.get());
+            EXPECT_FLOAT_EQ(monster->getLife(), 40);
         }
         EXPECT_NE(screen.ToString().find("Vague : 1 | Ennemis : 4"), std::string::npos);
     }

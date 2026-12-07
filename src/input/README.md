@@ -38,14 +38,32 @@ et démarre immédiatement le suivant. `cancel()` abandonne le dessin en cours
 (par exemple à la perte de focus), sans effacer les références.
 
 La cible CMake `mageterm_input` fournit le helper et son répertoire d'inclusion.
-Elle est liée à `mageterm_terminal`. Le programme actuel affiche une image fixe
-et quitte : il faudra appeler le helper depuis une boucle interactive pour lire
-la souris. Avec FTXUI, router les événements `Mouse::Left` vers ces méthodes ;
-ne pas traiter la molette ou le bouton droit comme un relâchement gauche.
-Prévoir un timer qui appelle `update()` même sans mouvement de souris.
+Elle est liée à `mageterm_terminal`. L’application utilise maintenant
+`LeftGestureInput` dans la boucle FTXUI : les événements `Mouse::Left` alimentent
+la capture, et `update()` est appelé à chaque frame, même sans événement souris.
+La molette et le bouton droit ne sont pas traités comme des relâchements gauches.
+
+`LeftGestureInput` retourne un `Click` au relâchement d’un appui court, ou un
+`SymbolResult` après le délai d’un dessin. Il ne retourne jamais les deux pour
+le même appui. Ses seuils par défaut sont : 250 ms pour le maintien, 3 unités
+physiques pour le déplacement et 500 ms après le dernier trait. Passer des
+coordonnées X en cellules et Y multipliées par le rapport hauteur/largeur des
+cellules, comme le fait `Terminal::GameView`. Les références sont exprimées dans
+le même espace physique.
+
+La vue charge ses références depuis `Core::SpellCatalog`. `trait` et `croix`
+restent des diagnostics sans effet de combat. `cercle` déclenche le cercle de feu
+`fire.circle`. Elle affiche les traits et le résultat, accessible également par
+`getLastRecognition()` ; `match.name` est l’identifiant du symbole, distinct de
+son libellé affiché. Un clic droit, Échap, une perte de focus, un changement
+de projection ou une sortie du plateau pendant l’appui annule la capture.
+`cancel()` ignore les mouvements suivants jusqu’au relâchement ; `reset()` permet
+une nouvelle capture après une perte et un retour de focus. Les références sont
+conservées lors de ces opérations.
 
 Les références sont des polylignes, sans segment entre deux traits. Plusieurs
-exemples peuvent partager le même nom. Aucun symbole de gameplay n'est fourni.
+exemples peuvent partager le même nom. Le catalogue du prototype fournit
+maintenant le cercle de feu ainsi que deux références de diagnostic.
 La comparaison rééchantillonne les traits puis compare leurs nuages de points,
 après centrage et mise à l'échelle uniforme. Elle accepte une position, une taille,
 un ordre et un sens de tracé différents. Elle conserve l'orientation et les
@@ -65,3 +83,8 @@ les mêmes proportions pour les références et les entrées, ou multiplier les
 coordonnées Y par le rapport hauteur/largeur des cellules des deux côtés.
 Utiliser une seule boucle/thread pour les appels, avec des instants monotones
 issus de `steady_clock` (fournis automatiquement par défaut).
+
+`CircleArea::fromDrawing()` conserve les coordonnées physiques d’origine pour
+le ciblage du cercle de feu. La zone est l’ellipse inscrite dans les bornes du
+tracé reconnu, incluant le bord. Les traits sans longueur sont ignorés, comme
+par le reconnaisseur : un clic isolé éloigné ne peut pas agrandir la zone de dégâts.

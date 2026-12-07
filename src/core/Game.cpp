@@ -92,6 +92,31 @@ namespace Core
         return cast;
     }
 
+    std::size_t Game::castAreaSpell(const Spell& spell, std::span<Destructible* const> targets)
+    {
+        if (isLost())
+            return 0;
+        std::vector<Destructible*> ownedTargets;
+        for (const auto& monster : m_monsters)
+            if (monster->isAlive() && std::find(targets.begin(), targets.end(), monster.get()) != targets.end())
+                ownedTargets.push_back(monster.get());
+        if (m_monolithe.isAlive() && std::find(targets.begin(), targets.end(), &m_monolithe) != targets.end())
+            ownedTargets.push_back(&m_monolithe);
+        const auto count = m_player.castSpell(spell, ownedTargets);
+        if (isLost())
+        {
+            m_selectedMonster = nullptr;
+            m_waitingForWave = false;
+            m_nextWaveIn = 0.f;
+            return count;
+        }
+        if (m_selectedMonster && !m_selectedMonster->isAlive())
+            m_selectedMonster = nullptr;
+        if (isWaveCleared() && !m_waitingForWave)
+            beginIntermission();
+        return count;
+    }
+
     std::size_t Game::getAliveMonsterCount() const
     {
         return std::count_if(m_monsters.begin(), m_monsters.end(),

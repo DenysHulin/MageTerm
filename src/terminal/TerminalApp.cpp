@@ -10,17 +10,29 @@
 #include <algorithm>
 #include <chrono>
 #include <memory>
+#include <iostream>
 #include <thread>
 
 namespace Terminal
 {
     namespace
     {
+        class FocusReporting
+        {
+            public:
+                FocusReporting() { std::cout << "\x1b[?1004h" << std::flush; }
+                ~FocusReporting() { std::cout << "\x1b[?1004l" << std::flush; }
+        };
+
         class GameFrame : public ftxui::Node
         {
             public:
                 explicit GameFrame(GameView& view) : m_view(view) {}
-                void Render(ftxui::Screen& screen) override { m_view.render(screen); }
+                void Render(ftxui::Screen& screen) override
+                {
+                    m_view.setCellAspect(terminalCellAspect());
+                    m_view.render(screen);
+                }
             private:
                 GameView& m_view;
         };
@@ -36,6 +48,20 @@ namespace Terminal
         auto component = ftxui::Renderer([&] { return std::make_shared<GameFrame>(view); });
         component |= ftxui::CatchEvent([&](ftxui::Event event)
         {
+            // FTXUI 5 normalizes CSI O (focus out) to F3. Cancel for both,
+            // without disabling input: a genuine F3 has no following focus-in.
+            if (event == ftxui::Event::F3)
+            {
+                view.cancelGesture();
+                return true;
+            }
+            if (event.input() == "\x1b[O" || event.input() == "\x1b[I")
+            {
+                view.setFocused(event.input() == "\x1b[I");
+                return true;
+            }
+            if (event == ftxui::Event::Escape && view.cancelGesture())
+                return true;
             if (event == ftxui::Event::Escape || event == ftxui::Event::Character('q'))
             {
                 quit();
@@ -46,10 +72,18 @@ namespace Terminal
                 view.restart();
                 return true;
             }
-            return event.is_mouse() && view.onMouse(event.mouse());
+            if (event.is_mouse())
+            {
+                const bool consumed = view.onMouse(event.mouse());
+                if (view.wantsToQuit())
+                    quit();
+                return consumed;
+            }
+            return false;
         });
 
         ftxui::Loop loop(&screen, component);
+        FocusReporting focusReporting;
         auto previous = std::chrono::steady_clock::now();
         while (!loop.HasQuitted())
         {

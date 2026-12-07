@@ -5,6 +5,7 @@
 #include "player/Player.hpp"
 
 #include <memory>
+#include <span>
 #include <vector>
 
 namespace Core
@@ -25,12 +26,14 @@ namespace Core
             Monster& spawnMonster(Position position);
             void selectMonster(Monster* monster);
             [[nodiscard]] bool castBasicSpell();
+            [[nodiscard]] std::size_t castAreaSpell(const Spell& spell, std::span<Destructible* const> targets);
             [[nodiscard]] bool isWaveCleared() const;
             [[nodiscard]] std::size_t getWaveNumber() const { return m_waveNumber; }
             [[nodiscard]] std::size_t getAliveMonsterCount() const;
             [[nodiscard]] float getNextWaveIn() const { return m_nextWaveIn; }
             static constexpr float waveDelay = 4.f;
             [[nodiscard]] bool isLost() const { return !m_monolithe.isAlive(); }
+            [[nodiscard]] Monolithe& getMonolithe() { return m_monolithe; }
             [[nodiscard]] const Monolithe& getMonolithe() const { return m_monolithe; }
             [[nodiscard]] const Player& getPlayer() const { return m_player; }
             [[nodiscard]] const Monster* getSelectedMonster() const { return m_selectedMonster; }
