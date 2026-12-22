@@ -3,7 +3,8 @@
 Le catalogue est défini dans `src/core/spells/SpellCatalog.hpp` et construit par
 `Core::prototypeCatalog()` dans le fichier `.cpp`. La construction vérifie les
 données avant leur utilisation. Il n’y a pas encore de fichier de catalogue
-externe, de sauvegarde ou de recette de fusion jouable.
+externe ni de recette de fusion jouable. Les découvertes ont maintenant une
+[sauvegarde versionnée](SAVE.md).
 
 ## Données
 
@@ -24,8 +25,12 @@ constantes. `registerSymbols()` installe tous les exemples dans la capture.
 Les découvertes et la disponibilité sont indépendantes : découvrir une recette
 ne donne pas ses sorts, accorder un sort pour une partie ne le découvre pas, et
 vider le livre de partie ne vide pas le grimoire. Les opérations sont idempotentes
-et refusent les identifiants inconnus. Le prototype ne les utilise pas encore
-pour décider des acquisitions ; ce choix attend C04 et la persistance attend C07.
+et refusent les identifiants inconnus. `Core::Progression` inscrit un sort au
+grimoire dès sa mise à disposition dans la partie et enregistre la découverte.
+Le prototype rend `basic` et `fire.circle` disponibles dès le départ. Les futures
+récompenses utiliseront `grantSpell()` ; leurs conditions restent à définir en C04.
+`discoverRecipe()` enregistre une recette sans accorder son résultat. Ces types
+n’autorisent pas de reprendre une partie interrompue.
 
 ## Contenu jouable
 
@@ -66,3 +71,11 @@ une recette encore inconnue est donc représentable. L’ordre et les répétiti
 sont conservés tels qu’écrits. Aucun ordre de reconnaissance, délai de fusion,
 algorithme de correspondance ou verrou de découverte n’est imposé par ces types.
 Les choix C02/C03 restent nécessaires pour une fusion jouable.
+
+## Squelette de correspondance des fusions
+
+`FusionSequence` fournit une recherche paramétrable ordonnée ou non ordonnée,
+avec attente d’inactivité, suspension pendant la capture, annulation et détection
+d’ambiguïtés. Il ne lance aucun effet et ne modifie pas les découvertes ni la
+disponibilité. Il n’est pas relié au combat et aucune recette n’est ajoutée au
+catalogue du prototype. Voir [FUSIONS.md](FUSIONS.md) pour l’API et les fiches à remplir.

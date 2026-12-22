@@ -1,0 +1,255 @@
+#include "progression/Progression.hpp"
+#include <gtest/gtest.h>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <cstdlib>
+#include <fcntl.h>
+#include <sys/file.h>
+#include <unistd.h>
+
+namespace
+{
+    Core::CatalogData definitions()
+    {
+        return {{}, {{"a", "A", std::nullopt}, {"b", "B", std::nullopt},
+                      {"ab", "AB", std::nullopt}}, {{"a_b", {"a", "b"}, "ab"}}};
+    }
+
+    class ProgressionTest : public testing::Test
+    {
+        protected:
+            Core::SpellCatalog catalog{definitions()};
+            std::filesystem::path directory;
+            std::filesystem::path file;
+            void SetUp() override
+            {
+                char pattern[] = "/tmp/mageterm-progress-XXXXXX";
+                const auto* path = mkdtemp(pattern);
+                ASSERT_NE(path, nullptr);
+                directory = path;
+                file = directory / "progression.save";
+            }
+            void TearDown() override
+            {
+                std::error_code ignored;
+                if (!directory.empty()) std::filesystem::remove_all(directory, ignored);
+            }
+            void write(const std::string& text)
+            {
+                std::ofstream output(file, std::ios::binary);
+                output << text;
+            }
+            std::string read() const
+            {
+                std::ifstream input(file, std::ios::binary);
+                return {std::istreambuf_iterator<char>(input), {}};
+            }
+            Core::SpellDiscoveries knownA() const
+            {
+                Core::SpellDiscoveries result;
+                result.discoverSpell(catalog, "a");
+                return result;
+            }
+    };
+}
+
+TEST_F(ProgressionTest, MissingSaveStartsEmptyWithoutCreatingFiles)
+{
+    const auto nested = directory / "not-created" / "progression.save";
+    Core::ProgressionStore store(nested, catalog);
+    const auto loaded = store.load();
+    EXPECT_EQ(loaded.status, Core::StoreStatus::Missing);
+    EXPECT_TRUE(loaded.discoveries.spells().empty());
+    EXPECT_FALSE(std::filesystem::exists(nested.parent_path()));
+}
+
+TEST_F(ProgressionTest, RoundTripKeepsSpellAndRecipeKnowledgeInStableOrder)
+{
+    Core::SpellDiscoveries known;
+    known.discoverSpell(catalog, "b");
+    known.discoverSpell(catalog, "a");
+    known.discoverRecipe(catalog, "a_b");
+    Core::ProgressionStore store(file, catalog);
+    ASSERT_EQ(store.load().status, Core::StoreStatus::Missing);
+    ASSERT_EQ(store.save(known).status, Core::StoreStatus::Saved);
+    const auto text = read();
+    EXPECT_LT(text.find("\"a\""), text.find("\"b\""));
+    Core::ProgressionStore second(file, catalog);
+    auto loaded = second.load();
+    ASSERT_EQ(loaded.status, Core::StoreStatus::Loaded);
+    EXPECT_TRUE(loaded.discoveries.knowsSpell("a"));
+    EXPECT_TRUE(loaded.discoveries.knowsSpell("b"));
+    EXPECT_TRUE(loaded.discoveries.knowsRecipe("a_b"));
+    EXPECT_EQ(store.save(known).status, Core::StoreStatus::Saved);
+    EXPECT_EQ(read(), text);
+}
+
+TEST_F(ProgressionTest, InvalidOrTruncatedFilesAreNeverOverwritten)
+{
+    for (const std::string text : {"", "broken", "MAGETERM_PROGRESS 1\nSPELLS 2\n\"a\"\n",
+         "MAGETERM_PROGRESS 1\nSPELLS 2\n\"a\"\n\"a\"\nRECIPES 0\nEND\n",
+         "MAGETERM_PROGRESS 1\nSPELLS 0\nRECIPES 0\nEND\nEXTRA",
+         "MAGETERM_PROGRESS 1\nSPELLS 999999999\n"})
+    {
+        write(text);
+        Core::ProgressionStore store(file, catalog);
+        EXPECT_EQ(store.load().status, Core::StoreStatus::Invalid);
+        EXPECT_EQ(store.save(knownA()).status, Core::StoreStatus::Protected);
+        EXPECT_EQ(read(), text);
+    }
+}
+
+TEST_F(ProgressionTest, FutureVersionIsProtected)
+{
+    const std::string text = "MAGETERM_PROGRESS 99\nNEW_DATA\n";
+    write(text);
+    Core::ProgressionStore store(file, catalog);
+    EXPECT_EQ(store.load().status, Core::StoreStatus::UnsupportedVersion);
+    EXPECT_EQ(store.save(knownA()).status, Core::StoreStatus::Protected);
+    EXPECT_EQ(read(), text);
+}
+
+TEST_F(ProgressionTest, UnknownCatalogEntriesAreProtectedWithoutPartialLoad)
+{
+    for (const std::string text : {
+        "MAGETERM_PROGRESS 1\nSPELLS 2\n\"a\"\n\"unknown\"\nRECIPES 0\nEND\n",
+        "MAGETERM_PROGRESS 1\nSPELLS 1\n\"a\"\nRECIPES 1\n\"unknown\"\nEND\n"})
+    {
+        write(text);
+        Core::ProgressionStore store(file, catalog);
+        const auto loaded = store.load();
+        EXPECT_EQ(loaded.status, Core::StoreStatus::CatalogMismatch);
+        EXPECT_TRUE(loaded.discoveries.spells().empty());
+        EXPECT_EQ(store.save(knownA()).status, Core::StoreStatus::Protected);
+        EXPECT_EQ(read(), text);
+    }
+}
+
+TEST_F(ProgressionTest, StoreRequiresLoadBeforeSave)
+{
+    Core::ProgressionStore store(file, catalog);
+    EXPECT_EQ(store.save(knownA()).status, Core::StoreStatus::Protected);
+    EXPECT_FALSE(std::filesystem::exists(file));
+}
+
+TEST_F(ProgressionTest, TwoWritersCannotSilentlyOverwriteEachOther)
+{
+    Core::ProgressionStore first(file, catalog), second(file, catalog);
+    ASSERT_EQ(first.load().status, Core::StoreStatus::Missing);
+    ASSERT_EQ(first.save(knownA()).status, Core::StoreStatus::Saved);
+    ASSERT_EQ(second.load().status, Core::StoreStatus::Loaded);
+    auto more = knownA();
+    more.discoverSpell(catalog, "b");
+    ASSERT_EQ(first.save(more).status, Core::StoreStatus::Saved);
+    const auto latest = read();
+    EXPECT_EQ(second.save(knownA()).status, Core::StoreStatus::Conflict);
+    EXPECT_EQ(read(), latest);
+}
+
+TEST_F(ProgressionTest, FileCreatedAfterMissingLoadIsNotOverwritten)
+{
+    Core::ProgressionStore store(file, catalog);
+    ASSERT_EQ(store.load().status, Core::StoreStatus::Missing);
+    write("MAGETERM_PROGRESS 50\n");
+    EXPECT_EQ(store.save(knownA()).status, Core::StoreStatus::Conflict);
+    EXPECT_EQ(read(), "MAGETERM_PROGRESS 50\n");
+}
+
+TEST_F(ProgressionTest, IncompleteTemporaryFileDoesNotReplaceValidSave)
+{
+    Core::ProgressionStore store(file, catalog);
+    ASSERT_EQ(store.load().status, Core::StoreStatus::Missing);
+    ASSERT_EQ(store.save(knownA()).status, Core::StoreStatus::Saved);
+    const auto orphan = file.string() + ".tmp.abandoned";
+    { std::ofstream output(orphan); output << "partial"; }
+    Core::ProgressionStore reloaded(file, catalog);
+    EXPECT_TRUE(reloaded.load().discoveries.knowsSpell("a"));
+    EXPECT_EQ(reloaded.save(knownA()).status, Core::StoreStatus::Saved);
+    EXPECT_TRUE(std::filesystem::exists(orphan));
+}
+
+TEST_F(ProgressionTest, LockedSaveReportsBusyAndCanBeRetried)
+{
+    Core::ProgressionStore store(file, catalog);
+    ASSERT_EQ(store.load().status, Core::StoreStatus::Missing);
+    const int fd = open((file.string() + ".lock").c_str(), O_CREAT | O_RDWR, 0600);
+    ASSERT_GE(fd, 0);
+    ASSERT_EQ(flock(fd, LOCK_EX | LOCK_NB), 0);
+    EXPECT_EQ(store.save(knownA()).status, Core::StoreStatus::Busy);
+    EXPECT_FALSE(std::filesystem::exists(file));
+    close(fd);
+    EXPECT_EQ(store.save(knownA()).status, Core::StoreStatus::Saved);
+}
+
+TEST_F(ProgressionTest, InvalidParentAndSymlinkAreNotModified)
+{
+    write("parent-is-a-file");
+    Core::ProgressionStore blocked(file / "child.save", catalog);
+    EXPECT_EQ(blocked.load().status, Core::StoreStatus::IoError);
+    EXPECT_EQ(blocked.save(knownA()).status, Core::StoreStatus::Protected);
+    EXPECT_EQ(read(), "parent-is-a-file");
+    const auto link = directory / "link.save";
+    std::filesystem::create_symlink(file, link);
+    Core::ProgressionStore linked(link, catalog);
+    EXPECT_EQ(linked.load().status, Core::StoreStatus::IoError);
+    EXPECT_EQ(linked.save(knownA()).status, Core::StoreStatus::Protected);
+    EXPECT_EQ(read(), "parent-is-a-file");
+}
+
+TEST_F(ProgressionTest, NewRunsResetAvailabilityButKeepDiscoveriesAcrossProcesses)
+{
+    const std::vector<Core::SpellId> initial{"a"};
+    {
+        Core::Progression progression(catalog, file);
+        progression.beginRun(initial);
+        EXPECT_TRUE(progression.discoveries().knowsSpell("a"));
+        EXPECT_TRUE(progression.grantSpell("b"));
+        EXPECT_FALSE(progression.grantSpell("b"));
+        EXPECT_FALSE(progression.hasUnsavedChanges());
+    }
+    Core::Progression second(catalog, file);
+    EXPECT_TRUE(second.discoveries().knowsSpell("b"));
+    EXPECT_TRUE(second.runSpells().spells().empty());
+    second.beginRun(initial);
+    EXPECT_TRUE(second.discoveries().knowsSpell("b"));
+    EXPECT_FALSE(second.runSpells().contains("b"));
+    EXPECT_TRUE(second.runSpells().contains("a"));
+}
+
+TEST_F(ProgressionTest, RecipeKnowledgePersistsWithoutGrantingResultSpell)
+{
+    Core::Progression progression(catalog, file);
+    EXPECT_TRUE(progression.discoverRecipe("a_b"));
+    EXPECT_FALSE(progression.discoverRecipe("a_b"));
+    EXPECT_FALSE(progression.runSpells().contains("ab"));
+    Core::Progression loaded(catalog, file);
+    EXPECT_TRUE(loaded.discoveries().knowsRecipe("a_b"));
+    EXPECT_FALSE(loaded.discoveries().knowsSpell("ab"));
+}
+
+TEST_F(ProgressionTest, InvalidSaveAllowsSessionKnowledgeButRemainsProtected)
+{
+    write("MAGETERM_PROGRESS 90\nFUTURE\n");
+    const auto original = read();
+    Core::Progression progression(catalog, file);
+    progression.beginRun(std::vector<Core::SpellId>{"a"});
+    EXPECT_TRUE(progression.runSpells().contains("a"));
+    EXPECT_TRUE(progression.discoveries().knowsSpell("a"));
+    EXPECT_TRUE(progression.hasUnsavedChanges());
+    EXPECT_EQ(progression.loadStatus(), Core::StoreStatus::UnsupportedVersion);
+    EXPECT_EQ(progression.lastSaveStatus(), Core::StoreStatus::Protected);
+    EXPECT_EQ(read(), original);
+}
+
+TEST_F(ProgressionTest, UnknownGrantsCannotModifyRunOrFile)
+{
+    Core::Progression progression(catalog, file);
+    progression.beginRun(std::vector<Core::SpellId>{"a"});
+    const auto original = read();
+    EXPECT_THROW(progression.grantSpell("missing"), std::invalid_argument);
+    EXPECT_THROW(progression.beginRun(std::vector<Core::SpellId>{"b", "missing"}), std::invalid_argument);
+    EXPECT_TRUE(progression.runSpells().contains("a"));
+    EXPECT_FALSE(progression.runSpells().contains("b"));
+    EXPECT_EQ(read(), original);
+}

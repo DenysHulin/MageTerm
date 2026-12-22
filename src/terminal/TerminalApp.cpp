@@ -41,7 +41,8 @@ namespace Terminal
     int App::run()
     {
         Core::Game game;
-        GameView view(game);
+        Core::Progression progression(Core::prototypeCatalog(), Core::defaultProgressionPath());
+        GameView view(game, Core::prototypeCatalog(), &progression, GameView::StartScreen::MainMenu);
         auto screen = ftxui::ScreenInteractive::Fullscreen();
         screen.TrackMouse();
         const auto quit = screen.ExitLoopClosure();
@@ -58,6 +59,11 @@ namespace Terminal
             if (event.input() == "\x1b[O" || event.input() == "\x1b[I")
             {
                 view.setFocused(event.input() == "\x1b[I");
+                return true;
+            }
+            if (event == ftxui::Event::Escape && view.isGrimoireOpen())
+            {
+                view.closeGrimoire();
                 return true;
             }
             if (event == ftxui::Event::Escape && view.cancelGesture())
@@ -90,7 +96,7 @@ namespace Terminal
             const auto now = std::chrono::steady_clock::now();
             const float deltaTime = std::min(0.1f, std::chrono::duration<float>(now - previous).count());
             previous = now;
-            if (view.isReady())
+            if (view.isPlaying())
                 game.onUpdate(deltaTime);
             view.onUpdate(deltaTime);
             screen.PostEvent(ftxui::Event::Custom);

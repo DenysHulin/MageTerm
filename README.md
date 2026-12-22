@@ -18,6 +18,11 @@ cmake --build --preset debug
 ctest --test-dir build/debug --output-on-failure
 ```
 
+Le jeu s’ouvre sur un accueil **Jouer / Grimoire / Quitter**. La simulation reste
+arrêtée dans l’accueil et son grimoire. Cliquer sur **Jouer** démarre une partie
+neuve à la vague 1, avec 100 PV pour le monolithe. Le grimoire peut être consulté
+avant de commencer ou depuis le bilan après une défaite.
+
 Utiliser un terminal prenant en charge la souris, de taille minimale 64 × 22.
 Un clic court gauche sur un monstre le sélectionne et lance le sort de base
 **au relâchement**. Les clics courts suivants dans l’arène frappent la cible
@@ -30,8 +35,13 @@ cours ou quitte lorsqu’il n’y a rien à annuler.
 
 À la destruction du monolithe, un bilan affiche la vague atteinte et le nombre
 d’ennemis encore vivants. Le plateau n’accepte alors plus de sorts ou de dessins.
-Recommencer remet le monolithe à 100 PV et revient à la vague 1. Le redémarrage
-et la sortie ne demandent aucune commande clavier. Les boutons restent visibles
+Le bouton **Grimoire** ouvre les découvertes entre les parties : consulter les
+sorts et leurs gestes avec **Précédent/Suivant**, puis **Retour** pour le bilan.
+Les entrées inconnues ne sont pas affichées. Les recettes connues sont aussi
+consultables, bien qu’aucune fusion ne soit encore jouable dans le prototype.
+Recommencer remet le monolithe à 100 PV et revient à la vague 1 tout en gardant
+les découvertes. Le redémarrage, la consultation et la sortie sont réalisables
+à la souris. Les boutons restent visibles
 sur les fenêtres trop petites pour l’arène si elles font au moins 32 × 3 cellules.
 
 Maintenir le bouton gauche et déplacer la souris dessine un symbole. Les traits
@@ -128,5 +138,45 @@ Le sort de base de cette ébauche se déclenche uniquement au relâchement d’u
 Le [catalogue et ses validations](docs/CATALOG.md) décrivent les identifiants,
 les références de gestes, les effets de cercle et les recettes. Les définitions,
 les découvertes du grimoire et les sorts disponibles pendant une partie sont
-représentés séparément. Ces derniers types préparent la progression ; ils ne
-sont pas encore reliés à une sauvegarde ou aux récompenses.
+représentés séparément.
+
+## Grimoire et sauvegarde
+
+Un sort est découvert dès qu’il devient disponible dans la partie. Le sort de
+base et le cercle de feu devenant disponibles au démarrage d’une partie, ils
+sont inscrits au grimoire au clic sur Jouer. Sur une installation neuve, ouvrir
+l’accueil ou le grimoire ne découvre rien et ne crée pas de sauvegarde. Les découvertes sont enregistrées automatiquement
+et conservées après fermeture, relance et redémarrage d’une partie.
+La disponibilité en partie reste distincte de la connaissance : consulter une
+entrée ne donne pas automatiquement son sort dans une nouvelle partie.
+
+La sauvegarde contient les identifiants des sorts et recettes découverts. Elle
+ne reprend pas une partie interrompue : PV, vague, ennemis et gestes sont remis
+à zéro à chaque lancement. Boutique, achats, bonus et score persistant attendent
+encore leurs règles et ne sont pas enregistrés par le prototype.
+
+Sous Linux, le fichier est `$XDG_DATA_HOME/mageterm/progression.save` si
+`XDG_DATA_HOME` est un chemin absolu, sinon `~/.local/share/mageterm/progression.save`.
+Le [format et le traitement des erreurs](docs/SAVE.md) sont documentés. Une erreur,
+un fichier incompatible ou une modification par une autre instance empêchent
+l’écrasement de la sauvegarde ; le jeu reste utilisable avec les découvertes de
+la session et indique lorsqu’elles ne sont pas enregistrées.
+
+## Squelette des fusions
+
+`Core::FusionSequence` prépare l’enchaînement, la validation après inactivité,
+l’annulation et la recherche d’une recette. Le délai et l’ordre des composants
+sont des paramètres explicites. Le composant reste indépendant du lancement des
+sorts : aucune fusion n’est activée et aucune recette de jeu n’a été ajoutée.
+Le cercle de feu conserve son fonctionnement actuel. Les [fiches de sorts](docs/SPELLS.md)
+et la [documentation des fusions](docs/FUSIONS.md) sont prêtes à compléter.
+
+Pour le parcours réel en pseudo-terminal sous Linux/POSIX :
+
+```sh
+python3 tests/terminal_smoke.py
+```
+
+Il utilise un dossier de données temporaire et vérifie l’accueil, le grimoire,
+le lancement, les dégâts du cercle, la défaite, la navigation souris, la relance
+et la conservation d’une sauvegarde incompatible.

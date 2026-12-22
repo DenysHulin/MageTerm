@@ -7,6 +7,9 @@ add_library(mageterm_core STATIC
     spells/Spell.cpp
     spells/SpellCatalog.cpp
     spells/SpellCollections.cpp
+    spells/FusionSequence.cpp
+    progression/ProgressionStore.cpp
+    progression/Progression.cpp
 )
 target_include_directories(mageterm_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_features(mageterm_core PUBLIC cxx_std_23)

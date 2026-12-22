@@ -2,6 +2,7 @@
 
 #include "../core/Game.hpp"
 #include "../core/spells/SpellCatalog.hpp"
+#include "../core/progression/Progression.hpp"
 #include "ArenaViewport.hpp"
 #include "../input/LeftGestureInput.hpp"
 #include "../input/CircleArea.hpp"
@@ -16,8 +17,12 @@ namespace Terminal
     class GameView
     {
         public:
-            enum class MenuCommand { Restart, Quit };
-            explicit GameView(Core::Game& game, const Core::SpellCatalog& catalog = Core::prototypeCatalog());
+            enum class StartScreen { Playing, MainMenu };
+            enum class MenuCommand { Restart, Quit, Grimoire, Back, Previous, Next };
+            explicit GameView(Core::Game& game, const Core::SpellCatalog& catalog = Core::prototypeCatalog(),
+                              Core::Progression* progression = nullptr, StartScreen start = StartScreen::Playing);
+            GameView(const GameView&) = delete;
+            GameView& operator=(const GameView&) = delete;
             void render(ftxui::Screen& screen);
             bool onMouse(const ftxui::Mouse& mouse, Input::LeftGestureInput::TimePoint now = Input::LeftGestureInput::Clock::now());
             void onUpdate(float deltaTime, Input::LeftGestureInput::TimePoint now = Input::LeftGestureInput::Clock::now());
@@ -27,6 +32,13 @@ namespace Terminal
             void restart();
             [[nodiscard]] bool isReady() const { return m_ready; }
             [[nodiscard]] bool wantsToQuit() const { return m_wantsQuit; }
+            [[nodiscard]] bool isMainMenuOpen() const { return m_titleOpen; }
+            [[nodiscard]] bool isPlaying() const
+            {
+                return m_ready && !m_titleOpen && !m_grimoireOpen && !m_game.isLost();
+            }
+            [[nodiscard]] bool isGrimoireOpen() const { return m_grimoireOpen; }
+            void closeGrimoire();
             [[nodiscard]] Rect getButtonBounds(MenuCommand command) const;
             [[nodiscard]] Position toScreen(Position world) const;
             [[nodiscard]] Position monsterToScreen(Position world) const;
@@ -39,8 +51,21 @@ namespace Terminal
             void process(std::optional<Input::LeftInputAction> action);
             void renderButtons(ftxui::Screen& screen);
             void renderSummary(ftxui::Screen& screen);
+            void renderMainMenu(ftxui::Screen& screen);
+            [[nodiscard]] bool persistenceProblem() const;
+            void renderGrimoire(ftxui::Screen& screen);
+            void configureButtons(Size size);
+            void activate(MenuCommand command);
+            void beginRun();
+            struct GrimoireEntry { bool recipe; std::string id; std::size_t componentOffset = 0; };
+            [[nodiscard]] std::vector<GrimoireEntry> grimoireEntries() const;
             [[nodiscard]] std::optional<MenuCommand> buttonAt(Position position) const;
             Core::Game& m_game;
+            Core::SpellCatalog m_catalog;
+            Core::Progression m_localProgression;
+            Core::Progression& m_progression;
+            std::vector<Core::SpellId> m_startingSpells;
+            bool m_reportPersistence = false;
             ArenaViewport m_viewport;
             float m_cellAspect = 2.f;
             bool m_compact = true;
@@ -56,11 +81,14 @@ namespace Terminal
             std::string m_message = "Clique sur le monstre pour lancer le sort de base.";
             std::optional<Position> m_spellTarget;
             float m_spellTime = 0.f;
-            Rect m_restartButton{};
-            Rect m_quitButton{};
+            struct Button { MenuCommand command; std::string label; Rect bounds; bool enabled; };
+            std::vector<Button> m_buttons;
             std::optional<MenuCommand> m_pressedButton;
             bool m_buttonBlocked = false;
             bool m_wantsQuit = false;
             bool m_summaryVisible = false;
+            bool m_titleOpen = false;
+            bool m_grimoireOpen = false;
+            std::size_t m_grimoirePage = 0;
     };
 }

@@ -27,14 +27,31 @@ namespace Terminal
         }
     }
 
-    GameView::GameView(Core::Game& game, const Core::SpellCatalog& catalog) : m_game(game)
+    GameView::GameView(Core::Game& game, const Core::SpellCatalog& catalog, Core::Progression* progression, StartScreen start)
+        : m_game(game), m_catalog(catalog), m_localProgression(m_catalog),
+          m_progression(progression ? *progression : m_localProgression),
+          m_reportPersistence(progression != nullptr)
     {
         catalog.registerSymbols(m_input);
         for (const auto& symbol : catalog.symbols())
             m_symbolLabels.emplace(symbol.id, symbol.label);
         for (const auto& spell : catalog.spells())
+        {
             if (spell.symbol && spell.circleDamage)
                 m_circleEffects.emplace(*spell.symbol, *spell.circleDamage);
+            if (spell.id == "basic" || spell.circleDamage)
+                m_startingSpells.push_back(spell.id);
+        }
+        m_titleOpen = start == StartScreen::MainMenu;
+        if (m_titleOpen)
+            m_progression.beginRun({});
+        else
+            beginRun();
+    }
+
+    void GameView::beginRun()
+    {
+        m_progression.beginRun(m_startingSpells);
     }
 
     Position GameView::toScreen(Position world) const
@@ -72,26 +89,102 @@ namespace Terminal
 
     Rect GameView::getButtonBounds(MenuCommand command) const
     {
-        return command == MenuCommand::Restart ? m_restartButton : m_quitButton;
+        for (const auto& button : m_buttons)
+            if (button.command == command && button.enabled)
+                return button.bounds;
+        return {};
+    }
+
+    void GameView::configureButtons(Size size)
+    {
+        const auto oldBounds = m_pressedButton ? getButtonBounds(*m_pressedButton) : Rect{};
+        m_buttons.clear();
+        if (size.width >= 32 && size.height >= 3)
+        {
+            const auto add = [&](MenuCommand command, std::string label, int x, bool enabled = true)
+            {
+                const int width = int(label.size());
+                m_buttons.push_back({command, std::move(label), {{x, size.height - 1}, {width, 1}},
+                                     enabled && x + width <= size.width});
+            };
+            if (m_grimoireOpen)
+            {
+                const auto entries = grimoireEntries();
+                m_grimoirePage = entries.empty() ? 0 : std::min(m_grimoirePage, entries.size() - 1);
+                add(MenuCommand::Back, "[ Retour ]", 1);
+                add(MenuCommand::Previous, "[ Precedent ]", 14, m_grimoirePage > 0);
+                add(MenuCommand::Next, "[ Suivant ]", 30, m_grimoirePage + 1 < entries.size());
+                add(MenuCommand::Quit, "[ Quitter ]", 44);
+            }
+            else if (m_titleOpen)
+            {
+                add(MenuCommand::Restart, "[ Jouer ]", 1);
+                add(MenuCommand::Grimoire, "[ Grimoire ]", 14);
+                add(MenuCommand::Quit, "[ Quitter ]", 30);
+            }
+            else
+            {
+                add(MenuCommand::Restart, "[ Recommencer ]", 1);
+                add(MenuCommand::Quit, "[ Quitter ]", 19);
+                if (m_game.isLost())
+                    add(MenuCommand::Grimoire, "[ Grimoire ]", 33);
+            }
+        }
+        if (m_pressedButton)
+        {
+            const auto current = getButtonBounds(*m_pressedButton);
+            if (oldBounds.position.x != current.position.x || oldBounds.position.y != current.position.y ||
+                oldBounds.size.width != current.size.width)
+                cancelGesture();
+        }
     }
 
     std::optional<GameView::MenuCommand> GameView::buttonAt(Position position) const
     {
-        for (const auto command : {MenuCommand::Restart, MenuCommand::Quit})
-            if (Render::contains(getButtonBounds(command), position))
-                return command;
+        for (const auto& button : m_buttons)
+            if (button.enabled && Render::contains(button.bounds, position))
+                return button.command;
         return std::nullopt;
+    }
+
+    void GameView::activate(MenuCommand command)
+    {
+        switch (command)
+        {
+            case MenuCommand::Restart: restart(); break;
+            case MenuCommand::Quit: m_wantsQuit = true; break;
+            case MenuCommand::Grimoire:
+                if (m_game.isLost() || m_titleOpen)
+                {
+                    cancelGesture();
+                    m_grimoireOpen = true;
+                    m_grimoirePage = 0;
+                }
+                break;
+            case MenuCommand::Back: closeGrimoire(); break;
+            case MenuCommand::Previous:
+                if (m_grimoirePage > 0) --m_grimoirePage;
+                break;
+            case MenuCommand::Next:
+                if (m_grimoirePage + 1 < grimoireEntries().size()) ++m_grimoirePage;
+                break;
+        }
+    }
+
+    void GameView::closeGrimoire()
+    {
+        cancelGesture();
+        m_grimoireOpen = false;
     }
 
     void GameView::renderButtons(ftxui::Screen& screen)
     {
-        if (m_restartButton.size.width == 0)
-            return;
-        Render::drawText(screen, m_restartButton.position, "[ Recommencer ]",
-                        m_pressedButton == MenuCommand::Restart ? Render::Color::Yellow : Render::Color::Cyan);
-        Render::drawText(screen, m_quitButton.position, "[ Quitter ]",
-                        m_pressedButton == MenuCommand::Quit ? Render::Color::Yellow : Render::Color::Cyan);
-        Render::drawText(screen, {33, screen.dimy() - 1}, "Droit/Echap : annuler");
+        for (const auto& button : m_buttons)
+            Render::drawText(screen, button.bounds.position, button.label,
+                !button.enabled ? Render::Color::GrayDark :
+                m_pressedButton == button.command ? Render::Color::Yellow : Render::Color::Cyan);
+        if (!m_game.isLost() && !m_titleOpen)
+            Render::drawText(screen, {33, screen.dimy() - 1}, "Droit/Echap : annuler");
     }
 
     void GameView::renderSummary(ftxui::Screen& screen)
@@ -111,18 +204,43 @@ namespace Terminal
         textAt(9, "Utilise les boutons en bas pour la suite.");
     }
 
+    bool GameView::persistenceProblem() const
+    {
+        const auto loaded = m_progression.loadStatus();
+        return m_reportPersistence && (!m_progression.isPersistent() || m_progression.hasUnsavedChanges() ||
+            (loaded != Core::StoreStatus::Loaded && loaded != Core::StoreStatus::Missing));
+    }
+
+    void GameView::renderMainMenu(ftxui::Screen& screen)
+    {
+        using namespace Render;
+        const Rect panel{{(screen.dimx() - 60) / 2, (screen.dimy() - 16) / 2}, {60, 16}};
+        fillRect(screen, panel, Color::Black);
+        drawRect(screen, panel, Color::Cyan);
+        const auto textAt = [&](int row, const std::string& value, Color color = Color::White)
+        {
+            drawText(screen, {panel.position.x + 2, panel.position.y + row}, value.substr(0, 56), color);
+        };
+        textAt(1, "MAGETERM", Color::Yellow);
+        textAt(3, "Defense du monolithe");
+        textAt(5, "Jouer pour lancer une nouvelle partie.");
+        textAt(7, "Grimoire : " + std::to_string(m_progression.discoveries().spells().size()) +
+                  " sort(s), " + std::to_string(m_progression.discoveries().recipes().size()) + " recette(s).");
+        textAt(9, "Clic court gauche : sort de base");
+        textAt(10, "Maintenir gauche : dessiner un symbole");
+        textAt(11, "Cercle : feu en zone, monolithe compris");
+        if (persistenceProblem())
+            textAt(14, "Progression non enregistree ; fichier conserve.", Color::Yellow);
+        else
+            textAt(14, "La partie attend ton clic sur Jouer.", Color::Cyan);
+    }
+
     void GameView::render(ftxui::Screen& screen)
     {
         using namespace Render;
-        const Rect restartButton = screen.dimx() >= 32 && screen.dimy() >= 3
-            ? Rect{{1, screen.dimy() - 1}, {15, 1}} : Rect{};
-        const Rect quitButton = screen.dimx() >= 32 && screen.dimy() >= 3
-            ? Rect{{19, screen.dimy() - 1}, {11, 1}} : Rect{};
-        if (m_pressedButton && (restartButton.position.y != m_restartButton.position.y ||
-            restartButton.size.width != m_restartButton.size.width))
-            cancelGesture();
-        m_restartButton = restartButton;
-        m_quitButton = quitButton;
+        if (!m_game.isLost() && !m_titleOpen)
+            m_grimoireOpen = false;
+        configureButtons({screen.dimx(), screen.dimy()});
         if (m_game.isLost() && !m_summaryVisible)
             cancelGesture();
         m_summaryVisible = m_game.isLost();
@@ -146,6 +264,15 @@ namespace Terminal
             renderButtons(screen);
             return;
         }
+        if (m_titleOpen)
+        {
+            if (m_grimoireOpen)
+                renderGrimoire(screen);
+            else
+                renderMainMenu(screen);
+            renderButtons(screen);
+            return;
+        }
         const auto arena = m_viewport.bounds();
         m_compact = arena.size.height < 23 || arena.size.width < 33;
         const auto textAt = [&](int row, const std::string& value, Color color = Color::White)
@@ -161,6 +288,8 @@ namespace Terminal
             textAt(2, "Cible : monstre - " + health(*selected) + " PV", Color::Yellow);
         else
             textAt(2, "Cible : aucune");
+        if (persistenceProblem())
+            textAt(3, "Progression non enregistree ; fichier existant conserve.", Color::Yellow);
 
         drawRect(screen, arena);
         const auto monolithePosition = toScreen(monolithe.getPosition());
@@ -236,7 +365,7 @@ namespace Terminal
 
         const int statusRow = screen.dimy() - 3;
         if (m_game.isLost())
-            textAt(statusRow, "Clique sur Recommencer ou Quitter.", Color::Red);
+            textAt(statusRow, "Recommencer, consulter le Grimoire ou Quitter.", Color::Red);
         else if (m_game.isWaveCleared())
             textAt(statusRow, "Vague terminee ! Prochaine dans " +
                    std::to_string(int(std::ceil(m_game.getNextWaveIn()))) + " s.", Color::Green);
@@ -244,8 +373,11 @@ namespace Terminal
             textAt(statusRow, m_input.isPressed() ? "Dessin en cours..." : "Autre trait possible ; reconnaissance apres 500 ms.", Color::Cyan);
         else
             textAt(statusRow, m_message);
-        textAt(statusRow + 1, "Gauche : clic = sort ; maintenir/deplacer = dessin");
-        if (m_summaryVisible)
+        textAt(statusRow + 1, m_game.isLost() ? "Choisir un bouton avec le clic gauche." :
+               "Gauche : clic = sort ; maintenir/deplacer = dessin");
+        if (m_grimoireOpen)
+            renderGrimoire(screen);
+        else if (m_summaryVisible)
             renderSummary(screen);
         renderButtons(screen);
     }
@@ -278,10 +410,7 @@ namespace Terminal
                 m_pressedButton.reset();
                 if (overSameButton)
                 {
-                    if (command == MenuCommand::Restart)
-                        restart();
-                    else
-                        m_wantsQuit = true;
+                    activate(command);
                 }
             }
             else if (mouse.button == ftxui::Mouse::Left && mouse.motion == ftxui::Mouse::Pressed && !overSameButton)
@@ -308,7 +437,7 @@ namespace Terminal
                 return true;
             }
         }
-        if (m_game.isLost())
+        if (m_game.isLost() || m_titleOpen)
         {
             if (released)
                 process(m_input.pointerUp(point, now));
@@ -448,7 +577,7 @@ namespace Terminal
 
     void GameView::onUpdate(float deltaTime, Input::LeftGestureInput::TimePoint now)
     {
-        if (m_focused && !m_game.isLost())
+        if (m_focused && !m_game.isLost() && !m_titleOpen)
             process(m_input.update(now));
         m_traceTime = std::max(0.f, m_traceTime - deltaTime);
         m_spellTime = std::max(0.f, m_spellTime - deltaTime);
@@ -462,7 +591,11 @@ namespace Terminal
         m_buttonBlocked |= m_pressedButton.has_value();
         m_pressedButton.reset();
         m_summaryVisible = false;
+        m_titleOpen = false;
+        m_grimoireOpen = false;
+        m_grimoirePage = 0;
         m_wantsQuit = false;
+        beginRun();
         m_input.cancel();
         m_lastRecognition.reset();
         m_fireArea.reset();

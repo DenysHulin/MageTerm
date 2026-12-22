@@ -86,11 +86,19 @@ est distincte de l’attente entre les traits d’un seul symbole. L’ordre des
 le traitement d’une combinaison sans recette et la contribution d’un sort simple
 à une fusion restent ouverts. La première recette reste à définir avant une
 fusion jouable ; cette décision ne signifie pas que les fusions sont implémentées.
+Le 8 décembre 2026, l’utilisateur demande de différer le contenu des sorts et
+recettes, qu’il renseignera dans la documentation, et autorise le squelette de
+la mécanique. Ce squelette paramétrable est testé indépendamment ; il ne rend
+aucune recette jouable ni ne change les effets actuels.
 
 ## Grimoire et progression entre les parties
 
 Le grimoire est consultable entre les parties. Les sorts et les fusions encore
 inconnus n’y apparaissent pas ; une fois découverts, ils y sont inscrits.
+Décision validée le 8 décembre 2026 : un sort est découvert dès qu’il devient
+disponible pendant une partie. Le prototype rend les deux sorts actuels disponibles
+au départ, donc les inscrit immédiatement ; les conditions des futures acquisitions
+et récompenses restent à définir.
 
 Il faut distinguer :
 
@@ -120,9 +128,12 @@ Son périmètre doit au minimum traiter les découvertes du grimoire et les droi
 acquis pour la prochaine partie (achats et bonus), selon les règles qui seront
 retenues. Le score doit être conservé si ces règles prévoient son report.
 
-La reprise d’une partie interrompue est une question distincte, encore ouverte.
-La sauvegarde doit supporter l’évolution de son format et éviter qu’une écriture
-interrompue ne détruise la progression précédente.
+Décision validée le 8 décembre 2026 : conserver la progression entre les parties,
+sans reprise d’une partie interrompue. Le grimoire est conservé ; la simulation
+repart à zéro à la relance. La sauvegarde du prototype stocke les découvertes de
+sorts et de recettes. Les achats/bonus seront ajoutés lorsque leurs règles et
+leurs données existeront. Le format versionné doit éviter qu’une écriture
+interrompue ou un fichier incompatible ne détruise la progression précédente.
 
 ## Points de conception à trancher
 
@@ -135,7 +146,7 @@ interrompue ne détruise la progression précédente.
 - Comment évoluent la difficulté et les boss au fil du temps ?
 - Que vend la boutique, quand apparaît-elle et que reste-t-il après une partie ?
 - Comment est calculé et dépensé le score, et est-il reporté ?
-- Faut-il reprendre une partie interrompue ou seulement sauvegarder la progression ?
+- Quelles données d’achats et de bonus ajouter à la progression, sans reprise de partie ?
 
 Ces points relèvent des décisions de gameplay de l’utilisateur. Le présent travail
 ajoute de la documentation et des tâches ; il ne modifie ni règles ni équilibrage.

@@ -29,6 +29,8 @@ pas encore toute la vision. Cette liste n’est pas un audit exhaustif du code.
   d’une fusion de sort déjà fusionné et d’une tentative invalide.
   Décision validée : validation automatique après un délai sans nouveau symbole.
   La durée, les premières recettes et les autres règles restent à préciser.
+  Demande du 8 décembre : l’utilisateur remplira les fiches de sorts/recettes ;
+  préparer seulement le squelette paramétrable, sans recette de jeu ajoutée.
 - [ ] **C03 — Définir le catalogue fini.** Lister sorts de base, effets, gestes et
   recettes ; couvrir dégâts, protection, blocage, soins et contrôle.
   Validation : chaque sort est identifiable et sa place dans les fusions est définie.
@@ -41,9 +43,12 @@ pas encore toute la vision. Cette liste n’est pas un audit exhaustif du code.
 - [ ] **C06 — Définir l’économie de fin de partie.** Fixer calcul et report du
   score, apparition de la boutique, achats, prix et durée des bonus/sorts achetés.
   Validation : exemple complet de fin de partie puis de préparation de la suivante.
-- [ ] **C07 — Définir le périmètre de sauvegarde.** Lister les données persistantes,
+- [x] **C07 — Définir le périmètre de sauvegarde.** Lister les données persistantes,
   les données temporaires et décider de la reprise d’une partie interrompue.
   Validation : comportement attendu après fermeture et relance documenté.
+  Décisions du 8 décembre : progression entre parties, sans reprise de simulation ;
+  découverte des sorts dès leur disponibilité. Le périmètre actuel est le grimoire.
+  Les données d’achats/bonus attendent l’existence de ces fonctionnalités.
 
 ## 2. Infrastructure et rendu
 
@@ -69,6 +74,8 @@ pas encore toute la vision. Cette liste n’est pas un audit exhaustif du code.
   Avancement : tracé et retours reconnu/non reconnu/annulé disponibles.
   Le cercle de feu affiche sa zone et son nombre de cibles touchées.
   La composition et le résultat des fusions attendent encore C02/C03.
+  Le squelette `FusionSequence` fournit les composants en attente et les états
+  de résolution pour le futur branchement de cet affichage.
 - [x] **T04 — Assurer la lisibilité du plateau carré vu du dessus.** Vérifier les
   proportions des cellules, le monolithe central, les apparitions lointaines et
   les redimensionnements du terminal.
@@ -79,12 +86,17 @@ pas encore toute la vision. Cette liste n’est pas un audit exhaustif du code.
   sont accessibles entre les parties.
   Avancement : bilan de défaite, vague atteinte, ennemis encore vivants et boutons
   Recommencer/Quitter disponibles à la souris, aussi pendant la partie.
-  Grimoire, boutique et choix de préparation attendent toujours C04/C06.
-- [ ] **T06 — Implémenter le stockage de progression** après C07/T01.
+  Accueil Jouer/Grimoire/Quitter avant la partie et grimoire accessible depuis
+  l’accueil ou le bilan. La simulation attend Jouer. Boutique et choix de
+  préparation attendent toujours C04/C06.
+- [x] **T06 — Implémenter le stockage de progression** après C07/T01.
   Prévoir format versionné, emplacement documenté, écriture atomique et récupération
   d’erreurs ; conserver les découvertes et les achats/bonus selon les règles retenues.
   Validation : aller-retour de sauvegarde, fichier absent, fichier invalide et
   version incompatible traités sans écrasement silencieux de la progression.
+  Réalisé pour le grimoire du prototype : format versionné, écriture atomique,
+  verrou et protection contre les conflits. Voir [SAVE.md](SAVE.md).
+  Les champs des achats/bonus seront ajoutés lorsque C06/G06 seront réalisés.
 
 ## 3. Gameplay à réaliser par l’utilisateur
 
@@ -99,6 +111,9 @@ ni nouveau comportement de combat n’est fixé par cette liste.
   Validation : les gestes de tous les composants sont requis ; une recette peut
   être exécutée avant sa découverte ; les sorts fusionnés peuvent à leur tour
   participer aux recettes prévues.
+  Squelette réalisé : séquence, délai d’inactivité, ordre paramétrable, quantités,
+  ambiguïtés et résultats réutilisables. Non branché au combat à la demande de
+  l’utilisateur ; les recettes et effets restent à remplir dans la documentation.
 - [ ] **G03 — Réaliser la progression temporelle des ennemis** après C05.
   Validation : vie, attaques à distance et déplacements moins linéaires suivent
   la progression définie, avec des ennemis qui menacent le monolithe.
@@ -113,15 +128,23 @@ ni nouveau comportement de combat n’est fixé par cette liste.
 
 ## 4. Grimoire et continuité entre parties
 
-- [ ] **P01 — Enregistrer les découvertes** après T01/T06/G02/G04/G05.
+- [x] **P01 — Enregistrer les découvertes** après T01/T06/G02/G04/G05.
   Validation : une nouvelle découverte est inscrite une fois et conservée après relance.
-- [ ] **P02 — Réaliser le grimoire entre parties** après T05/P01.
+  Réalisé pour les sorts disponibles et l’API de recettes : inscription idempotente
+  et persistante. Les futurs événements de fusion/récompense utiliseront cette API.
+- [x] **P02 — Réaliser le grimoire entre parties** après T05/P01.
   Validation : seuls les sorts et fusions découverts apparaissent ; leurs gestes
   et les informations de recette prévues sont consultables à la souris.
+  Réalisé : pages des seules entrées connues, prévisualisation des gestes,
+  navigation Précédent/Suivant/Retour. Les longues recettes connues sont paginées.
+  Le catalogue du prototype ne contient encore aucune fusion jouable.
 - [ ] **P03 — Préparer correctement chaque nouvelle partie** après T06/G06/P01.
   Validation : conserver les connaissances, attribuer les achats/bonus et remettre
   à zéro les données temporaires selon C04/C06/C07 ; la connaissance d’une recette
   n’accorde pas automatiquement ses composants.
+  Avancement : l’accueil conserve la connaissance sans rendre de sort disponible ;
+  Jouer prépare une scène neuve et attribue les sorts du prototype. Les achats
+  et bonus attendent toujours C06/G06.
 
 ## 5. Validation d’ensemble
 
@@ -249,6 +272,60 @@ Quitter et vérifie la sortie normale, sans raccourci clavier.
 après un délai sans nouveau symbole. Le choix est enregistré dans la vision.
 La durée, les recettes et les autres règles n’étant pas définies, le protocole de
 fusion reste ouvert et aucun enchaînement de sorts n’est encore exécuté comme fusion.
+
+
+## Avancement du 8 décembre 2026
+
+- **C07 décidé :** sauvegarde de la progression entre parties, sans reprise
+  d’une partie interrompue. Le périmètre actuel est constitué des identifiants
+  de sorts et recettes découverts. Le reste attend les fonctionnalités correspondantes.
+- **Découverte :** un sort est connu dès qu’il devient disponible. Le sort de
+  base et le cercle de feu sont donc découverts au démarrage du prototype.
+- **T06 et P01 réalisés pour le prototype :** sauvegarde automatique versionnée,
+  temporaire synchronisé puis renommage atomique, verrou entre écrivains et
+  vérification du contenu avant remplacement. Les fichiers invalides, d’une autre
+  version ou contenant des identifiants inconnus restent intacts. Le jeu signale
+  les découvertes non enregistrées et permet de continuer en mémoire.
+- **P02 réalisé :** accès au Grimoire depuis le bilan. Seules les entrées connues
+  apparaissent ; les gestes sont prévisualisés et les recettes connues sont
+  paginées avec tous leurs composants. Retour au bilan et redémarrage à la souris,
+  en conservant les découvertes. Les achats et la boutique ne sont pas implémentés.
+- **Validation :** compilation Debug et **108 tests réussis**, dont 20 nouveaux
+  tests de sauvegarde/progression/grimoire. Parcours en pseudo-terminal sur trois
+  lancements isolés : création du fichier, navigation du grimoire, relance à la
+  vague 1 avec 100 PV et découvertes rechargées sans réécriture, puis conservation
+  exacte d’un fichier de version future avec signalement de progression non enregistrée.
+
+T05 reste ouverte pour la boutique et la préparation. P03 reste ouverte pour
+l’attribution des futurs achats/bonus. Les conditions d’acquisition et récompenses,
+la première recette et les autres règles de fusion restent à définir.
+
+
+### Accueil et squelette des fusions
+
+- **T05/P03 avancent :** accueil Jouer/Grimoire/Quitter avant toute partie.
+  La simulation et la disponibilité des sorts restent arrêtées jusqu’à Jouer.
+  Le grimoire vide est consultable sur une installation neuve sans créer de
+  sauvegarde ; au lancement suivant, les découvertes existantes sont consultables
+  avant de démarrer. Retour revient à l’accueil ou au bilan selon le contexte.
+- **Demande de l’utilisateur :** différer les recettes jouables et la définition
+  des sorts, qu’il renseignera plus tard. Les fiches [SPELLS.md](SPELLS.md) et
+  [FUSIONS.md](FUSIONS.md) décrivent l’existant et proposent les champs à remplir.
+- **Squelette G02 :** `FusionSequence` reçoit explicitement un délai et un mode
+  ordonné/non ordonné. Il accumule les identifiants, attend l’inactivité,
+  suspend le délai pendant une saisie complète et résout une seule fois. Il
+  signale un sort seul, une recette, l’absence de recette ou une ambiguïté.
+  Les quantités sont conservées et un résultat peut servir de composant.
+  Aucun verrou de découverte ni effet de combat n’est appliqué par ce composant.
+  Aucune recette n’est ajoutée au catalogue et le lancement actuel reste inchangé.
+- **Validation :** compilation Debug et **129 tests réussis**, dont 7 tests
+  d’accueil et 14 tests du squelette des fusions. Le parcours réutilisable
+  `python3 tests/terminal_smoke.py` vérifie trois lancements isolés : accueil et
+  grimoire vide sans sauvegarde prématurée, Jouer puis combat/bilan/grimoire,
+  rechargement avant une partie neuve et protection d’un fichier de version future.
+
+C02/C03/G02 restent ouverts pour le contenu et le branchement que l’utilisateur
+complétera plus tard. T05 reste ouverte pour la boutique et P03 pour les achats/bonus.
 
 ## Ordre conseillé
 

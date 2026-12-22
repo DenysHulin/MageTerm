@@ -205,3 +205,120 @@ TEST(Menu, SummaryBackgroundDoesNotCaptureGesturesOrDamageEnemies)
     EXPECT_EQ(game.getWaveNumber(), 1u);
     EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 60);
 }
+
+TEST(MainMenu, WaitsForPlayWithoutDiscoveringSpellsOrAdvancingGame)
+{
+    Core::Game game;
+    Core::Progression progression(Core::prototypeCatalog());
+    Terminal::GameView view(game, Core::prototypeCatalog(), &progression, Terminal::GameView::StartScreen::MainMenu);
+    auto output = screen();
+    view.render(output);
+    EXPECT_TRUE(view.isMainMenuOpen());
+    EXPECT_FALSE(view.isPlaying());
+    EXPECT_TRUE(progression.discoveries().spells().empty());
+    EXPECT_TRUE(progression.runSpells().spells().empty());
+    EXPECT_NE(output.ToString().find("[ Jouer ]"), std::string::npos);
+    for (int i = 0; i < 100; ++i)
+    {
+        if (view.isPlaying()) game.onUpdate(0.1f);
+        view.onUpdate(0.1f);
+    }
+    EXPECT_EQ(game.getMonsters().front()->getPosition().y, 10);
+    EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 100);
+}
+
+TEST(MainMenu, EmptyGrimoireCanBeOpenedBeforeFirstRunAndReturnsToMenu)
+{
+    Core::Game game;
+    Core::Progression progression(Core::prototypeCatalog());
+    Terminal::GameView view(game, Core::prototypeCatalog(), &progression, Terminal::GameView::StartScreen::MainMenu);
+    auto output = screen(); view.render(output);
+    click(view, Command::Grimoire);
+    output.Clear(); view.render(output);
+    EXPECT_TRUE(view.isGrimoireOpen());
+    EXPECT_FALSE(view.isPlaying());
+    EXPECT_NE(output.ToString().find("Aucune decouverte"), std::string::npos);
+    click(view, Command::Back);
+    output.Clear(); view.render(output);
+    EXPECT_FALSE(view.isGrimoireOpen());
+    EXPECT_TRUE(view.isMainMenuOpen());
+    EXPECT_NE(output.ToString().find("[ Jouer ]"), std::string::npos);
+    EXPECT_TRUE(progression.discoveries().spells().empty());
+}
+
+TEST(MainMenu, RetainsKnowledgeButClearsRunAvailabilityBeforePlaying)
+{
+    Core::Game game;
+    Core::Progression progression(Core::prototypeCatalog());
+    progression.grantSpell("fire.circle");
+    Terminal::GameView view(game, Core::prototypeCatalog(), &progression, Terminal::GameView::StartScreen::MainMenu);
+    EXPECT_TRUE(progression.discoveries().knowsSpell("fire.circle"));
+    EXPECT_TRUE(progression.runSpells().spells().empty());
+    auto output = screen(); view.render(output);
+    click(view, Command::Grimoire);
+    output.Clear(); view.render(output);
+    EXPECT_NE(output.ToString().find("Cercle de feu"), std::string::npos);
+    view.closeGrimoire();
+    EXPECT_TRUE(view.isMainMenuOpen());
+    EXPECT_FALSE(view.isPlaying());
+}
+
+TEST(MainMenu, PlayStartsFreshRunOnReleaseExactlyOnce)
+{
+    Core::Game game;
+    Core::Progression progression(Core::prototypeCatalog());
+    Terminal::GameView view(game, Core::prototypeCatalog(), &progression, Terminal::GameView::StartScreen::MainMenu);
+    auto output = screen(); view.render(output);
+    const auto p = view.getButtonBounds(Command::Restart).position;
+    mouse(view, p, true);
+    EXPECT_FALSE(view.isPlaying());
+    EXPECT_TRUE(progression.discoveries().spells().empty());
+    mouse(view, p, false);
+    EXPECT_TRUE(view.isPlaying());
+    EXPECT_FALSE(view.isMainMenuOpen());
+    EXPECT_TRUE(progression.discoveries().knowsSpell("basic"));
+    EXPECT_TRUE(progression.discoveries().knowsSpell("fire.circle"));
+    game.getMonolithe().onTakingDamage({20, Core::Damage::Normal});
+    mouse(view, p, false);
+    EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 80);
+    game.onUpdate(1);
+    EXPECT_EQ(game.getMonsters().front()->getPosition().y, 13);
+}
+
+TEST(MainMenu, QuitBeforePlayingDoesNotDiscoverAnything)
+{
+    Core::Game game;
+    Core::Progression progression(Core::prototypeCatalog());
+    Terminal::GameView view(game, Core::prototypeCatalog(), &progression, Terminal::GameView::StartScreen::MainMenu);
+    auto output = screen(); view.render(output);
+    click(view, Command::Quit);
+    EXPECT_TRUE(view.wantsToQuit());
+    EXPECT_TRUE(progression.discoveries().spells().empty());
+    EXPECT_TRUE(progression.runSpells().spells().empty());
+}
+
+TEST(MainMenu, BackgroundDrawingDoesNotCastOrStartTheGame)
+{
+    Core::Game game;
+    Terminal::GameView view(game, Core::prototypeCatalog(), nullptr, Terminal::GameView::StartScreen::MainMenu);
+    auto output = screen(); view.render(output);
+    mouse(view, {32, 12}, true);
+    mouse(view, {44, 12}, true);
+    mouse(view, {44, 12}, false);
+    view.onUpdate(1.f);
+    EXPECT_FALSE(view.isPlaying());
+    EXPECT_FALSE(view.getLastRecognition());
+    EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 100);
+}
+
+TEST(MainMenu, SmallViewportKeepsGamePausedEvenAfterPlay)
+{
+    Core::Game game;
+    Terminal::GameView view(game, Core::prototypeCatalog(), nullptr, Terminal::GameView::StartScreen::MainMenu);
+    auto small = screen(40, 10); view.render(small);
+    click(view, Command::Restart);
+    EXPECT_FALSE(view.isMainMenuOpen());
+    EXPECT_FALSE(view.isPlaying());
+    auto large = screen(); view.render(large);
+    EXPECT_TRUE(view.isPlaying());
+}

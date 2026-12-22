@@ -1,0 +1,66 @@
+#include "Progression.hpp"
+
+#include <stdexcept>
+#include <utility>
+
+namespace Core
+{
+    Progression::Progression(const SpellCatalog& catalog, std::optional<std::filesystem::path> path)
+        : m_catalog(catalog)
+    {
+        if (path)
+        {
+            m_store.emplace(std::move(*path), catalog);
+            auto result = m_store->load();
+            m_loadStatus = result.status;
+            if (result.status == StoreStatus::Loaded)
+                m_discoveries = std::move(result.discoveries);
+        }
+    }
+
+    void Progression::beginRun(std::span<const SpellId> available)
+    {
+        for (const auto& id : available)
+            if (!m_catalog.findSpell(id))
+                throw std::invalid_argument("Unknown starting spell '" + id + "'");
+        m_run.clear();
+        for (const auto& id : available)
+        {
+            m_run.grant(m_catalog, id);
+            m_dirty |= m_discoveries.discoverSpell(m_catalog, id);
+        }
+        if (m_dirty)
+            (void)flush();
+    }
+
+    bool Progression::grantSpell(SpellId id)
+    {
+        const bool available = m_run.grant(m_catalog, id);
+        m_dirty |= m_discoveries.discoverSpell(m_catalog, std::move(id));
+        if (m_dirty)
+            (void)flush();
+        return available;
+    }
+
+    bool Progression::discoverRecipe(RecipeId id)
+    {
+        const bool discovered = m_discoveries.discoverRecipe(m_catalog, std::move(id));
+        m_dirty |= discovered;
+        if (m_dirty)
+            (void)flush();
+        return discovered;
+    }
+
+    bool Progression::flush()
+    {
+        if (!m_dirty)
+            return true;
+        if (!m_store)
+            return false;
+        const auto result = m_store->save(m_discoveries);
+        m_saveStatus = result.status;
+        if (result.status == StoreStatus::Saved)
+            m_dirty = false;
+        return !m_dirty;
+    }
+}
