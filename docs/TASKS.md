@@ -293,6 +293,15 @@ intègrent les décisions de conception et les critères de revue.
   et la sauvegarde inchangée. Avec une configuration valide, vérifier
   qu’un signal répété ne donne qu’une attribution par palier.
 
+  Vérification complémentaire dans [ProgressionTest.cpp](../tests/ProgressionTest.cpp)
+  — six scénarios sur données fictives, vague inconnue et boss valide, inverse,
+  puis deux boss distincts, chaque paire dans les deux ordres. Aucun refus
+  ne provoque d’exception, ne consomme le palier ni ne modifie les découvertes
+  ou la sauvegarde. La correction en cours de partie conserve le gain valide
+  et accorde le second une seule fois, même après reconfiguration des deux
+  paliers. Aucun bug reproduit. Debug, 17/17 tests de progression et 145/145
+  tests au total. G04, G05 et P03 restent ouverts.
+
 ## Lecture des bilans datés
 
 Les résultats ci-dessous décrivent les scénarios exécutés à leur date.
@@ -471,8 +480,10 @@ complétera plus tard. T05 reste ouverte pour la boutique et P03 pour les achats
 
 ## Ordre conseillé
 
-1. Compléter les tests de progression avec une configuration mêlant des
-   récompenses valides et inconnues pour vérifier que les refus restent isolés.
+1. Commencer V02 sur le prototype jouable avec les commandes et retours
+   actuels de T02/T03. Observer une défense à la souris et relever les
+   interruptions et décisions annexes. Cette observation ne dépend pas des
+   futurs sorts. Tout ajustement demande la validation de l’utilisateur.
 2. Conserver les contrôles C04/C08 de G05/P03 lors de l’intégration des
    récompenses réelles. Réutiliser C07, T06, P01 et P02 pour les découvertes.
 3. Compléter C01/C03 pour les nouveaux sorts, C05 pour G03 et, avec C04,
@@ -480,4 +491,4 @@ complétera plus tard. T05 reste ouverte pour la boutique et P03 pour les achats
 4. Quand l’utilisateur fournira les recettes, compléter C02/C03 puis intégrer
    le squelette G02 au combat et aux retours T01–T03. Ce report volontaire
    ne bloque pas les corrections ni le grimoire existant.
-5. Vérifier le parcours complet V01 et la charge de décisions V02.
+5. Vérifier le parcours complet V01 et reprendre V02 avec les mécaniques intégrées.

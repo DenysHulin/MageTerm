@@ -4,6 +4,8 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <string>
+#include <unordered_set>
 #include <cstdlib>
 #include <fcntl.h>
 #include <sys/file.h>
@@ -255,9 +257,8 @@ TEST_F(ProgressionTest, UnknownGrantsCannotModifyRunOrFile)
     EXPECT_EQ(read(), original);
 }
 
-TEST_F(ProgressionTest, UnknownRewardsLeaveRunAndSaveUntouched)
+static void clearFirstWave(Core::Game& game)
 {
-    Core::Game game;
     for (const auto& monster : game.getMonsters())
     {
         game.selectMonster(monster.get());
@@ -265,6 +266,12 @@ TEST_F(ProgressionTest, UnknownRewardsLeaveRunAndSaveUntouched)
             ASSERT_TRUE(game.castBasicSpell());
     }
     ASSERT_TRUE(game.isWaveCleared());
+}
+
+TEST_F(ProgressionTest, UnknownRewardsLeaveRunAndSaveUntouched)
+{
+    Core::Game game;
+    ASSERT_NO_FATAL_FAILURE(clearFirstWave(game));
     for (bool wave : {true, false})
     {
         Core::SpellRewards rewards;
@@ -296,6 +303,80 @@ TEST_F(ProgressionTest, UnknownRewardsLeaveRunAndSaveUntouched)
         progress.configureRewards({"b", {{"boss", "b"}}});
         EXPECT_FALSE(claim());
         EXPECT_FALSE(progress.discoveries().knowsSpell("b"));
+        EXPECT_EQ(read(), saved);
+    }
+}
+
+TEST_F(ProgressionTest, MixedRewardsKeepClaimsIndependentInEitherOrder)
+{
+    Core::Game game;
+    ASSERT_NO_FATAL_FAILURE(clearFirstWave(game));
+    using Spells = std::unordered_set<Core::SpellId>;
+    struct Pair { std::string valid, other; };
+    // An empty encounter denotes the first wave.
+    for (const auto& pair : {Pair{"boss", ""}, Pair{"", "boss"}, Pair{"first", "boss"}})
+    for (bool invalidFirst : {true, false})
+    {
+        SCOPED_TRACE(testing::Message() << "valid=" << pair.valid << ", other=" << pair.other
+                                        << ", invalidFirst=" << invalidFirst);
+        std::filesystem::remove(file);
+        Core::Progression progress(catalog, file);
+        auto configure = [&](const char* valid, const char* other) {
+            Core::SpellRewards rewards;
+            auto set = [&](const std::string& encounter, const char* spell) {
+                if (encounter.empty())
+                    rewards.firstWave = spell;
+                else
+                    rewards.bosses.emplace(encounter, spell);
+            };
+            set(pair.valid, valid);
+            set(pair.other, other);
+            progress.configureRewards(rewards);
+        };
+        ASSERT_NO_THROW(configure("a", "missing"));
+        EXPECT_EQ(progress.rejectedRewards(), Spells{"missing"});
+        progress.beginRun({});
+        auto claim = [&](const std::string& encounter) {
+            return encounter.empty() ? progress.onWaveCleared(game)
+                                     : progress.onBossDefeated(game, encounter);
+        };
+        auto check = [&](const Spells& expected) {
+            EXPECT_EQ(progress.runSpells().spells(), expected);
+            EXPECT_EQ(progress.discoveries().spells(), expected);
+            EXPECT_TRUE(progress.discoveries().recipes().empty());
+            EXPECT_FALSE(progress.hasUnsavedChanges());
+            EXPECT_EQ(std::filesystem::exists(file), !expected.empty());
+            Core::Progression reloaded(catalog, file);
+            EXPECT_EQ(reloaded.discoveries().spells(), expected);
+            EXPECT_TRUE(reloaded.discoveries().recipes().empty());
+        };
+        auto reject = [&] {
+            const auto before = read();
+            EXPECT_FALSE(claim(pair.other));
+            EXPECT_EQ(read(), before);
+        };
+        if (invalidFirst)
+        {
+            ASSERT_NO_THROW(reject());
+            check({});
+        }
+        EXPECT_TRUE(claim(pair.valid));
+        check({"a"});
+        ASSERT_NO_THROW(reject());
+        check({"a"});
+
+        // A different spell exposes a rearmed milestone even if grants deduplicate.
+        configure("ab", "b");
+        EXPECT_TRUE(progress.rejectedRewards().empty());
+        EXPECT_FALSE(claim(pair.valid));
+        EXPECT_TRUE(claim(pair.other));
+        check({"a", "b"});
+        const auto saved = read();
+        EXPECT_FALSE(claim(pair.other));
+        configure("ab", "ab");
+        EXPECT_FALSE(claim(pair.other));
+        EXPECT_FALSE(claim(pair.valid));
+        check({"a", "b"});
         EXPECT_EQ(read(), saved);
     }
 }
