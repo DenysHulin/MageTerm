@@ -497,6 +497,23 @@ appuyer sur `R`, glisser sur Quitter et relâcher fermait le jeu. Depuis
 fonctionne. Vérifications réussies sur le binaire corrigé, avec les 146 tests
 CTest et avec `python3 tests/terminal_smoke.py`.
 
+**Suite du contrôle (`6e89afc`).** Deux défauts reproduits puis corrigés :
+
+- Sur le binaire, après perte et retour du focus, poursuivre un dessin sur
+  Quitter puis relâcher fermait le jeu. Le terminal distingue désormais le
+  déplacement SGR sans appui actif d’un nouveau clic.
+- Dans la vue, relâcher Quitter après destruction du monolithe mais avant le
+  premier rendu du bilan activait encore le bouton. Cet appui est annulé dès
+  réception de l’événement. Le prochain clic fonctionne sur le bilan.
+
+Les 27 tests de menus et gestes et les 147 tests de la suite passent.
+Deux exécutions consécutives de `python3 tests/terminal_smoke.py` en sauvegarde
+temporaire ont vérifié le passage à la vague 2, l’annulation au clic droit,
+le trait reconnu et l’annulation au changement de focus. Après glissement
+sur Quitter, le premier clic sur Recommencer relance la vague 1. Si le
+relâchement est perdu hors du terminal, le premier clic sur une cible lance
+le sort de base.
+
 **Essai propriétaire** depuis la racine après compilation Debug, dans un terminal
 avec souris de 64 × 22 minimum. Cette commande vérifiée crée un dossier de
 sauvegarde distinct sous `build/` à chaque essai.
