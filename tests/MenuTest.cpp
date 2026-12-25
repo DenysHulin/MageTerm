@@ -126,6 +126,24 @@ TEST(Menu, DraggingInkOntoQuitCannotExit)
     EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 100);
 }
 
+TEST(Menu, RestartWhileDrawingBlocksDragOntoQuitUntilRelease)
+{
+    Core::Game game;
+    Terminal::GameView view{game};
+    auto output = screen();
+    view.render(output);
+    mouse(view, {32, 12}, true);
+    mouse(view, {44, 12}, true);
+    view.restart();
+    view.render(output);
+    const auto quit = view.getButtonBounds(Command::Quit).position;
+    mouse(view, quit, true);
+    mouse(view, quit, false);
+    EXPECT_FALSE(view.wantsToQuit());
+    click(view, Command::Quit);
+    EXPECT_TRUE(view.wantsToQuit());
+}
+
 TEST(Menu, FocusLossCancelsArmedButtonAndAllowsNextClick)
 {
     Core::Game game;

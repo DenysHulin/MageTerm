@@ -705,18 +705,13 @@ namespace Terminal
     {
         m_centers.clear();
         m_game.reset();
-        m_buttonBlocked |= m_pressedButton.has_value();
-        m_pressedButton.reset();
+        cancelGesture();
         m_summaryVisible = false;
         m_titleOpen = false;
         m_grimoireOpen = false;
         m_grimoirePage = 0;
         m_wantsQuit = false;
         beginRun();
-        m_input.cancel();
-        m_lastRecognition.reset();
-        m_fireArea.reset();
-        m_traceTime = 0.f;
         m_spellTarget.reset();
         m_spellTime = 0.f;
         m_message = "Clique sur le monstre pour lancer le sort de base.";
