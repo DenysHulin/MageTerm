@@ -21,6 +21,9 @@ namespace Core
             explicit Progression(const SpellCatalog& catalog,
                                  std::optional<std::filesystem::path> path = std::nullopt,
                                  SpellRewards rewards = {});
+            // Replacing reward definitions never resets already claimed milestones.
+            void configureRewards(SpellRewards rewards);
+            [[nodiscard]] const auto& rejectedRewards() const { return m_rejectedRewards; }
             void beginRun(std::span<const SpellId> available);
             bool grantSpell(SpellId id);
             bool onWaveCleared(const Game& game);
@@ -41,6 +44,7 @@ namespace Core
             SpellDiscoveries m_discoveries;
             RunSpellbook m_run;
             SpellRewards m_rewards;
+            std::unordered_set<SpellId> m_rejectedRewards;
             bool m_firstWaveClaimed = false;
             std::unordered_set<std::string> m_claimedBosses;
             bool m_dirty = false;

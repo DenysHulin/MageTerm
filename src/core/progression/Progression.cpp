@@ -8,8 +8,9 @@ namespace Core
 {
     Progression::Progression(const SpellCatalog& catalog, std::optional<std::filesystem::path> path,
                              SpellRewards rewards)
-        : m_catalog(catalog), m_rewards(std::move(rewards))
+        : m_catalog(catalog)
     {
+        configureRewards(std::move(rewards));
         if (path)
         {
             m_store.emplace(std::move(*path), catalog);
@@ -18,6 +19,21 @@ namespace Core
             if (result.status == StoreStatus::Loaded)
                 m_discoveries = std::move(result.discoveries);
         }
+    }
+
+    void Progression::configureRewards(SpellRewards rewards)
+    {
+        m_rejectedRewards.clear();
+        const auto unknown = [this](const SpellId& id) {
+            if (m_catalog.findSpell(id))
+                return false;
+            m_rejectedRewards.insert(id);
+            return true;
+        };
+        if (rewards.firstWave && unknown(*rewards.firstWave))
+            rewards.firstWave.reset();
+        std::erase_if(rewards.bosses, [&](const auto& entry) { return unknown(entry.second); });
+        m_rewards = std::move(rewards);
     }
 
     void Progression::beginRun(std::span<const SpellId> available)

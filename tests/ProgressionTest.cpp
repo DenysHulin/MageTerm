@@ -1,3 +1,4 @@
+#include "Game.hpp"
 #include "progression/Progression.hpp"
 #include <gtest/gtest.h>
 #include <filesystem>
@@ -252,4 +253,49 @@ TEST_F(ProgressionTest, UnknownGrantsCannotModifyRunOrFile)
     EXPECT_TRUE(progression.runSpells().contains("a"));
     EXPECT_FALSE(progression.runSpells().contains("b"));
     EXPECT_EQ(read(), original);
+}
+
+TEST_F(ProgressionTest, UnknownRewardsLeaveRunAndSaveUntouched)
+{
+    Core::Game game;
+    for (const auto& monster : game.getMonsters())
+    {
+        game.selectMonster(monster.get());
+        for (int i = 0; i < 3; ++i)
+            ASSERT_TRUE(game.castBasicSpell());
+    }
+    ASSERT_TRUE(game.isWaveCleared());
+    for (bool wave : {true, false})
+    {
+        Core::SpellRewards rewards;
+        if (wave)
+            rewards.firstWave = "missing";
+        else
+            rewards.bosses.emplace("boss", "missing");
+        std::filesystem::remove(file);
+        Core::Progression progress(catalog, file, rewards);
+        EXPECT_TRUE(progress.rejectedRewards().contains("missing"));
+        EXPECT_FALSE(std::filesystem::exists(file));
+        progress.beginRun({});
+        const auto before = read();
+        auto claim = [&] {
+            return wave ? progress.onWaveCleared(game) : progress.onBossDefeated(game, "boss");
+        };
+        EXPECT_FALSE(claim());
+        EXPECT_FALSE(std::filesystem::exists(file));
+        EXPECT_TRUE(progress.runSpells().spells().empty());
+        EXPECT_TRUE(progress.discoveries().spells().empty());
+        EXPECT_FALSE(progress.hasUnsavedChanges());
+        EXPECT_EQ(read(), before);
+        progress.configureRewards({"a", {{"boss", "a"}}});
+        EXPECT_TRUE(progress.rejectedRewards().empty());
+        EXPECT_TRUE(claim());
+        EXPECT_TRUE(progress.runSpells().contains("a"));
+        const auto saved = read();
+        EXPECT_FALSE(claim());
+        progress.configureRewards({"b", {{"boss", "b"}}});
+        EXPECT_FALSE(claim());
+        EXPECT_FALSE(progress.discoveries().knowsSpell("b"));
+        EXPECT_EQ(read(), saved);
+    }
 }

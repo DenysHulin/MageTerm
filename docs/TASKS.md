@@ -255,6 +255,27 @@ intégrées au [document de la branche](SPELLS.md).
   minimale. Aucun lot terminé ne doit être présenté comme restant à démarrer,
   ni aucune limitation ouverte comme déjà corrigée. Conserver les bilans datés.
 
+### Priorité basse — anomalies reproduites sur `eff9570`
+
+- [ ] **T10 — Diriger le trait du sort de base vers le monstre touché.**
+  Dans `GameView`, conserver la cible affichée du tir au lieu de rechercher
+  le premier monstre aux mêmes coordonnées de simulation.
+  Test dans `ViewportTest.cpp` — à 64 × 22, rapport 2, ajouter huit monstres
+  au décalage (−4, 0) du monolithe. Cliquer en (25, 9) puis afficher aussitôt
+  la trame suivante. Vérifier que le trait part de (31, 11) vers (25, 9)
+  et ne vise pas le premier centre (27, 11). Seul le monstre sélectionné
+  passe de 60 à 40 PV.
+- [x] **T11 — Valider les identifiants de récompense avant la partie.**
+  Vérifié pour les deux paliers. `rejectedRewards()` expose les refus avant
+  Jouer. `configureRewards()` permet de corriger un palier sans le réarmer.
+  Dans `Progression`, contrôler dans le catalogue chaque sort configuré pour
+  la première vague ou un boss. Signaler toute référence inconnue dès la
+  configuration, avant de consommer un palier ou de modifier le grimoire.
+  Test dans `ProgressionTest.cpp` — fournir séparément `missing` pour la
+  vague puis pour un boss. Vérifier le rejet explicite avant `beginRun()`
+  et la sauvegarde inchangée. Avec une configuration valide, vérifier
+  qu’un signal répété ne donne qu’une attribution par palier.
+
 ## Lecture des bilans datés
 
 Les résultats ci-dessous décrivent les scénarios exécutés à leur date.
