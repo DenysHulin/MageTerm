@@ -481,6 +481,12 @@ namespace Terminal
 
     bool GameView::onMouse(const ftxui::Mouse& mouse, Input::LeftGestureInput::TimePoint now)
     {
+        // A release can arrive after the simulation ends but before the summary is drawn.
+        if (m_game.isLost() && !m_summaryVisible)
+        {
+            cancelGesture();
+            m_buttonBlocked |= mouse.button == ftxui::Mouse::Left && mouse.motion == ftxui::Mouse::Pressed;
+        }
         if (mouse.button == ftxui::Mouse::Right && mouse.motion == ftxui::Mouse::Pressed)
             return cancelGesture();
         if (!m_focused)
@@ -664,7 +670,7 @@ namespace Terminal
 
     bool GameView::cancelGesture()
     {
-        const bool held = m_input.isPressed() || m_pressedButton.has_value();
+        const bool held = hasHeldInput();
         const bool active = m_input.cancel() || m_pressedButton.has_value();
         m_pressedButton.reset();
         m_buttonBlocked |= held;

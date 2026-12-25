@@ -190,6 +190,22 @@ TEST(Menu, MouseQuitRemainsAvailableWhenTerminalIsTooSmallForArena)
     EXPECT_TRUE(view.wantsToQuit());
 }
 
+TEST(Menu, DefeatBeforeNextRenderDisarmsQuit)
+{
+    Core::Game game;
+    Terminal::GameView view{game};
+    auto output = screen();
+    view.render(output);
+    const auto quit = view.getButtonBounds(Command::Quit).position;
+    mouse(view, quit, true);
+    destroyMonolithe(game);
+    mouse(view, quit, false);
+    EXPECT_FALSE(view.wantsToQuit());
+    view.render(output);
+    click(view, Command::Quit);
+    EXPECT_TRUE(view.wantsToQuit());
+}
+
 TEST(Menu, DefeatCancelsHeldInputAndCannotTurnReleaseIntoRestart)
 {
     Core::Game game;

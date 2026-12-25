@@ -8,15 +8,28 @@
 #include <ftxui/dom/node.hpp>
 
 #include <algorithm>
+#include <charconv>
 #include <chrono>
 #include <memory>
 #include <iostream>
+#include <string_view>
 #include <thread>
 
 namespace Terminal
 {
     namespace
     {
+        // FTXUI 5 reports both a new press and a drag as Pressed. The SGR
+        // motion bit survives in the original sequence, even across focus changes.
+        bool isDrag(std::string_view input)
+        {
+            if (!input.starts_with("\x1b[<") || !input.ends_with('M'))
+                return false;
+            unsigned code = 0;
+            const auto result = std::from_chars(input.data() + 3, input.data() + input.size(), code);
+            return result.ec == std::errc{} && *result.ptr == ';' && (code & 32u);
+        }
+
         class FocusReporting
         {
             public:
@@ -80,6 +93,8 @@ namespace Terminal
             }
             if (event.is_mouse())
             {
+                if (event.mouse().button == ftxui::Mouse::Left && !view.hasHeldInput() && isDrag(event.input()))
+                    return true;
                 const bool consumed = view.onMouse(event.mouse());
                 if (view.wantsToQuit())
                     quit();

@@ -26,6 +26,7 @@ namespace Terminal
             void render(ftxui::Screen& screen);
             bool onMouse(const ftxui::Mouse& mouse, Input::LeftGestureInput::TimePoint now = Input::LeftGestureInput::Clock::now());
             void onUpdate(float deltaTime, Input::LeftGestureInput::TimePoint now = Input::LeftGestureInput::Clock::now());
+            [[nodiscard]] bool hasHeldInput() const { return m_input.isPressed() || m_pressedButton.has_value(); }
             bool cancelGesture();
             void setFocused(bool focused);
             [[nodiscard]] const auto& getLastRecognition() const { return m_lastRecognition; }

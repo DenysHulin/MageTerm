@@ -54,6 +54,44 @@ class Session:
             os.write(self.fd, f"\x1b[<{code};{x};{y}M".encode())
         os.write(self.fd, f"\x1b[<0;{x};{y}m".encode())
 
+    def defend(self):
+        # Initial compact layout at 80x24, cell aspect 2. Two empty clicks
+        # repeat the selected attack before the monsters leave their cells.
+        for index, target in enumerate([(40, 9), (48, 13), (40, 17), (32, 13)]):
+            self.data.clear()
+            self.click(*target)
+            self.click(37, 8)
+            self.click(37, 8)
+            self.wait(f"Ennemis : {3 - index}".encode())
+        self.wait(b"Vague : 2 | Ennemis : 5", timeout=10)
+
+        line = b"\x1b[<0;33;13M\x1b[<32;45;13M"
+        release = b"\x1b[<0;45;13m"
+        self.data.clear()
+        os.write(self.fd, line + b"\x1b[<2;45;13M\x1b[<2;45;13m" + release)
+        self.wait(b"Dessin annule.")
+        self.data.clear()
+        os.write(self.fd, line + release)
+        self.wait(b"Symbole reconnu")
+
+        # Continue a held stroke over Quit after regaining focus. Its release
+        # must do nothing and the next real click must still restart the game.
+        self.data.clear()
+        os.write(self.fd, line + b"\x1b[O\x1b[I\x1b[<32;24;24M\x1b[<0;24;24m")
+        self.wait(b"Dessin annule.")
+        self.data.clear()
+        self.click(5, 24)
+        self.wait(b"Vague : 1 | Ennemis : 4")
+        self.wait(b"Monolithe : 100/100 PV")
+
+        # A release outside the terminal may never arrive.
+        self.data.clear()
+        os.write(self.fd, line + b"\x1b[O\x1b[I")
+        self.wait(b"Dessin annule.")
+        self.data.clear()
+        self.click(40, 9)
+        self.wait(b"Sort de base : -20 PV")
+
     def lose(self):
         for hp in [80, 60, 40, 20, 0]:
             self.data.clear()
@@ -142,6 +180,7 @@ def run(binary):
             second.click(5, 24)
             second.wait(b"Monolithe : 100/100 PV")
             second.wait(b"Vague : 1 | Ennemis : 4")
+            second.defend()
             second.click(24, 24)
             second.exit()
         finally:
@@ -180,7 +219,7 @@ def run(binary):
         finally:
             protected.close()
 
-    print("Terminal OK: title, empty/known grimoire, Play, fire damage, defeat, mouse navigation, fresh run and protected future save.")
+    print("Terminal OK: title, empty/known grimoire, Play, wave transition, cancellation, focus drag, fire damage, defeat, mouse navigation, fresh run and protected future save.")
 
 
 if __name__ == "__main__":
