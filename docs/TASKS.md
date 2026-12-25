@@ -181,7 +181,7 @@ ni nouveau comportement de combat n’est fixé par cette liste.
 <a id="revue"></a>
 ## 6. Suivi de la revue du 25 décembre 2026
 
-**Revue demandée sur la branche locale `feat/spell-progression`.**
+**Suivi de la branche locale `feat/spell-progression`.**
 Les [interactions](VISION.md), la [sauvegarde](SAVE.md), la
 [disponibilité C08](SPELLS.md#disponibilite) et les [paliers C04](SPELLS.md#paliers)
 intègrent les décisions de conception et les critères de revue.
@@ -189,7 +189,12 @@ intègrent les décisions de conception et les critères de revue.
 - **`d0a4afa` et `2d9277f` — T11 puis T10 corrigées localement.**
   Régressions reproduites avant correction dans [ProgressionTest](../tests/ProgressionTest.cpp)
   et [ViewportTest](../tests/ViewportTest.cpp). Compilation Debug, 142 tests et
-  trois lancements en pseudo-terminal à 80 × 24 réussis. Revue indépendante à faire.
+  trois lancements en pseudo-terminal à 80 × 24 réussis. Le Reviewer a validé T10 et T11.
+- **Complément T10 après revue de `c7d00b7`.** Deux tests vérifient que le trait
+  visible disparaît dès la trame suivante, sans avancer le temps de jeu, après
+  passage de 80 × 24 à 96 × 24 ou changement du rapport de 2 à 2,01 à dimensions
+  d’arène constantes. Les deux échouent sans effacement du trait. Compilation
+  Debug réussie, 14 tests Viewport et 144 tests au total réussis.
 - **`9157d4c` — T07, T08, T09 et V04 réalisées et prêtes à relire localement.**
   Compilation Debug réussie, 135 tests réussis et scénario en
   [pseudo-terminal](../tests/terminal_smoke.py) réussi. Les cas de
@@ -296,8 +301,8 @@ Le [README](../README.md) décrit le relâchement sur le même bouton, les
 marges inactives, le ciblage au contact et les commandes dès 32 × 3.
 T07–T09 couvrent désormais les cas limites de la revue. V04 complète le
 troisième lancement historique par une tentative d’écriture et la comparaison
-des octets après Jouer et après la sortie. Le rapprochement final du README,
-des tests et du plan reste à relire pour V05.
+des octets après Jouer et après la sortie. Le Reviewer a terminé la relecture V05
+du README, des résultats des tests et du plan sur `c7d00b7`.
 
 ## Avancement du 7 décembre 2026
 
@@ -466,7 +471,8 @@ complétera plus tard. T05 reste ouverte pour la boutique et P03 pour les achats
 
 ## Ordre conseillé
 
-1. Relire les correctifs locaux T07–T11, V04 et les tests de progression.
+1. Compléter les tests de progression avec une configuration mêlant des
+   récompenses valides et inconnues pour vérifier que les refus restent isolés.
 2. Conserver les contrôles C04/C08 de G05/P03 lors de l’intégration des
    récompenses réelles. Réutiliser C07, T06, P01 et P02 pour les découvertes.
 3. Compléter C01/C03 pour les nouveaux sorts, C05 pour G03 et, avec C04,

@@ -309,3 +309,60 @@ TEST(Viewport, ShotFollowsDisplayedTargetAmongCoincidentMonsters)
         }
     }
 }
+
+namespace
+{
+    bool hasShot(ftxui::Screen& output, Rect arena)
+    {
+        for (int y = arena.position.y; y < arena.position.y + arena.size.height; ++y)
+            for (int x = arena.position.x; x < arena.position.x + arena.size.width; ++x)
+                if (output.PixelAt(x, y).character == "*")
+                    return true;
+        return false;
+    }
+
+    void checkShotCleared(Size nextSize, float nextAspect)
+    {
+        Core::Game game;
+        Terminal::GameView view{game};
+        view.setCellAspect(2.f);
+        auto output = screen({80, 24});
+        view.render(output);
+        const auto arena = view.getArenaBounds();
+        ASSERT_FALSE(hasShot(output, arena));
+        const auto* monster = game.getMonsters().front().get();
+        press(view, view.monsterToScreen(monster->getPosition()));
+        output.Clear();
+        view.render(output);
+        ASSERT_TRUE(hasShot(output, arena));
+
+        // Render the very next frame without onUpdate: the 120 ms timer cannot expire.
+        view.setCellAspect(nextAspect);
+        auto next = screen(nextSize);
+        view.render(next);
+        const auto bounds = view.getArenaBounds();
+        ASSERT_GT(bounds.size.width, 0);
+        ASSERT_GT(bounds.size.height, 0);
+        if (nextAspect != 2.f)
+        {
+            EXPECT_EQ(bounds.position.x, arena.position.x);
+            EXPECT_EQ(bounds.position.y, arena.position.y);
+            EXPECT_EQ(bounds.size.width, arena.size.width);
+            EXPECT_EQ(bounds.size.height, arena.size.height);
+        }
+        EXPECT_FALSE(hasShot(next, bounds));
+        EXPECT_EQ(game.getSelectedMonster(), monster);
+        EXPECT_EQ(monster->getLife(), 40);
+    }
+}
+
+TEST(Viewport, ResizeImmediatelyClearsVisibleShot)
+{
+    checkShotCleared({96, 24}, 2.f);
+}
+
+TEST(Viewport, AspectChangeImmediatelyClearsVisibleShot)
+{
+    // At 80 x 24 both ratios round to the same arena bounds.
+    checkShotCleared({80, 24}, 2.01f);
+}
