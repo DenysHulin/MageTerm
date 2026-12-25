@@ -76,7 +76,7 @@ namespace Terminal
             bool m_ready = false;
             Input::LeftGestureInput m_input;
             std::unordered_map<Core::SymbolId, std::string> m_symbolLabels;
-            std::unordered_map<Core::SymbolId, Core::CircleDamageEffect> m_circleEffects;
+            std::unordered_map<Core::SymbolId, const Core::SpellDefinition*> m_circleSpells;
             std::optional<Input::CircleArea> m_fireArea;
             bool m_focused = true;
             float m_layoutAspect = 2.f;

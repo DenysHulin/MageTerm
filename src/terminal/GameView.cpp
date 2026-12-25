@@ -36,13 +36,14 @@ namespace Terminal
         catalog.registerSymbols(m_input);
         for (const auto& symbol : catalog.symbols())
             m_symbolLabels.emplace(symbol.id, symbol.label);
-        for (const auto& spell : catalog.spells())
+        for (const auto& spell : m_catalog.spells())
         {
             if (spell.symbol && spell.circleDamage)
-                m_circleEffects.emplace(*spell.symbol, *spell.circleDamage);
-            if (spell.id == "basic" || spell.circleDamage)
-                m_startingSpells.push_back(spell.id);
+                m_circleSpells.emplace(*spell.symbol, &spell);
         }
+        for (const auto* id : {"basic", "fire.circle"})
+            if (catalog.findSpell(id))
+                m_startingSpells.emplace_back(id);
         m_titleOpen = start == StartScreen::MainMenu;
         if (m_titleOpen)
             m_progression.beginRun({});
@@ -570,6 +571,11 @@ namespace Terminal
 
     void GameView::click(Position mouse)
     {
+        if (!m_progression.runSpells().contains("basic"))
+        {
+            m_message = "Sort indisponible.";
+            return;
+        }
         Core::Monster* closest = nullptr;
         float closestDistance = 0.f;
         for (const auto& monster : m_game.getMonsters())
@@ -592,6 +598,7 @@ namespace Terminal
         const auto target = selected ? std::optional{selected->getPosition()} : std::nullopt;
         if (m_game.castBasicSpell())
         {
+            m_progression.onWaveCleared(m_game);
             m_spellTarget = target;
             m_spellTime = 0.12f;
             m_message = "Sort de base : -20 PV sur la cible.";
@@ -619,9 +626,15 @@ namespace Terminal
                 : "Symbole non reconnu. Dessine plus grand ou recommence.";
             if (m_lastRecognition->match)
             {
-                const auto effect = m_circleEffects.find(m_lastRecognition->match->name);
-                if (effect != m_circleEffects.end())
+                const auto effect = m_circleSpells.find(m_lastRecognition->match->name);
+                if (effect != m_circleSpells.end())
                 {
+                    const auto& definition = *effect->second;
+                    if (!m_progression.runSpells().contains(definition.id))
+                    {
+                        m_message = "Sort indisponible.";
+                        return;
+                    }
                     m_fireArea = Input::CircleArea::fromDrawing(m_lastRecognition->drawing);
                     if (!m_fireArea)
                     {
@@ -639,9 +652,10 @@ namespace Terminal
                     const auto monolithe = toScreen(m_game.getMonolithe().getPosition());
                     if (m_fireArea->contains({float(monolithe.x), float(monolithe.y) * m_cellAspect}))
                         targets.push_back(&m_game.getMonolithe());
-                    const Core::Spell spell{effect->second.damage, effect->second.manaCost};
+                    const Core::Spell spell{definition.circleDamage->damage, definition.circleDamage->manaCost};
                     const auto hits = m_game.castAreaSpell(spell, targets);
-                    m_message = "Cercle de feu : " + std::to_string(hits) + " cible(s) touchee(s).";
+                    m_progression.onWaveCleared(m_game);
+                    m_message = definition.label + " : " + std::to_string(hits) + " cible(s) touchee(s).";
                 }
             }
         }
@@ -678,6 +692,8 @@ namespace Terminal
     {
         if (m_focused && !m_game.isLost() && !m_titleOpen)
             process(m_input.update(now));
+        if (!m_titleOpen)
+            m_progression.onWaveCleared(m_game);
         m_traceTime = std::max(0.f, m_traceTime - deltaTime);
         m_spellTime = std::max(0.f, m_spellTime - deltaTime);
         if (m_spellTime == 0.f)

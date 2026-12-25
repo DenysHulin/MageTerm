@@ -6,6 +6,7 @@
 #include <ftxui/screen/screen.hpp>
 #include <gtest/gtest.h>
 #include <cmath>
+#include <cstdlib>
 #include <numbers>
 #include <array>
 #include <stdexcept>
@@ -258,4 +259,219 @@ TEST(FireCircle, UsesSeparatedContactCentersAtBoundary)
     view.onUpdate(0.1f, start + 564ms);
     EXPECT_EQ(first.getLife(), 40);
     EXPECT_EQ(second.getLife(), 60);
+}
+
+namespace
+{
+    using View = Terminal::GameView;
+
+    void tap(View& view, Position p)
+    {
+        ftxui::Mouse mouse;
+        mouse.button = ftxui::Mouse::Left;
+        mouse.x = p.x;
+        mouse.y = p.y;
+        mouse.motion = ftxui::Mouse::Pressed;
+        view.onMouse(mouse, start);
+        mouse.motion = ftxui::Mouse::Released;
+        view.onMouse(mouse, start + 10ms);
+    }
+
+    Core::SpellCatalog rewardCatalog()
+    {
+        const auto& prototype = Core::prototypeCatalog();
+        Core::CatalogData data;
+        data.symbols.assign(prototype.symbols().begin(), prototype.symbols().end());
+        data.spells.assign(prototype.spells().begin(), prototype.spells().end());
+        data.symbols.push_back({"diagonal", "Diagonal", {{{{0, 0}, {8, 8}}}}});
+        data.spells.push_back({"extra", "Extra", "diagonal", Core::CircleDamageEffect{{13, Core::Damage::Fire}}});
+        data.spells.push_back({"one", "One", std::nullopt});
+        data.spells.push_back({"two", "Two", std::nullopt});
+        return Core::SpellCatalog{data};
+    }
+
+    void drawExtra(View& view, Position p, std::chrono::seconds offset = 0s)
+    {
+        ftxui::Mouse mouse;
+        mouse.button = ftxui::Mouse::Left;
+        mouse.motion = ftxui::Mouse::Pressed;
+        mouse.x = p.x - 4;
+        mouse.y = p.y - 2;
+        view.onMouse(mouse, start + offset + 4s);
+        mouse.motion = ftxui::Mouse::Released;
+        mouse.x += 8;
+        mouse.y += 4;
+        view.onMouse(mouse, start + offset + 4100ms);
+        view.onUpdate(.1f, start + offset + 5s);
+        ASSERT_TRUE(view.getLastRecognition());
+        ASSERT_TRUE(view.getLastRecognition()->match);
+        ASSERT_EQ(view.getLastRecognition()->match->name, "diagonal");
+    }
+}
+
+TEST(SpellInput, MissingBasicKeepsEmptyOrExistingSelectionUntilGranted)
+{
+    Core::Game game;
+    const auto& catalog = Core::prototypeCatalog();
+    Core::Progression progress(catalog);
+    View view(game, catalog, &progress);
+    progress.beginRun(std::array<Core::SpellId, 1>{"fire.circle"});
+    auto output = screen();
+    view.render(output);
+    auto* target = game.getMonsters()[0].get();
+    auto* previous = game.getMonsters()[1].get();
+    const auto p = view.monsterToScreen(target->getPosition());
+    const auto known = progress.discoveries().spells();
+    tap(view, p);
+    EXPECT_EQ(game.getSelectedMonster(), nullptr);
+    game.selectMonster(previous);
+    tap(view, p);
+    EXPECT_EQ(game.getSelectedMonster(), previous);
+    EXPECT_EQ(progress.discoveries().spells(), known);
+    EXPECT_EQ(game.getPlayer().getMana(), 0);
+    EXPECT_EQ(target->getLife(), 60);
+    EXPECT_EQ(previous->getLife(), 60);
+    EXPECT_TRUE(progress.grantSpell("basic"));
+    EXPECT_FALSE(progress.grantSpell("basic"));
+    EXPECT_EQ(game.getCastAttempts(), 0u);
+    tap(view, p);
+    EXPECT_EQ(game.getCastAttempts(), 1u);
+    EXPECT_EQ(game.getSelectedMonster(), target);
+    EXPECT_EQ(target->getLife(), 40);
+}
+
+TEST(SpellInput, MissingFireDoesNotSubstituteAvailableCircle)
+{
+    Core::Game game;
+    const auto catalog = rewardCatalog();
+    Core::Progression progress(catalog);
+    View view(game, catalog, &progress);
+    progress.beginRun(std::array<Core::SpellId, 2>{"basic", "extra"});
+    auto output = screen();
+    view.render(output);
+    const auto p = view.toScreen(Core::Arena::center);
+    const auto known = progress.discoveries().spells();
+    drawCircle(view, p, 4);
+    view.onUpdate(.1f, start + 1s);
+    ASSERT_TRUE(view.getLastRecognition()->match);
+    EXPECT_EQ(view.getLastRecognition()->match->name, "cercle");
+    EXPECT_EQ(progress.discoveries().spells(), known);
+    EXPECT_EQ(game.getMonolithe().getLife(), 100);
+    EXPECT_EQ(game.getPlayer().getMana(), 0);
+    EXPECT_TRUE(progress.grantSpell("fire.circle"));
+    EXPECT_FALSE(progress.grantSpell("fire.circle"));
+    EXPECT_EQ(game.getCastAttempts(), 0u);
+    drawCircle(view, p, 4, 1100);
+    view.onUpdate(.1f, start + 2s);
+    EXPECT_EQ(game.getCastAttempts(), 1u);
+    EXPECT_EQ(game.getMonolithe().getLife(), 80);
+}
+
+TEST(SpellInput, FirstWaveUnlocksNextGestureAndOnlyKnowledgeSurvivesRestartAndReload)
+{
+    char pattern[] = "/tmp/mageterm-spells-XXXXXX";
+    ASSERT_NE(mkdtemp(pattern), nullptr);
+    const auto file = std::filesystem::path(pattern) / "progression.save";
+    const auto catalog = rewardCatalog();
+    const Core::SpellRewards rewards{"extra", {{"a", "one"}, {"b", "two"}, {"duplicate", "extra"}}};
+    for (int launch = 0; launch < 2; ++launch)
+    {
+        Core::Progression progress(catalog, file, rewards);
+        if (launch)
+            ASSERT_EQ(progress.loadStatus(), Core::StoreStatus::Loaded);
+        Core::Game game;
+        View view(game, catalog, &progress, View::StartScreen::MainMenu);
+        auto output = screen();
+        for (int run = 0; run < 2; ++run)
+        {
+            view.render(output);
+            tap(view, view.getButtonBounds(View::MenuCommand::Restart).position);
+            view.render(output);
+            ASSERT_EQ(progress.runSpells().spells().size(), 2u);
+            EXPECT_TRUE(progress.runSpells().contains("basic"));
+            EXPECT_TRUE(progress.runSpells().contains("fire.circle"));
+            const auto center = view.toScreen(Core::Arena::center);
+            const auto known = progress.discoveries().spells();
+            EXPECT_EQ(known.contains("extra"), launch || run);
+            drawExtra(view, center);
+            EXPECT_EQ(progress.discoveries().spells(), known);
+            EXPECT_EQ(game.getCastAttempts(), 0u);
+            EXPECT_EQ(game.getMonolithe().getLife(), 100);
+            EXPECT_EQ(game.getPlayer().getMana(), 0);
+            for (int i = 0; i < 3; ++i)
+            {
+                EXPECT_FALSE(progress.runSpells().contains("extra"));
+                drawCircle(view, center, 12, 6000 + i * 1000);
+                view.onUpdate(.1f, start + 7s + i * 1s);
+            }
+            ASSERT_TRUE(game.isWaveCleared());
+            EXPECT_TRUE(progress.runSpells().contains("extra"));
+            EXPECT_TRUE(progress.discoveries().knowsSpell("extra"));
+            EXPECT_FALSE(progress.onWaveCleared(game));
+            EXPECT_EQ(game.getCastAttempts(), 3u);
+            EXPECT_EQ(game.getMonolithe().getLife(), 40);
+            drawExtra(view, center, 6s);
+            EXPECT_EQ(game.getCastAttempts(), 4u);
+            EXPECT_EQ(game.getMonolithe().getLife(), 27);
+            EXPECT_FALSE(progress.onBossDefeated(game, "duplicate"));
+            EXPECT_FALSE(progress.onBossDefeated(game, "duplicate"));
+            EXPECT_TRUE(progress.onBossDefeated(game, "a"));
+            EXPECT_FALSE(progress.onBossDefeated(game, "a"));
+            EXPECT_TRUE(progress.onBossDefeated(game, "b"));
+            EXPECT_EQ(progress.discoveries().spells().size(), 5u);
+            EXPECT_EQ(progress.runSpells().spells().size(), 5u);
+            EXPECT_EQ(game.getCastAttempts(), 4u);
+            game.onUpdate(Core::Game::waveDelay);
+            ASSERT_EQ(game.getWaveNumber(), 2u);
+            for (const auto& monster : game.getMonsters())
+                monster->onTakingDamage({100, Core::Damage::Normal});
+            EXPECT_FALSE(progress.onWaveCleared(game));
+        }
+    }
+    std::filesystem::remove_all(pattern);
+}
+
+TEST(SpellInput, SimultaneousDefeatSuppressesWaveAndBossRewards)
+{
+    Core::Game game;
+    const auto catalog = rewardCatalog();
+    Core::Progression progress(catalog, std::nullopt, {"extra", {{"boss", "one"}}});
+    View view(game, catalog, &progress);
+    auto output = screen();
+    view.render(output);
+    game.getMonolithe().onTakingDamage({40, Core::Damage::Normal});
+    for (int i = 0; i < 3; ++i)
+    {
+        drawCircle(view, view.toScreen(Core::Arena::center), 12, i * 1000);
+        view.onUpdate(.1f, start + (i + 1) * 1s);
+    }
+    ASSERT_TRUE(game.isLost());
+    ASSERT_EQ(game.getAliveMonsterCount(), 0u);
+    EXPECT_FALSE(progress.onBossDefeated(game, "boss"));
+    EXPECT_EQ(progress.discoveries().spells().size(), 2u);
+    EXPECT_EQ(progress.runSpells().spells().size(), 2u);
+}
+
+TEST(SpellInput, LastClickRewardsIntactFirstWaveImmediately)
+{
+    Core::Game game;
+    const auto catalog = rewardCatalog();
+    Core::Progression progress(catalog, std::nullopt, {"extra", {}});
+    View view(game, catalog, &progress);
+    auto output = screen();
+    view.render(output);
+    for (const auto& monster : game.getMonsters())
+    {
+        const auto p = view.monsterToScreen(monster->getPosition());
+        for (int i = 0; i < 3; ++i)
+        {
+            EXPECT_FALSE(progress.runSpells().contains("extra"));
+            tap(view, p);
+        }
+    }
+    ASSERT_TRUE(game.isWaveCleared());
+    EXPECT_EQ(game.getMonolithe().getLife(), 100);
+    EXPECT_EQ(game.getCastAttempts(), 12u);
+    EXPECT_TRUE(progress.runSpells().contains("extra"));
+    EXPECT_TRUE(progress.discoveries().knowsSpell("extra"));
 }

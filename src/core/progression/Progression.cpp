@@ -1,12 +1,14 @@
 #include "Progression.hpp"
+#include "../Game.hpp"
 
 #include <stdexcept>
 #include <utility>
 
 namespace Core
 {
-    Progression::Progression(const SpellCatalog& catalog, std::optional<std::filesystem::path> path)
-        : m_catalog(catalog)
+    Progression::Progression(const SpellCatalog& catalog, std::optional<std::filesystem::path> path,
+                             SpellRewards rewards)
+        : m_catalog(catalog), m_rewards(std::move(rewards))
     {
         if (path)
         {
@@ -23,6 +25,8 @@ namespace Core
         for (const auto& id : available)
             if (!m_catalog.findSpell(id))
                 throw std::invalid_argument("Unknown starting spell '" + id + "'");
+        m_firstWaveClaimed = false;
+        m_claimedBosses.clear();
         m_run.clear();
         for (const auto& id : available)
         {
@@ -31,6 +35,22 @@ namespace Core
         }
         if (m_dirty)
             (void)flush();
+    }
+
+    bool Progression::onWaveCleared(const Game& game)
+    {
+        if (!m_rewards.firstWave || m_firstWaveClaimed || game.getWaveNumber() != 1 || !game.isWaveCleared())
+            return false;
+        m_firstWaveClaimed = true;
+        return grantSpell(*m_rewards.firstWave);
+    }
+
+    bool Progression::onBossDefeated(const Game& game, const std::string& encounter)
+    {
+        const auto reward = m_rewards.bosses.find(encounter);
+        if (game.isLost() || reward == m_rewards.bosses.end() || !m_claimedBosses.insert(encounter).second)
+            return false;
+        return grantSpell(reward->second);
     }
 
     bool Progression::grantSpell(SpellId id)

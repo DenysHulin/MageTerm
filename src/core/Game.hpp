@@ -22,6 +22,7 @@ namespace Core
             Game& operator=(Game&&) = delete;
 
             void reset();
+            [[nodiscard]] std::size_t getCastAttempts() const { return m_castAttempts; }
             void onUpdate(float deltaTime);
             Monster& spawnMonster(Position position);
             void selectMonster(Monster* monster);
@@ -45,6 +46,7 @@ namespace Core
             Monolithe m_monolithe;
             std::vector<std::unique_ptr<Monster>> m_monsters;
             Player m_player;
+            std::size_t m_castAttempts = 0;
             Monster* m_selectedMonster = nullptr;
             std::size_t m_waveNumber = 0;
             float m_nextWaveIn = 0.f;

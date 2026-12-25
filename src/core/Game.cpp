@@ -14,6 +14,7 @@ namespace Core
         m_monsters.clear();
         m_monolithe = Monolithe{};
         m_player = Player{};
+        m_castAttempts = 0;
         m_waveNumber = 0;
         m_nextWaveIn = 0.f;
         m_waitingForWave = false;
@@ -82,6 +83,7 @@ namespace Core
 
     bool Game::castBasicSpell()
     {
+        ++m_castAttempts;
         if (isLost() || !m_selectedMonster)
             return false;
         const bool cast = m_player.castBasicSpell(*m_selectedMonster);
@@ -94,6 +96,7 @@ namespace Core
 
     std::size_t Game::castAreaSpell(const Spell& spell, std::span<Destructible* const> targets)
     {
+        ++m_castAttempts;
         if (isLost())
             return 0;
         std::vector<Destructible*> ownedTargets;
