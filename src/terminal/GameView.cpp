@@ -349,6 +349,7 @@ namespace Terminal
             previous.size.height != current.size.height || m_layoutAspect != m_cellAspect))
         {
             cancelGesture();
+            m_spellTarget.reset();
             m_lastRecognition.reset();
         }
         m_layoutAspect = m_cellAspect;
@@ -390,7 +391,7 @@ namespace Terminal
         drawRect(screen, arena);
         const auto monolithePosition = toScreen(monolithe.getPosition());
         if (m_spellTarget)
-            drawLine(screen, monolithePosition, monsterToScreen(*m_spellTarget), '*', Color::Yellow);
+            drawLine(screen, monolithePosition, *m_spellTarget, '*', Color::Yellow);
         drawSprite(screen, {monolithePosition.x - 2, monolithePosition.y - 1},
                    monolitheSprite, monolithe.isAlive() ? Color::Cyan : Color::GrayDark);
         if (!m_compact)
@@ -595,7 +596,7 @@ namespace Terminal
         if (closest)
             m_game.selectMonster(closest);
         const auto* selected = m_game.getSelectedMonster();
-        const auto target = selected ? std::optional{selected->getPosition()} : std::nullopt;
+        const auto target = selected ? std::optional{displayedCenter(*selected)} : std::nullopt;
         if (m_game.castBasicSpell())
         {
             m_progression.onWaveCleared(m_game);

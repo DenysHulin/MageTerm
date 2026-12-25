@@ -276,3 +276,36 @@ TEST(Viewport, IdenticalWorldPositionsStillHaveIndividualTargets)
     for (const auto& enemy : game.getMonsters())
         EXPECT_EQ(enemy->getLife(), 40);
 }
+
+TEST(Viewport, ShotFollowsDisplayedTargetAmongCoincidentMonsters)
+{
+    for (auto size : {Size{64, 22}, Size{80, 24}})
+    {
+        Core::Game game;
+        const auto c = Core::Arena::center;
+        for (int i = 0; i < 8; ++i)
+            game.spawnMonster({c.x - 4, c.y});
+        Terminal::GameView view{game};
+        view.setCellAspect(2.f);
+        auto output = screen(size);
+        view.render(output);
+        const auto origin = view.toScreen(c);
+        const Position target{origin.x - 6, origin.y - (size.width == 64 ? 2 : 1)};
+        ASSERT_EQ(output.PixelAt(target.x, target.y).character, "m");
+        press(view, target);
+        const auto* hit = game.getSelectedMonster();
+        ASSERT_NE(hit, nullptr);
+        ASSERT_NE(hit, game.getMonsters()[4].get());
+        output.Clear();
+        view.render(output);
+        EXPECT_EQ(output.PixelAt(origin.x - 3, origin.y - 1).character, "*");
+        EXPECT_NE(output.PixelAt(origin.x - 3, origin.y).character, "*");
+        for (size_t i = 4; i < game.getMonsters().size(); ++i)
+        {
+            const auto& enemy = game.getMonsters()[i];
+            EXPECT_EQ(enemy->getLife(), enemy.get() == hit ? 40 : 60);
+            EXPECT_EQ(enemy->getPosition().x, c.x - 4);
+            EXPECT_EQ(enemy->getPosition().y, c.y);
+        }
+    }
+}

@@ -257,7 +257,9 @@ intégrées au [document de la branche](SPELLS.md).
 
 ### Priorité basse — anomalies reproduites sur `eff9570`
 
-- [ ] **T10 — Diriger le trait du sort de base vers le monstre touché.**
+- [x] **T10 — Diriger le trait du sort de base vers le monstre touché.**
+  Vérifié à 64 × 22 et 80 × 24. Un changement de projection efface
+  le trait temporaire pour éviter de tracer vers une ancienne cellule.
   Dans `GameView`, conserver la cible affichée du tir au lieu de rechercher
   le premier monstre aux mêmes coordonnées de simulation.
   Test dans `ViewportTest.cpp` — à 64 × 22, rapport 2, ajouter huit monstres
