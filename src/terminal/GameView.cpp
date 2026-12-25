@@ -6,6 +6,7 @@
 #include <array>
 #include <cmath>
 #include <numbers>
+#include <limits>
 #include <string_view>
 #include <utility>
 
@@ -61,6 +62,77 @@ namespace Terminal
 
     Position GameView::monsterToScreen(Position world) const
     {
+        for (const auto& monster : m_game.getMonsters())
+        {
+            const auto p = monster->getPosition();
+            if (monster->isAlive() && p.x == world.x && p.y == world.y)
+                return displayedCenter(*monster);
+        }
+        return projectMonster(world);
+    }
+
+    Position GameView::displayedCenter(const Core::Monster& monster) const
+    {
+        const auto it = m_centers.find(&monster);
+        return it == m_centers.end() ? projectMonster(monster.getPosition()) : it->second;
+    }
+
+    void GameView::layoutMonsters()
+    {
+        // Keep the last frame's centers for hit tests, including monsters
+        // sharing the same simulation coordinates.
+        m_centers.clear();
+        const auto arena = m_viewport.bounds();
+        const auto center = toScreen(m_game.getMonolithe().getPosition());
+        const auto available = [&](Position p)
+        {
+            if (std::abs(p.x - center.x) < (m_compact ? 4 : 6) &&
+                std::abs(p.y - center.y) < (m_compact ? 2 : 6))
+                return false;
+            for (const auto& [monster, other] : m_centers)
+                if (std::abs(p.x - other.x) < (m_compact ? 2 : 6) &&
+                    std::abs(p.y - other.y) < (m_compact ? 1 : 5))
+                    return false;
+            return true;
+        };
+        for (const auto& monster : m_game.getMonsters())
+        {
+            if (!monster->isAlive())
+                continue;
+            const auto origin = projectMonster(monster->getPosition());
+            auto best = origin;
+            if (!available(origin))
+            {
+                float distance = std::numeric_limits<float>::max();
+                const int margin = m_compact ? 2 : 4;
+                for (int y = arena.position.y + margin; y < arena.position.y + arena.size.height - margin; ++y)
+                {
+                    for (int x = arena.position.x + margin; x < arena.position.x + arena.size.width - margin; ++x)
+                    {
+                        const float dx = x - origin.x;
+                        const float dy = (y - origin.y) * m_cellAspect;
+                        const float d = dx * dx + dy * dy;
+                        if (d < distance && available({x, y}))
+                        {
+                            distance = d;
+                            best = {x, y};
+                        }
+                    }
+                }
+                // A crowded frame may not fit all full-size sprites.
+                if (!m_compact && distance == std::numeric_limits<float>::max())
+                {
+                    m_compact = true;
+                    layoutMonsters();
+                    return;
+                }
+            }
+            m_centers.emplace(monster.get(), best);
+        }
+    }
+
+    Position GameView::projectMonster(Position world) const
+    {
         const auto monolithe = m_game.getMonolithe().getPosition();
         const auto center = toScreen(monolithe);
         float dx = (world.x - monolithe.x) * m_viewport.scaleX();
@@ -111,10 +183,32 @@ namespace Terminal
             {
                 const auto entries = grimoireEntries();
                 m_grimoirePage = entries.empty() ? 0 : std::min(m_grimoirePage, entries.size() - 1);
-                add(MenuCommand::Back, "[ Retour ]", 1);
-                add(MenuCommand::Previous, "[ Precedent ]", 14, m_grimoirePage > 0);
-                add(MenuCommand::Next, "[ Suivant ]", 30, m_grimoirePage + 1 < entries.size());
-                add(MenuCommand::Quit, "[ Quitter ]", 44);
+                if (size.width < 55)
+                {
+                    add(MenuCommand::Back, "[Retour]", 0);
+                    add(MenuCommand::Previous, "[<]", 10, m_grimoirePage > 0);
+                    add(MenuCommand::Next, "[>]", 15, m_grimoirePage + 1 < entries.size());
+                    add(MenuCommand::Quit, "[Quitter]", 20);
+                }
+                else
+                {
+                    add(MenuCommand::Back, "[ Retour ]", 1);
+                    add(MenuCommand::Previous, "[ Precedent ]", 14, m_grimoirePage > 0);
+                    add(MenuCommand::Next, "[ Suivant ]", 30, m_grimoirePage + 1 < entries.size());
+                    add(MenuCommand::Quit, "[ Quitter ]", 44);
+                }
+            }
+            else if (m_titleOpen && size.width < 41)
+            {
+                add(MenuCommand::Restart, "[Jouer]", 0);
+                add(MenuCommand::Grimoire, "[Grimoire]", 9);
+                add(MenuCommand::Quit, "[Quitter]", 21);
+            }
+            else if (!m_titleOpen && m_game.isLost() && size.width < 45)
+            {
+                add(MenuCommand::Restart, "[Rejouer]", 0);
+                add(MenuCommand::Quit, "[Quitter]", 10);
+                add(MenuCommand::Grimoire, "[Grimoire]", 20);
             }
             else if (m_titleOpen)
             {
@@ -275,6 +369,7 @@ namespace Terminal
         }
         const auto arena = m_viewport.bounds();
         m_compact = arena.size.height < 23 || arena.size.width < 33;
+        layoutMonsters();
         const auto textAt = [&](int row, const std::string& value, Color color = Color::White)
         {
             drawText(screen, {1, row}, value, color);
@@ -304,7 +399,7 @@ namespace Terminal
         {
             if (!monster->isAlive())
                 continue;
-            const auto position = monsterToScreen(monster->getPosition());
+            const auto position = displayedCenter(*monster);
             const bool selected = monster.get() == m_game.getSelectedMonster();
             if (m_compact)
             {
@@ -420,7 +515,8 @@ namespace Terminal
             }
             return true;
         }
-        if (mouse.button == ftxui::Mouse::Left && mouse.motion == ftxui::Mouse::Pressed)
+        const bool pressed = mouse.button == ftxui::Mouse::Left && mouse.motion == ftxui::Mouse::Pressed;
+        if (pressed)
         {
             if (const auto command = buttonAt({mouse.x, mouse.y}))
             {
@@ -439,6 +535,7 @@ namespace Terminal
         }
         if (m_game.isLost() || m_titleOpen)
         {
+            m_buttonBlocked |= pressed;
             if (released)
                 process(m_input.pointerUp(point, now));
             return true;
@@ -449,6 +546,8 @@ namespace Terminal
              {arena.size.width - 2, arena.size.height - 2}}, {mouse.x, mouse.y});
         if (!inside)
         {
+            // FTXUI also reports a drag as another press.
+            m_buttonBlocked |= pressed;
             if (m_input.isPressed())
                 cancelGesture();
             if (released)
@@ -475,7 +574,7 @@ namespace Terminal
         float closestDistance = 0.f;
         for (const auto& monster : m_game.getMonsters())
         {
-            const auto position = monsterToScreen(monster->getPosition());
+            const auto position = displayedCenter(*monster);
             if (!monster->isAlive() || !Render::contains(monsterBounds(position), {mouse.x, mouse.y}))
                 continue;
             const float dx = float(mouse.x - position.x);
@@ -532,7 +631,7 @@ namespace Terminal
                     std::vector<Core::Destructible*> targets;
                     for (const auto& monster : m_game.getMonsters())
                     {
-                        const auto position = monsterToScreen(monster->getPosition());
+                        const auto position = displayedCenter(*monster);
                         if (monster->isAlive() && m_fireArea->contains(
                                 {float(position.x), float(position.y) * m_cellAspect}))
                             targets.push_back(monster.get());
@@ -587,6 +686,7 @@ namespace Terminal
 
     void GameView::restart()
     {
+        m_centers.clear();
         m_game.reset();
         m_buttonBlocked |= m_pressedButton.has_value();
         m_pressedButton.reset();

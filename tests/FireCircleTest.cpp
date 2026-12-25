@@ -242,3 +242,20 @@ TEST(FireCircle, MonolitheOnCircleBorderReceivesFireDamage)
     ASSERT_TRUE(view.getLastRecognition()->match);
     EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 80);
 }
+
+TEST(FireCircle, UsesSeparatedContactCentersAtBoundary)
+{
+    Core::Game game;
+    const auto c = Core::Arena::center;
+    auto& first = game.spawnMonster({c.x - 3, c.y + 2});
+    auto& second = game.spawnMonster({c.x - 4, c.y + 1});
+    Terminal::GameView view{game};
+    auto output = screen();
+    view.render(output);
+    const auto p = view.monsterToScreen(first.getPosition());
+    const auto q = view.monsterToScreen(second.getPosition());
+    drawCircle(view, {p.x + (q.x > p.x ? -4 : 4), p.y}, 4.f);
+    view.onUpdate(0.1f, start + 564ms);
+    EXPECT_EQ(first.getLife(), 40);
+    EXPECT_EQ(second.getLife(), 60);
+}

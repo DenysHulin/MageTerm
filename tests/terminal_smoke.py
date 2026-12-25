@@ -147,18 +147,36 @@ def run(binary):
         finally:
             second.close()
 
-        future = "MAGETERM_PROGRESS 90\nFUTURE DATA\n"
-        save.write_text(future)
+        future = b"MAGETERM_PROGRESS 90\nFUTURE DATA\n"
+        save.write_bytes(future)
         protected = Session(binary, directory)
         try:
             protected.wait(b"Progression non enregistree")
-            assert save.read_text() == future
+            assert save.read_bytes() == future
             protected.data.clear()
             protected.click(18, 24)
             protected.wait(b"Non enregistre : fichier existant conserve.")
+            protected.data.clear()
+            protected.click(5, 24)
+            protected.wait(b"Jouer pour lancer une nouvelle partie.")
+            assert save.read_bytes() == future
+            protected.data.clear()
+            protected.click(5, 24)
+            protected.wait(b"Vague : 1 | Ennemis : 4")
+            protected.wait(b"Progression non enregistree ; fichier existant conserve.")
+            assert save.read_bytes() == future
+            protected.lose()
+            protected.data.clear()
+            protected.click(38, 24)
+            protected.wait(b"GRIMOIRE - 1/2")
+            protected.wait(b"Sort de base")
+            protected.wait(b"Non enregistre : fichier existant conserve.")
+            protected.data.clear()
+            protected.click(35, 24)
+            protected.wait(b"Cercle de feu")
             protected.click(50, 24)
             protected.exit()
-            assert save.read_text() == future
+            assert save.read_bytes() == future
         finally:
             protected.close()
 

@@ -197,3 +197,82 @@ TEST(Viewport, CustomCellAspectChangesOnlyProjection)
     EXPECT_EQ(game.getMonolithe().getPosition().x, Core::Arena::center.x);
     EXPECT_EQ(game.getMonolithe().getPosition().y, Core::Arena::center.y);
 }
+
+TEST(Viewport, DragFromMarginDoesNotCast)
+{
+    Core::Game game;
+    Terminal::GameView view{game};
+    auto output = screen({80, 24});
+    view.render(output);
+    ftxui::Mouse down;
+    down.button = ftxui::Mouse::Left;
+    down.motion = ftxui::Mouse::Pressed;
+    down.x = 0;
+    down.y = 5;
+    view.onMouse(down);
+    const auto& enemy = *game.getMonsters().front();
+    auto target = view.monsterToScreen(enemy.getPosition());
+    press(view, target);
+    EXPECT_EQ(enemy.getLife(), 60);
+    press(view, target);
+    EXPECT_EQ(enemy.getLife(), 40);
+}
+
+TEST(Viewport, CrowdedContactCentersRemainClickableAfterResize)
+{
+    Core::Game game;
+    const auto c = Core::Arena::center;
+    std::vector<Position> positions;
+    for (auto offset : {Position{-3, 2}, {-4, 1}, {-4, 0}, {-4, -1}, {-3, -2},
+                        {0, -4}, {1, -4}, {3, -2}, {4, 0}, {4, 1}, {3, 2}, {0, 4}})
+    {
+        positions.push_back({c.x + offset.x, c.y + offset.y});
+        game.spawnMonster(positions.back());
+    }
+    Terminal::GameView view{game};
+    for (auto size : {Size{80, 24}, Size{120, 40}})
+    {
+        auto output = screen(size);
+        for (size_t i = 0; i < positions.size(); ++i)
+        {
+            output.Clear();
+            view.render(output);
+            auto& enemy = *game.getMonsters()[i + 4];
+            auto target = view.monsterToScreen(positions[i]);
+            if (size.width == 80)
+                EXPECT_EQ(output.PixelAt(target.x, target.y).character, "m");
+            press(view, target);
+            EXPECT_EQ(game.getSelectedMonster(), &enemy);
+            EXPECT_EQ(enemy.getLife(), size.width == 80 ? 40 : 20);
+            EXPECT_EQ(enemy.getPosition().x, positions[i].x);
+            EXPECT_EQ(enemy.getPosition().y, positions[i].y);
+        }
+    }
+}
+
+TEST(Viewport, IdenticalWorldPositionsStillHaveIndividualTargets)
+{
+    Core::Game game;
+    const auto c = Core::Arena::center;
+    for (int i = 0; i < 8; ++i)
+        game.spawnMonster({c.x - 4, c.y});
+    Terminal::GameView view{game};
+    auto output = screen({64, 22});
+    view.render(output);
+    const auto arena = view.getArenaBounds();
+    int count = 0;
+    for (int y = arena.position.y; y < arena.position.y + arena.size.height; ++y)
+    {
+        for (int x = arena.position.x; x < arena.position.x + arena.size.width; ++x)
+        {
+            if (output.PixelAt(x, y).character == "m")
+            {
+                press(view, {x, y});
+                ++count;
+            }
+        }
+    }
+    EXPECT_EQ(count, 12);
+    for (const auto& enemy : game.getMonsters())
+        EXPECT_EQ(enemy->getLife(), 40);
+}

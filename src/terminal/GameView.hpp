@@ -46,6 +46,10 @@ namespace Terminal
             void setCellAspect(float value) { m_cellAspect = value; }
 
         private:
+            void layoutMonsters();
+            [[nodiscard]] Position projectMonster(Position world) const;
+            [[nodiscard]] Position displayedCenter(const Core::Monster& monster) const;
+            std::unordered_map<const Core::Monster*, Position> m_centers;
             [[nodiscard]] Rect monsterBounds(Position position) const;
             void click(Position position);
             void process(std::optional<Input::LeftInputAction> action);

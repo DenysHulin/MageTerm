@@ -205,6 +205,10 @@ TEST(GameView, SmallTerminalBlocksClicksAndRenderingShowsCurrentHealth)
     const auto target = view.monsterToScreen(game.getMonsters().front()->getPosition());
     view.onMouse(mouse(ftxui::Mouse::Left, ftxui::Mouse::Pressed, target.x, target.y));
     view.onMouse(mouse(ftxui::Mouse::Left, ftxui::Mouse::Released, target.x, target.y));
+    // The press on the small window was still held across the restart.
+    EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 60);
+    view.onMouse(mouse(ftxui::Mouse::Left, ftxui::Mouse::Pressed, target.x, target.y));
+    view.onMouse(mouse(ftxui::Mouse::Left, ftxui::Mouse::Released, target.x, target.y));
     screen.Clear();
     view.render(screen);
     EXPECT_NE(screen.ToString().find("40/60 PV"), std::string::npos);
