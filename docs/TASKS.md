@@ -162,6 +162,66 @@ ni nouveau comportement de combat n’est fixé par cette liste.
   les cases de ce plan à mesure des réalisations validées.
 
 
+## 6. Suivi de la revue du 25 décembre 2026
+
+### Priorité haute — commandes et ciblage
+
+- [ ] **T07 — Ignorer les glissements commencés hors des commandes et du plateau.**
+  Dans `GameView::onMouse`, conserver l’origine de l’appui jusqu’au relâchement.
+  FTXUI transmet aussi les déplacements bouton enfoncé comme des appuis.
+  Validation dans `MenuTest.cpp` et `ViewportTest.cpp` — partir du fond de
+  l’accueil ou du bilan, puis glisser sur Jouer ou Quitter et relâcher.
+  Depuis une marge en partie, essayer Recommencer, Quitter et une cible.
+  Aucun changement d’écran, redémarrage, départ de sort ou arrêt du jeu.
+  Le clic suivant sur chaque commande fonctionne une seule fois.
+- [ ] **T08 — Garder chaque monstre ciblable au contact (complément de T04).**
+  Dans `GameView`, résoudre les superpositions de centres et partager les
+  positions obtenues entre affichage, clic et cercle de feu.
+  Validation dans `ViewportTest.cpp` — à 80 × 24 avec un rapport de 2,
+  placer deux monstres aux décalages (−3, 2) et (−4, 1) du monolithe.
+  Les deux se projettent actuellement en (−4, 1). Vérifier que chacun est
+  visible et qu’un clic sur son centre ne touche que lui. Répéter avec
+  12 ennemis et après redimensionnement, sans déplacer les entités simulées.
+  Vérifier dans `FireCircleTest.cpp` que la zone suit les centres affichés.
+
+### Priorité moyenne — interface, sauvegarde et préparation des parties
+
+- [ ] **T09 — Conserver les commandes souris dès 32 × 3 (complément de T05).**
+  Adapter les libellés et les zones cliquables de `GameView::configureButtons`.
+  À l’accueil, Quitter exige actuellement 41 colonnes.
+  Validation dans `MenuTest.cpp` — à 32 × 3, 40 × 10 et 64 × 22, vérifier
+  que les commandes applicables à l’accueil, en partie, au bilan et dans le
+  grimoire sont entières, distinctes et utilisables à la souris. Tester Quitter
+  depuis chaque écran et le retour à une taille jouable sans perte de partie.
+- [ ] **V04 — Provoquer une tentative de sauvegarde sur une version future.**
+  Dans le troisième lancement de `tests/terminal_smoke.py`, revenir du
+  grimoire à l’accueil, vider la sortie capturée et cliquer sur Jouer.
+  Validation — observer la vague 1 et l’avertissement en partie, vérifier
+  les découvertes de session après la défaite et quitter à la souris.
+  Comparer les octets du fichier de version 90 avant Jouer, après le départ
+  et après la sortie. Ils doivent rester identiques.
+- [ ] **C08 — Faire préciser les sorts de départ et le contrôle de disponibilité**
+  avec C04, avant G05/P03. Actuellement, `GameView` accorde et découvre
+  tout sort doté de `circleDamage` et lance les sorts sans consulter
+  `runSpells()`. Faire valider par l’utilisateur la liste de départ, le
+  traitement d’un geste indisponible et le contrôle du sort au clic.
+  Validation — consigner les résultats attendus pour `basic`, `fire.circle`
+  et un cercle fictif hors liste, inconnu puis connu du grimoire.
+  Prévoir pour G05/P03 des tests avant attribution, après `grantSpell()`
+  et à la partie suivante. Vérifier séparément disponibilité, découverte
+  et dégâts, sans ajouter de contenu jouable pour cette décision.
+
+### Priorité basse — cohérence du plan
+
+- [ ] **V05 — Réviser l’ordre conseillé et les bilans T04/V03.**
+  Distinguer les validations historiques du périmètre actuel. Tenir compte
+  de C07, T06, P01 et P02 déjà réalisés pour le prototype et du report
+  volontaire des recettes. Relier T04 à T08 et V03 à T07–T09.
+  Validation — comparer la section « Ordre conseillé », les cases et le
+  README aux résultats des tests de glissement, de ciblage et de taille
+  minimale. Aucun lot terminé ne doit être présenté comme restant à démarrer,
+  ni aucune limitation ouverte comme déjà corrigée. Conserver les bilans datés.
+
 ## Avancement du 7 décembre 2026
 
 - **T04 réalisée.** `Terminal::ArenaViewport` ajuste un plateau carré aux
