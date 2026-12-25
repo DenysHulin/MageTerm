@@ -22,6 +22,11 @@ Le délai entre traits d’un seul symbole, actuellement de 500 ms, est distinct
 du futur délai de validation d’une fusion. Les exemples de délai des tests ne
 sont pas des valeurs décidées pour le jeu.
 
+Décider aussi quand inscrire une recette au grimoire et si son résultat
+devient disponible pour la partie. [Découvrir une recette](SAVE.md) ne donne
+automatiquement ni le résultat ni les composants. La vérification de leur
+[disponibilité](SPELLS.md#disponibilite) relève de l’intégration au combat.
+
 ## Fiche de recette à remplir
 
 - Identifiant stable :
@@ -49,7 +54,7 @@ est utilisée. Les appels appartiennent à la boucle d’événements de l’app
 
 | Appel | Rôle |
 | --- | --- |
-| `push(spellId, now)` | Ajoute un sort connu et repart pour le délai d’inactivité. Retourne une séquence précédente si elle avait déjà expiré. |
+| `push(spellId, now)` | Ajoute un sort défini au catalogue et repart pour le délai d’inactivité. Retourne une séquence précédente si elle avait déjà expiré. |
 | `update(now)` | Résout une séquence expirée une seule fois. À appeler même sans événement. |
 | `beginInput(now)` | Suspend le délai pendant la saisie complète d’un symbole. Retourne une séquence déjà expirée avant cette nouvelle saisie. |
 | `endInput(now)` | Reprend un délai complet après la fin de la capture/reconnaissance. |

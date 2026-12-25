@@ -22,13 +22,16 @@ sans espace, et unique à l’intérieur de sa catégorie. Les données de catal
 sont consultables par `findSymbol()`, `findSpell()`, `findRecipe()` et leurs vues
 constantes. `registerSymbols()` installe tous les exemples dans la capture.
 
-Les découvertes et la disponibilité sont indépendantes : découvrir une recette
-ne donne pas ses sorts, accorder un sort pour une partie ne le découvre pas, et
-vider le livre de partie ne vide pas le grimoire. Les opérations sont idempotentes
+Au niveau des conteneurs, modifier `RunSpellbook` seul ne modifie pas
+`SpellDiscoveries`. Vider le livre de partie conserve donc le grimoire. Les opérations sont idempotentes
 et refusent les identifiants inconnus. `Core::Progression` inscrit un sort au
 grimoire dès sa mise à disposition dans la partie et enregistre la découverte.
-Le prototype rend `basic` et `fire.circle` disponibles dès le départ. Les futures
-récompenses utiliseront `grantSpell()` ; leurs conditions restent à définir en C04.
+Le prototype attribue uniquement `basic` et `fire.circle` au départ et vérifie
+[leur disponibilité](SPELLS.md#disponibilite) avant le lancement.
+`configureRewards()` écarte les sorts inconnus, consultables via `rejectedRewards()`,
+sans consommer les [paliers C04](SPELLS.md#paliers). Corriger la configuration
+conserve les paliers déjà attribués. Les tests emploient des récompenses fictives
+en attendant C03 et C05.
 `discoverRecipe()` enregistre une recette sans accorder son résultat. Ces types
 n’autorisent pas de reprendre une partie interrompue.
 
@@ -44,7 +47,7 @@ Le cercle de feu conserve les bornes physiques du tracé reconnu. La zone est
 ajustée à ces bornes ; le contour rouge affiché décrit la zone résolue. Le centre
 affiché d’un monstre doit être dans cette zone, bord inclus, au moment de la
 reconnaissance. Les positions utilisées sont celles du rendu et du clic, y compris
-l’espacement visuel au contact du monolithe. Les résistances au feu s’appliquent.
+l’espacement visuel au contact du monolithe. Les centres sont espacés dans les cas de contact testés ([T08](TASKS.md#revue)). Les résistances au feu s’appliquent.
 Aucune sélection préalable n’est requise. Le monolithe est également touché si
 son centre affiché est dans la zone, avec ses propres résistances. Le lanceur
 traite des `Destructible`, aussi bien monstres que monolithe, en filtrant les

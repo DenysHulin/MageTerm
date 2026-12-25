@@ -38,7 +38,7 @@ pas encore toute la vision. Cette liste n’est pas un audit exhaustif du code.
   hors liste initiale après la première vague survécue, puis un autre par boss
   vaincu si le monolithe survit. Attribution automatique une fois par palier et
   par partie, sans menu ni cumul des doublons. Seule la découverte persiste.
-  Les sorts restent à choisir en C03 et les boss à définir en C05.
+  Voir les [critères de test](SPELLS.md#paliers). Les sorts restent à choisir en C03 et les boss à définir en C05.
 - [ ] **C05 — Définir la difficulté et les boss.** Choisir le rythme temporel,
   les augmentations de vie, les attaques à distance et les trajectoires.
   Validation : progression et conditions d’apparition des boss documentées.
@@ -182,11 +182,14 @@ ni nouveau comportement de combat n’est fixé par cette liste.
 ## 6. Suivi de la revue du 25 décembre 2026
 
 **Revue demandée sur la branche locale `feat/spell-progression`.**
-Les décisions C04/C08 suivent le plan et le design consolidés du répertoire
-de travail voisin (`MageTerm/docs/TASKS.md` et `MageTerm/docs/SPELLS.md`,
-sections `#disponibilite` et `#paliers`). Ces sections ne sont pas encore
-intégrées au [document de la branche](SPELLS.md).
+Les [interactions](VISION.md), la [sauvegarde](SAVE.md), la
+[disponibilité C08](SPELLS.md#disponibilite) et les [paliers C04](SPELLS.md#paliers)
+intègrent les décisions de conception et les critères de revue.
 
+- **`d0a4afa` et `2d9277f` — T11 puis T10 corrigées localement.**
+  Régressions reproduites avant correction dans [ProgressionTest](../tests/ProgressionTest.cpp)
+  et [ViewportTest](../tests/ViewportTest.cpp). Compilation Debug, 142 tests et
+  trois lancements en pseudo-terminal à 80 × 24 réussis. Revue indépendante à faire.
 - **`9157d4c` — T07, T08, T09 et V04 réalisées et prêtes à relire localement.**
   Compilation Debug réussie, 135 tests réussis et scénario en
   [pseudo-terminal](../tests/terminal_smoke.py) réussi. Les cas de
@@ -244,9 +247,16 @@ intégrées au [document de la branche](SPELLS.md).
   la saisie suivante sans lancement automatique. La connaissance persiste,
   mais chaque autre sort doit être acquis à nouveau à chaque partie.
 
+  **G05/P03 restent ouverts.** La liste explicite remplace le critère
+  `circleDamage`. Les contrôles de `runSpells()` et les paliers sont testés
+  sur données fictives. Rejouer la [matrice](SPELLS.md#disponibilite) avec
+  les récompenses réelles dès leur définition.
+
 ### Priorité basse — cohérence du plan
 
-- [ ] **V05 — Réviser l’ordre conseillé et les bilans T04/V03.**
+- [x] **V05 — Réviser l’ordre conseillé et les bilans T04/V03.**
+  Le README concorde avec les tests de glissement (T07), de centres affichés
+  (T08/T10) et de navigation dès 32 × 3 (T09). L’arène exige au moins 64 × 22.
   Distinguer les validations historiques du périmètre actuel. Tenir compte
   de C07, T06, P01 et P02 déjà réalisés pour le prototype et du report
   volontaire des recettes. Relier T04 à T08 et V03 à T07–T09.
@@ -456,9 +466,9 @@ complétera plus tard. T05 reste ouverte pour la boutique et P03 pour les achats
 
 ## Ordre conseillé
 
-1. Relire les deux lots locaux et terminer la vérification V05.
+1. Relire les correctifs locaux T07–T11, V04 et les tests de progression.
 2. Conserver les contrôles C04/C08 de G05/P03 lors de l’intégration des
-   récompenses réelles. Réutiliser T06, P01 et P02 pour les découvertes.
+   récompenses réelles. Réutiliser C07, T06, P01 et P02 pour les découvertes.
 3. Compléter C01/C03 pour les nouveaux sorts, C05 pour G03 et, avec C04,
    G04. Définir C06 avant la boutique, les achats et leur persistance.
 4. Quand l’utilisateur fournira les recettes, compléter C02/C03 puis intégrer

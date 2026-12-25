@@ -1,7 +1,7 @@
 # Sorts de base — fiches à compléter
 
-Les valeurs ci-dessous décrivent uniquement les deux sorts déjà jouables. Les
-nouveaux sorts seront conçus et renseignés par l’utilisateur. Le [catalogue](CATALOG.md)
+Les deux premières fiches décrivent les sorts jouables du prototype.
+Le tableau des sept éléments présente les pistes de conception. Le [catalogue](CATALOG.md)
 décrit les structures techniques et les [fusions](FUSIONS.md) ont leur propre fiche.
 Les fichiers Markdown ne sont pas chargés directement par le jeu.
 
@@ -31,6 +31,124 @@ Les fichiers Markdown ne sont pas chargés directement par le jeu.
 
 Le trait et la croix sont encore des diagnostics de reconnaissance, sans effet
 de combat et sans entrée de sort dans le grimoire.
+
+<a id="disponibilite"></a>
+## Disponibilité et lancement validés (C04/C08)
+
+**Acté.** La mise à disposition découvre immédiatement le sort. Une découverte
+enregistrée persiste après relance. La disponibilité est recréée par partie.
+Accorder un sort ne le lance pas. À l’accueil, aucun sort n’est disponible.
+
+**Prototype.** Les contrôles de disponibilité sont actifs. Les
+[tests de saisie](../tests/FireCircleTest.cpp) utilisent un sort supplémentaire
+fictif et des signaux de boss simulés. Aucune récompense en jeu à ce stade.
+
+**Décisions validées pour G05/P03**
+
+1. Jouer et Recommencer accordent uniquement `basic` et `fire.circle`,
+   selon une liste explicite indépendante des effets du catalogue.
+2. Refuser tout clic ou geste correspondant à un sort indisponible. Garder
+   la sélection, même vide ou si le clic vise un autre monstre. Aucun lancement,
+   aucune substitution, aucun coût, aucun dégât et aucune découverte.
+3. Acquérir un sort le rend utilisable dès la saisie suivante sans le lancer.
+   Sa découverte persiste au grimoire. Hors liste initiale, il faut l’acquérir
+   à nouveau à chaque partie.
+
+**Contrôles de saisie.** Vérifier `basic` avant de changer de cible. Pour un
+geste de sort, retrouver l’identifiant associé au symbole dans le catalogue
+(`cercle` → `fire.circle`), puis vérifier sa disponibilité dans `runSpells()`
+comme pour le clic. Le cercle fictif a son propre symbole et son propre
+identifiant. Les diagnostics restent sans effet. Le texte « Sort indisponible »
+signale un refus.
+
+| Cas à tester | Disponibilité | Grimoire | Effet attendu sur une cible valide |
+| --- | --- | --- | --- |
+| Jouer ou Recommencer, `basic` | Oui | Inscrit une fois | Clic, 20 dégâts normaux avant résistances |
+| Jouer ou Recommencer, `fire.circle` | Oui | Inscrit une fois | Cercle, 20 dégâts de feu par cible avant résistances |
+| Retirer chacun de la liste pour un test, avant attribution | Non | Inchangé | Clic ou geste refusé |
+| Cercle fictif hors liste, symbole distinct, inconnu | Non | Absent | Geste refusé |
+| Même cercle hors liste, déjà connu | Non | Connu | Geste refusé |
+| Après `grantSpell()` pour chaque sort testé | Oui | Inscrit une fois | Effet de sa fiche ou du test, une fois par cible |
+| Partie suivante, sans autre acquisition | Seulement les sorts de départ | Découvertes conservées | Les sorts hors liste restent sans effet |
+
+**Contrôles de régression pour G05/P03**
+
+- Sur chaque refus, compter **zéro appel au lancement**, même avec un coût
+  nul. Un solde de mana inchangé ne suffit pas. Vérifier séparément les PV,
+  les découvertes et, au clic, la sélection.
+- Retirer tour à tour chaque sort initial de la liste de test. Comparer les
+  saisies avant et après `grantSpell()`. L’attribution, même répétée, ne
+  lance rien. Mesurer les dégâts à la saisie suivante.
+- Après avoir accordé le cercle fictif, restaurer la liste initiale validée
+  et cliquer sur Recommencer. Vérifier que `runSpells()` contient exactement
+  `basic` et `fire.circle`. Le cercle fictif reste connu et son geste refusé.
+  Répéter après fermeture, rechargement d’une sauvegarde valide et Jouer.
+
+<a id="paliers"></a>
+
+### Paliers de récompense validés (C04)
+
+Après la première vague survécue, le joueur reçoit automatiquement un sort
+prédéfini hors liste initiale. Ensuite, chaque boss vaincu donne un autre sort
+si le monolithe survit. Résoudre la survie du monolithe avant toute attribution.
+Chaque palier ne vaut qu’une fois par partie, sans menu ni cumul des doublons.
+Les règles C08 s’appliquent à chaque attribution.
+
+**Scénarios de régression (G04/G05/P03)**
+
+| Situation | Résultat attendu |
+| --- | --- |
+| Première vague en cours, puis terminée avec le monolithe intact ou blessé mais vivant | Aucun gain anticipé, puis une attribution sans menu ni lancement. Le sort est découvert et utilisable dès la saisie suivante. |
+| Fin de vague signalée deux fois, puis vague ordinaire suivante | Aucun gain supplémentaire. |
+| Deux boss distincts vaincus avec survie du monolithe | Une attribution par boss. Répéter le signal de mort du même boss ne donne rien de plus. |
+| Monolithe détruit en même temps que le dernier ennemi de la première vague ou qu’un boss | Défaite sans attribution ni découverte liée à ce palier. |
+| Sort déjà disponible à un autre palier | Aucune copie ni effet cumulé. Le palier ne peut pas être rejoué. |
+| Recommencer ou relancer puis Jouer | Seule la découverte persiste. Les paliers sont réinitialisés et seuls les deux sorts initiaux sont disponibles. Franchir à nouveau le palier redonne accès au sort connu sans doubler son entrée. |
+| Identifiant de récompense inconnu | Rejet avant la partie, sans exception, découverte ni consommation du palier. Une configuration corrigée permet une seule attribution. |
+
+**Contenu à définir.** Les sorts associés aux paliers (C03), les boss et leurs
+conditions d’apparition (C05) et les achats (C06) restent ouverts. Ces tests
+peuvent employer des données fictives. Pour les fusions différées (C02/C03
+puis G02), distinguer découverte de recette et attribution du résultat.
+
+Le cercle fictif sert uniquement aux tests. La connaissance d’un sort ne
+suffit jamais à établir sa disponibilité. Voir [progression](SAVE.md).
+
+## Les sept éléments — pistes de conception
+
+Le tableau reprend les libellés anglais du tableau blanc. Ces propositions
+ne modifient pas les effets des deux sorts actuels.
+
+| Élément | Attaque de base | Soutien de base | Statut | Effet du statut |
+| --- | --- | --- | --- | --- |
+| Feu (Fire) | burn | target circle fire | burn | DoT + propagation |
+| Eau (Water) | slow | ice slow | wet | slow + conduction |
+| Terre (Ground) | immobilize on impact | pillar | concussed | slow + disorientation |
+| Air | knockback | knockback armor | static | paralyzed + close damage |
+| Nature | poison + propagation | bramble armor | poison | DoT + propagation |
+| Ténèbres (Darkness) | Cull | shared damage | depressed | slow + friendly attack |
+| Lumière (Light) | chain | heal | Enlightened | more damage from light |
+
+« DoT » désigne des dégâts sur la durée.
+
+**Confirmations de conception.** La propagation est confirmée pour Fire et
+Nature. Son déclenchement, ses cibles et ses limites restent ouverts.
+Le statut de Lumière s’écrit `Enlightened`.
+Avec Cull, l’attaque de base des ténèbres, le monstre meurt automatiquement
+dès que ses PV atteignent ou passent sous un seuil dont la valeur reste à définir.
+
+**Annotations à clarifier.** Quels sorts appliquent le statut de leur élément ?
+Préciser la durée, le cumul et les interactions avec le monolithe.
+
+| Élément | Questions ouvertes |
+| --- | --- |
+| Feu | `target circle fire` désigne-t-il `fire.circle` ? Le cercle jouable inflige uniquement des dégâts instantanés. |
+| Eau | Que conduit `wet` et entre quelles cibles ? Les ralentissements se cumulent-ils ? |
+| Terre | `pillar` bloque-t-il les déplacements ? Comment la désorientation modifie-t-elle la trajectoire ? |
+| Air | Qui subit `close damage` et à quelle distance ? Quel événement déclenche le recul de l’armure ? |
+| Nature | Le poison se propage-t-il à l’impact ou pendant les dégâts périodiques ? Qui reçoit `bramble armor` ? |
+| Ténèbres | Quel seuil pour Cull ? Qui partage les dégâts et qui attaque qui sous `friendly attack` ? |
+| Lumière | Quelles cibles relie `chain` ? Qui peut recevoir le soin et quels dégâts de lumière sont amplifiés ? |
 
 ## Fiche d’un nouveau sort
 

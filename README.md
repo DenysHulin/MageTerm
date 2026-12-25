@@ -25,11 +25,14 @@ avant de commencer ou depuis le bilan après une défaite.
 
 Utiliser un terminal prenant en charge la souris, de taille minimale 64 × 22.
 Un clic court gauche sur un monstre le sélectionne et lance le sort de base
-**au relâchement**. Les clics courts suivants dans l’arène frappent la cible
-sélectionnée. Le sort ne part pas au début de l’appui, afin de laisser dessiner.
+**au relâchement**. Un clic court sur une case vide de l’arène frappe de nouveau
+la cible sélectionnée. Le sort ne part pas au début de l’appui, afin de laisser dessiner.
 Les boutons **Recommencer** et **Quitter**, en bas de l’écran, sont utilisables
 au clic gauche pendant la partie et à sa fin. L’action part au relâchement sur
-le même bouton ; glisser un tracé sur un bouton ne l’active pas. Les raccourcis
+le même bouton ; glisser un tracé sur un bouton ne l’active pas.
+Un glissement commencé sur le fond d’un menu ou dans une marge de l’arène
+reste sans effet jusqu’au relâchement, même sur une cible ou un bouton.
+Les raccourcis
 `R` (recommencer) et `Q` (quitter) restent disponibles. Échap annule un geste en
 cours ou quitte lorsqu’il n’y a rien à annuler.
 
@@ -98,6 +101,8 @@ la sélection ; les PV de la cible restent affichés en haut. Lorsque le plateau
 est assez grand, les sprites et les barres de vie sont affichés. Un bref trait
 matérialise le sort. Un espace d’affichage autour du monolithe garde les ennemis
 au contact visibles et cliquables sans changer leur position dans la simulation.
+Le clic et le cercle utilisent les centres affichés. Le trait du tir vise le
+centre du monstre touché au moment du clic.
 
 Les cellules d’un terminal sont généralement plus hautes que larges. MageTerm
 utilise les dimensions en pixels fournies par le terminal lorsqu’elles sont
@@ -149,6 +154,8 @@ l’accueil ou le grimoire ne découvre rien et ne crée pas de sauvegarde. Les 
 et conservées après fermeture, relance et redémarrage d’une partie.
 La disponibilité en partie reste distincte de la connaissance : consulter une
 entrée ne donne pas automatiquement son sort dans une nouvelle partie.
+Jouer et Recommencer accordent uniquement `basic` et `fire.circle`.
+Aucune récompense de vague ou de boss n’est configurée dans le jeu.
 
 La sauvegarde contient les identifiants des sorts et recettes découverts. Elle
 ne reprend pas une partie interrompue : PV, vague, ennemis et gestes sont remis
