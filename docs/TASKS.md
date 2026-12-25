@@ -478,9 +478,49 @@ la première recette et les autres règles de fusion restent à définir.
 C02/C03/G02 restent ouverts pour le contenu et le branchement que l’utilisateur
 complétera plus tard. T05 reste ouverte pour la boutique et P03 pour les achats/bonus.
 
+### V02 — Contrôle technique du 25 décembre 2026
+
+Sur le binaire Debug dans un pseudo-terminal 80 × 24 avec sauvegarde isolée,
+des événements souris injectés ont permis de lancer la partie et de tuer les
+quatre ennemis au clic (cible puis deux clics à vide par ennemi). La vague 2
+a démarré avec cinq ennemis après le décompte, sans menu ni choix obligatoire.
+Recommencer et Quitter restent accessibles pendant la défense. Le trait a produit
+un message de reconnaissance, le clic droit et la perte de focus un message
+d’annulation. Cinq cercles centrés ont retiré chacun 20 PV au monolithe,
+puis le bilan a permis de recommencer. Le grimoire est accessible à l’accueil
+et au bilan.
+
+Défaut reproduit avant correction sur le binaire et dans le test
+`Menu.RestartWhileDrawingBlocksDragOntoQuitUntilRelease` : maintenir un dessin,
+appuyer sur `R`, glisser sur Quitter et relâcher fermait le jeu. Depuis
+`5d1e447`, le glissement est ignoré jusqu’au relâchement et le prochain clic
+fonctionne. Vérifications réussies sur le binaire corrigé, avec les 146 tests
+CTest et avec `python3 tests/terminal_smoke.py`.
+
+**Essai propriétaire** depuis la racine après compilation Debug, dans un terminal
+avec souris de 64 × 22 minimum. Cette commande vérifiée crée un dossier de
+sauvegarde distinct sous `build/` à chaque essai.
+
+```sh
+d=$(mktemp -d "$PWD/build/v02.XXXXXX") && XDG_DATA_HOME="$d" ./build/debug/MageTerm
+```
+
+1. Cliquer sur Jouer, cibler un monstre puis cliquer deux fois à vide dans
+   l’arène. Répéter jusqu’au changement de vague.
+2. Tracer un trait, attendre le retour, essayer un zigzag puis annuler un
+   dessin au clic droit. Dessiner un cercle autour d’un groupe et observer
+   la zone et le compteur après 500 ms.
+3. Au bilan, ouvrir le grimoire, revenir et recommencer. Relever les moments
+   où il a fallu quitter le monolithe des yeux, chercher un retour ou prendre
+   une décision annexe. Préciser les changements souhaités.
+
+V02 reste ouverte pour cette observation humaine et l’approbation des ajustements.
+T02/T03 restent partielles en attendant les décisions C01/C02/C03 et le
+branchement des fusions. Refaire l’essai avec les acquisitions et fusions.
+
 ## Ordre conseillé
 
-1. Commencer V02 sur le prototype jouable avec les commandes et retours
+1. Poursuivre V02 avec le propriétaire sur le prototype jouable avec les commandes et retours
    actuels de T02/T03. Observer une défense à la souris et relever les
    interruptions et décisions annexes. Cette observation ne dépend pas des
    futurs sorts. Tout ajustement demande la validation de l’utilisateur.
