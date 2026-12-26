@@ -15,14 +15,14 @@ from pathlib import Path
 
 
 class Session:
-    def __init__(self, binary, data_directory):
+    def __init__(self, binary, data_directory, width=80, height=24):
         self.pid, self.fd = pty.fork()
         if self.pid == 0:
             os.environ["TERM"] = "xterm-256color"
             os.environ["MAGETERM_CELL_ASPECT"] = "2"
             os.environ["XDG_DATA_HOME"] = data_directory
             os.execv(str(binary), [str(binary)])
-        fcntl.ioctl(self.fd, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 80, 0, 0))
+        fcntl.ioctl(self.fd, termios.TIOCSWINSZ, struct.pack("HHHH", height, width, 0, 0))
         self.data = bytearray()
         self.finished = False
 

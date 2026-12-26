@@ -202,3 +202,12 @@ python3 tests/terminal_smoke.py
 Il utilise un dossier de données temporaire et vérifie l’accueil, le grimoire,
 le lancement, les dégâts du cercle, la défaite, la navigation souris, la relance
 et la conservation d’une sauvegarde incompatible.
+
+Pour rejouer les contrôles chronométrés de V06 sur le binaire Debug, utiliser
+`python3 -B tests/terminal_v06.py` depuis la racine du dépôt. Prévoir environ
+une minute et demie. Chaque lancement utilise un dossier de données temporaire.
+Les essais en 64 × 22 et 80 × 24 vérifient le maintien, l’annulation, les clics
+des deux premières vagues et les cercles en un ou deux traits. Les valeurs
+affichées sont les PV entiers du monolithe, le numéro de vague et le nombre
+d’ennemis vivants. Les tests à horloge contrôlée dans `FireCircleTest.cpp`
+vérifient séparément les dégâts exacts.
