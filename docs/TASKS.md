@@ -125,6 +125,10 @@ ni nouveau comportement de combat n’est fixé par cette liste.
   destruction simultanée du monolithe qui interdit la récompense.
   Avancement : `Progression::onBossDefeated` traite une récompense configurée
   par rencontre et par partie. Les tests simulent les signaux de mort.
+  T13 et G04 vérifiés sur 1 × 2 s, 2 × 1 s et 20 × 0,1 s. Une rencontre
+  enregistrée garde le gain de +1 s malgré la défaite à +2 s, même traité
+  tardivement. Morts simultanées sans gain. Sort fictif disponible une fois,
+  découverte seule persistante. Les signaux non enregistrés restent synchrones.
   Restent les boss et leurs événements en combat (C05), puis les sorts réels (C03).
 - [ ] **G05 — Réaliser l’acquisition des sorts en partie** selon C04/C08, avec G01 pour les nouveaux sorts.
   Validation : tester la première vague survécue, la défaite simultanée,

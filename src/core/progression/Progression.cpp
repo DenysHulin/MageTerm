@@ -64,7 +64,9 @@ namespace Core
     bool Progression::onBossDefeated(const Game& game, const std::string& encounter)
     {
         const auto reward = m_rewards.bosses.find(encounter);
-        if (game.isLost() || reward == m_rewards.bosses.end() || !m_claimedBosses.insert(encounter).second)
+        // Untracked encounters are synchronous signals from the caller.
+        const bool earned = game.tracksBoss(encounter) ? game.hasDefeatedBoss(encounter) : !game.isLost();
+        if (!earned || reward == m_rewards.bosses.end() || !m_claimedBosses.insert(encounter).second)
             return false;
         return grantSpell(reward->second);
     }

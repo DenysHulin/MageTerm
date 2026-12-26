@@ -409,6 +409,8 @@ TEST_F(ProgressionTest, FirstWaveRewardDependsOnSurvivalAtClearEvenWhenDefeatEnd
             EXPECT_EQ(game.isLost(), earned ? frame == frames : cleared);
             EXPECT_EQ(progress.onWaveCleared(game), earned && frame == (frames + 1) / 2);
             EXPECT_FALSE(progress.onWaveCleared(game));
+            EXPECT_EQ(game.getLastClearedWave(), earned && cleared ? 1u : 0u);
+            EXPECT_EQ(progress.runSpells().contains("basic"), earned && cleared);
             EXPECT_EQ(progress.discoveries().knowsSpell("basic"), earned && cleared);
         }
         EXPECT_TRUE(game.isLost());
@@ -426,5 +428,46 @@ TEST_F(ProgressionTest, FirstWaveRewardDependsOnSurvivalAtClearEvenWhenDefeatEnd
         ASSERT_NO_FATAL_FAILURE(clearFirstWave(game));
         EXPECT_TRUE(progress.onWaveCleared(game));
         EXPECT_FALSE(progress.onWaveCleared(game));
+    }
+}
+
+TEST_F(ProgressionTest, BossRewardSurvivesLateDeliveryWithoutClearingWave)
+{
+    const auto& prototype = Core::prototypeCatalog();
+    const auto& fire = *prototype.findSpell("fire.circle")->circleDamage;
+    for (int frames : {1, 2, 20})
+    for (int life : {34, 32})
+    {
+        SCOPED_TRACE(testing::Message() << "frames=" << frames << ", monolith=" << life);
+        std::filesystem::remove(file);
+        Core::Progression progress(prototype, file, {std::nullopt, {{"boss", "basic"}}});
+        progress.beginRun({});
+        Core::Game game;
+        auto& boss = game.spawnMonster({60, 30}, "boss");
+        EXPECT_FALSE(progress.onBossDefeated(game, "boss"));
+        boss.onTakingDamage({28, Core::Damage::Normal});
+        auto& monolith = game.getMonolithe();
+        monolith.onTakingDamage({100.f - life, Core::Damage::Normal});
+        Core::Destructible* targets[]{&boss, &monolith};
+        ASSERT_EQ(game.castAreaSpell(fire.makeSpell({}), targets), 2u);
+        for (int frame = 1; frame <= frames; ++frame)
+        {
+            game.onUpdate(2.f / frames);
+            EXPECT_EQ(boss.isAlive(), 2 * frame < frames);
+            EXPECT_EQ(game.hasDefeatedBoss("boss"), life == 34 && 2 * frame >= frames);
+            EXPECT_EQ(game.isLost(), life == 34 ? frame == frames : 2 * frame >= frames);
+        }
+        ASSERT_TRUE(game.isLost());
+        ASSERT_EQ(game.getLastClearedWave(), 0u);
+        const bool earned = life == 34;
+        EXPECT_EQ(progress.onBossDefeated(game, "boss"), earned);
+        EXPECT_FALSE(progress.onBossDefeated(game, "boss"));
+        EXPECT_EQ(progress.runSpells().contains("basic"), earned);
+        EXPECT_EQ(progress.discoveries().knowsSpell("basic"), earned);
+        Core::Progression reloaded(prototype, file);
+        EXPECT_EQ(reloaded.discoveries().knowsSpell("basic"), earned);
+        EXPECT_EQ(std::filesystem::exists(file), earned);
+        game.reset();
+        EXPECT_FALSE(game.tracksBoss("boss"));
     }
 }

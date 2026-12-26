@@ -6,6 +6,8 @@
 
 #include <memory>
 #include <span>
+#include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace Core
@@ -24,7 +26,9 @@ namespace Core
             void reset();
             [[nodiscard]] std::size_t getCastAttempts() const { return m_castAttempts; }
             void onUpdate(float deltaTime);
-            Monster& spawnMonster(Position position);
+            Monster& spawnMonster(Position position, const std::string& encounter = {});
+            [[nodiscard]] bool hasDefeatedBoss(const std::string& encounter) const;
+            [[nodiscard]] bool tracksBoss(const std::string& encounter) const { return m_bosses.contains(encounter); }
             void selectMonster(Monster* monster);
             [[nodiscard]] bool castBasicSpell();
             [[nodiscard]] std::size_t castAreaSpell(const Spell& spell, std::span<Destructible* const> targets);
@@ -48,6 +52,8 @@ namespace Core
             void finishCombatStep();
             Monolithe m_monolithe;
             std::vector<std::unique_ptr<Monster>> m_monsters;
+            // A null pointer records a victory after simultaneous damage, across waves.
+            std::unordered_map<std::string, const Monster*> m_bosses;
             Player m_player;
             std::size_t m_castAttempts = 0;
             Monster* m_selectedMonster = nullptr;

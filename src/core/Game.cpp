@@ -4,6 +4,7 @@
 #include <cmath>
 #include <limits>
 #include <numbers>
+#include <stdexcept>
 
 namespace Core
 {
@@ -13,6 +14,7 @@ namespace Core
     {
         m_selectedMonster = nullptr;
         m_monsters.clear();
+        m_bosses.clear();
         m_monolithe = Monolithe{};
         m_player = Player{};
         m_castAttempts = 0;
@@ -54,12 +56,22 @@ namespace Core
         m_nextWaveIn = waveDelay;
     }
 
-    Monster& Game::spawnMonster(Position position)
+    Monster& Game::spawnMonster(Position position, const std::string& encounter)
     {
+        if (!encounter.empty() && tracksBoss(encounter))
+            throw std::invalid_argument("Duplicate boss encounter");
         m_waitingForWave = false;
         m_nextWaveIn = 0.f;
         m_monsters.push_back(std::make_unique<Monster>(m_monolithe, position));
+        if (!encounter.empty())
+            m_bosses.emplace(encounter, m_monsters.back().get());
         return *m_monsters.back();
+    }
+
+    bool Game::hasDefeatedBoss(const std::string& encounter) const
+    {
+        const auto it = m_bosses.find(encounter);
+        return it != m_bosses.end() && !it->second;
     }
 
     void Game::onUpdate(float deltaTime)
@@ -157,6 +169,9 @@ namespace Core
             m_nextWaveIn = 0.;
             return;
         }
+        for (auto& [encounter, boss] : m_bosses)
+            if (boss && !boss->isAlive())
+                boss = nullptr;
         if (m_selectedMonster && !m_selectedMonster->isAlive())
             m_selectedMonster = nullptr;
         if (!m_waitingForWave && isWaveCleared())
