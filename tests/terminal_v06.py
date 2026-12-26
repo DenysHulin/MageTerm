@@ -99,6 +99,7 @@ def replay(width, height, seconds, split):
                 assert abs(impact[0] - (70 - 5 * seconds)) <= 1, impact
                 assert end == (impact[0] - 6, 2, 5), (impact, end)
             else:
+                assert impact == (0, 1, 0), impact
                 session.wait(b"PARTIE TERMINEE")
                 end = stats(session)
                 assert end == (0, 1, 0), end
