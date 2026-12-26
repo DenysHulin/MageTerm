@@ -28,6 +28,8 @@ namespace Input
         Drawing drawing;
         // Empty when no reference is sufficiently similar, including clicks.
         std::optional<SymbolMatch> match;
+        // First to last point of non-degenerate strokes, including internal pauses.
+        std::chrono::steady_clock::duration drawingDuration{};
     };
 
     class SymbolInputHelper
@@ -52,7 +54,7 @@ namespace Input
         // and starts the next drawing immediately, without losing the press.
         [[nodiscard]] std::optional<SymbolResult> pointerDown(
             Point position, TimePoint now = Clock::now());
-        void pointerMove(Point position);
+        void pointerMove(Point position, TimePoint now = Clock::now());
         void pointerUp(Point position, TimePoint now = Clock::now());
 
         // Call every frame/timer tick, even when there are no mouse events.
@@ -74,6 +76,9 @@ namespace Input
         float maxDistance_;
         std::vector<Reference> references_;
         Drawing drawing_;
+        TimePoint strokeStart_{};
+        std::optional<TimePoint> firstPoint_;
+        TimePoint lastPoint_{};
         std::optional<TimePoint> releasedAt_;
         bool pressed_ = false;
     };

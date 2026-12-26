@@ -137,7 +137,7 @@ TEST(SpellCatalog, AllExamplesOfOneSymbolAreRegisteredUnderStableId)
     catalog.registerSymbols(input);
     const Input::LeftGestureInput::TimePoint start{};
     EXPECT_FALSE(input.pointerDown({0, 0}, start));
-    input.pointerMove({0, 10});
+    input.pointerMove({0, 10}, start);
     EXPECT_FALSE(input.pointerUp({0, 10}, start));
     auto action = input.update(start + std::chrono::milliseconds{500});
     ASSERT_TRUE(action);

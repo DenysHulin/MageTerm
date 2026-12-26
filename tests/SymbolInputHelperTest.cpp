@@ -19,7 +19,7 @@ TEST(SymbolInput, CombinesStrokesAndWaitsForLastRelease)
     SymbolInputHelper helper;
     helper.addSymbol("cross", cross);
     EXPECT_FALSE(helper.pointerDown({0, 5}, start));
-    helper.pointerMove({4, 5});
+    helper.pointerMove({4, 5}, start + 1s);
     EXPECT_FALSE(helper.update(start + 5s)); // Holding never completes.
     helper.pointerUp({10, 5}, start + 5s);
     EXPECT_FALSE(helper.update(start + 5400ms));
@@ -51,6 +51,29 @@ TEST(SymbolInput, NewPressAfterDeadlineReturnsPreviousAndStartsNext)
     auto next = helper.update(start + 1200ms);
     ASSERT_TRUE(next);
     ASSERT_TRUE(next->match);
+    EXPECT_EQ(previous->drawingDuration, 100ms);
+    EXPECT_EQ(next->drawingDuration, 100ms);
+}
+
+TEST(SymbolInput, TimesOnlyInkIncludingInternalPauseButNotStationaryTailOrIsolatedTaps)
+{
+    SymbolInputHelper helper;
+    helper.addSymbol("cross", cross);
+    EXPECT_FALSE(helper.pointerDown({1, 1}, start));
+    helper.pointerUp({1, 1}, start + 900ms);
+    EXPECT_FALSE(helper.pointerDown({0, 5}, start + 1s));
+    helper.pointerUp({10, 5}, start + 1300ms);
+    EXPECT_FALSE(helper.pointerDown({5, 0}, start + 1500ms));
+    helper.pointerMove({5, 10}, start + 2s);
+    helper.pointerMove({5, 10}, start + 3s);
+    helper.pointerUp({5, 10}, start + 4s);
+    EXPECT_FALSE(helper.pointerDown({1, 1}, start + 4200ms));
+    helper.pointerUp({1, 1}, start + 4300ms);
+    EXPECT_FALSE(helper.update(start + 4799ms));
+    auto result = helper.update(start + 4800ms);
+    ASSERT_TRUE(result);
+    ASSERT_TRUE(result->match);
+    EXPECT_EQ(result->drawingDuration, 1s);
 }
 
 TEST(SymbolInput, IgnoresHoverAndDuplicateButtonEvents)

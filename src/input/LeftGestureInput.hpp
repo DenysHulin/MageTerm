@@ -22,7 +22,7 @@ namespace Input
 
             void addSymbol(std::string name, const Drawing& drawing);
             [[nodiscard]] std::optional<LeftInputAction> pointerDown(Point p, TimePoint now = Clock::now());
-            void pointerMove(Point p);
+            void pointerMove(Point p, TimePoint now = Clock::now());
             [[nodiscard]] std::optional<LeftInputAction> pointerUp(Point p, TimePoint now = Clock::now());
             [[nodiscard]] std::optional<LeftInputAction> update(TimePoint now = Clock::now());
             bool cancel();

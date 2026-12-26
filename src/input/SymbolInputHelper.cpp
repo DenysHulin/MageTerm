@@ -151,26 +151,33 @@ namespace Input
             return std::nullopt;
         auto previous = update(now);
         drawing_.push_back({position});
+        strokeStart_ = now;
         pressed_ = true;
         releasedAt_.reset();
         return previous;
     }
 
-    void SymbolInputHelper::pointerMove(Point position)
+    void SymbolInputHelper::pointerMove(Point position, TimePoint now)
     {
         validate(position);
         if (!pressed_)
             return;
         const auto last = drawing_.back().back();
         if (last.x != position.x || last.y != position.y)
+        {
             drawing_.back().push_back(position);
+            // A lone press has no ink and is ignored by normalization.
+            if (!firstPoint_)
+                firstPoint_ = strokeStart_;
+            lastPoint_ = now;
+        }
     }
 
     void SymbolInputHelper::pointerUp(Point position, TimePoint now)
     {
         if (!pressed_)
             return;
-        pointerMove(position);
+        pointerMove(position, now);
         pressed_ = false;
         releasedAt_ = now;
     }
@@ -181,6 +188,8 @@ namespace Input
             return std::nullopt;
         auto match = recognize(drawing_);
         SymbolResult result{std::move(drawing_), std::move(match)};
+        if (firstPoint_ && lastPoint_ > *firstPoint_)
+            result.drawingDuration = lastPoint_ - *firstPoint_;
         cancel();
         return result;
     }
@@ -188,6 +197,7 @@ namespace Input
     void SymbolInputHelper::cancel()
     {
         drawing_.clear();
+        firstPoint_.reset();
         pressed_ = false;
         releasedAt_.reset();
     }

@@ -33,11 +33,11 @@ namespace Input
         return std::nullopt;
     }
 
-    void LeftGestureInput::pointerMove(Point p)
+    void LeftGestureInput::pointerMove(Point p, TimePoint now)
     {
         if (!m_pressed)
             return;
-        m_symbols.pointerMove(p);
+        m_symbols.pointerMove(p, now);
         if (std::hypot(p.x - m_start.x, p.y - m_start.y) >= m_threshold)
             m_gesture = true;
     }
@@ -51,7 +51,7 @@ namespace Input
         }
         if (!m_pressed)
             return std::nullopt;
-        pointerMove(p);
+        pointerMove(p, now);
         m_gesture |= now - m_pressedAt >= m_holdDelay;
         m_pressed = false;
         if (!m_gesture)
