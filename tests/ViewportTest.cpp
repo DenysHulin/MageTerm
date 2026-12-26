@@ -369,3 +369,17 @@ TEST(Viewport, AspectChangeImmediatelyClearsVisibleShot)
     // At 80 x 24 both ratios round to the same arena bounds.
     checkShotCleared({80, 24}, 2.01f);
 }
+
+TEST(Viewport, SurvivingMonsterKeepsOneHealthBarCellAtHalfAPoint)
+{
+    Core::Game game;
+    auto& enemy = game.spawnMonster({60, 35});
+    enemy.onTakingDamage({59.5f, Core::Damage::Normal});
+    Terminal::GameView view{game};
+    auto output = screen({180, 90});
+    view.render(output);
+    const auto p = view.monsterToScreen(enemy.getPosition());
+    EXPECT_EQ(output.PixelAt(p.x - 2, p.y - 3).background_color, ftxui::Color::Green);
+    EXPECT_EQ(output.PixelAt(p.x - 1, p.y - 3).background_color, ftxui::Color::GrayDark);
+    EXPECT_FLOAT_EQ(enemy.getLife(), .5f);
+}

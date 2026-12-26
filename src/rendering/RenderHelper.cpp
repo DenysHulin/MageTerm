@@ -191,7 +191,7 @@ namespace Render
 
         progress = std::clamp(progress, 0.0f, 1.0f);
 
-        const int filled = static_cast<int>(width * progress);
+        const int filled = progress > 0.f ? std::max(1, static_cast<int>(width * progress)) : 0;
 
         fillRect(screen, {position, {width, 1}}, background);
         fillRect(screen, {position, {filled, 1}}, foreground);
