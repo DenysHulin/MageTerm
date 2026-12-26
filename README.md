@@ -84,7 +84,7 @@ ne déclenche une action à son ancien relâchement.
 
 La première vague contient 4 monstres, répartis au nord, à l’est, au sud et à
 l’ouest du monolithe. Ils apparaissent à environ 50 unités du centre, ce qui leur
-laisse environ 15 secondes de trajet avant le contact. Les vagues suivantes
+laisse environ 17 secondes de trajet avant le contact. Les vagues suivantes
 ajoutent un monstre chacune, jusqu’à 12 simultanés, avec des directions décalées.
 La suivante démarre 4 secondes après la mort du dernier ennemi. Le numéro de
 vague, le nombre d’ennemis vivants et le compte à rebours sont affichés.
@@ -119,9 +119,11 @@ selon leurs proportions, une fenêtre plus grande peut être nécessaire.
 Un monstre mort ne bouge et n’attaque plus ; les cadavres sont libérés avant la
 vague suivante.
 
-Les valeurs sont provisoires : 60 PV pour le monstre, 100 PV pour le monolithe,
-20 dégâts normaux par sort (sans coût de mana) et 10 dégâts par seconde au contact.
-Elles sont dans les constructeurs de `Monster`, `Monolithe` et `Spell`.
+Le réglage provisoire de `Core::Game::startNextWave` donne aux monstres ordinaires
+20 PV en vague 1, puis 5 PV de plus par vague, même après le plafond de 12 ennemis.
+Ils avancent à 2,7 unités/s. Un clic court inflige 20 dégâts normaux sans coût
+de mana et suffit donc à tuer un monstre de vague 1. Le monolithe a 100 PV
+et subit 10 dégâts par seconde par monstre au contact.
 Les 20 dégâts de feu du cercle sont dans `Core::prototypeCatalog()`
 (`src/core/spells/SpellCatalog.cpp`), sous l’identifiant `fire.circle`.
 Le centre et le rayon d’apparition sont dans `Core::Arena` (`Arena.hpp`) ;
