@@ -262,3 +262,29 @@ TEST(Water, ContactUsesSlowedArrivalThenNormalAttackInterval)
     game.onUpdate(.01f);
     EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 80);
 }
+
+TEST(Water, SlowExpiresAtTwoSecondsAcrossFloatFrameSizes)
+{
+    for (int frames : {1, 20, 200})
+    {
+        SCOPED_TRACE(frames);
+        Core::Game game;
+        auto& target = game.spawnMonster({60, 20});
+        target.applyWaterSlow();
+        for (int frame = 0; frame < frames; ++frame)
+        {
+            EXPECT_TRUE(target.isSlowed());
+            game.onUpdate(2.f / frames);
+        }
+        EXPECT_FALSE(target.isSlowed());
+        EXPECT_EQ(target.getPosition().y, 24);
+    }
+
+    Core::Game game;
+    auto& target = game.spawnMonster({60, 20});
+    target.applyWaterSlow();
+    game.onUpdate(1.999999f);
+    EXPECT_TRUE(target.isSlowed());
+    game.onUpdate(.000001f);
+    EXPECT_FALSE(target.isSlowed());
+}

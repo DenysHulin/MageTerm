@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <stdexcept>
 
 namespace Core
@@ -52,7 +53,8 @@ namespace Core
         const double arrival = travelTime(travel);
         const double slowed = std::min(deltaTime, m_slowRemaining);
         m_slowRemaining -= slowed;
-        if (m_slowRemaining < 1e-9)
+        // Match the float frame tolerance used by Game::onUpdate.
+        if (m_slowRemaining <= std::numeric_limits<float>::epsilon())
             m_slowRemaining = 0.;
         if (travel > 0.)
         {

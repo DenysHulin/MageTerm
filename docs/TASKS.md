@@ -138,12 +138,16 @@ ni nouveau comportement de combat n’est fixé par cette liste.
   Validation : tester la première vague survécue, la défaite simultanée,
   les vagues ordinaires suivantes et les doublons. Aucun menu ni lancement
   automatique. Vérifier la disponibilité dès la saisie suivante.
-  Revue distincte du soutien Eau en cours sur `3c91347`.
+  Revue partielle validée sur `3c91347`. Les deux réserves sont corrigées
+  et prêtes à relire. Le README décrit le gain et la limite du diagnostic.
+  Sur `dae069d`, seul le découpage en 200 pas laissait environ 45 ns.
+  Avec la tolérance de la simulation, le ralentissement reste actif à
+  1,999999 s et expire à 2 s en 1, 20 ou 200 pas. Les 78 tests ciblés,
+  les 175 tests Debug et `terminal_smoke.py` passent après correction.
   Le jeu accorde `water.triangle` après la première vague survécue.
   Seule la découverte persiste. Rechargement, réacquisition, ralentissement
   de marche de 30 % pendant 2 s, renouvellement sans cumul, expiration
-  en cours de pas et cadence des attaques vérifiés. 77 tests ciblés,
-  174 tests Debug et `terminal_smoke.py` passent.
+  en cours de pas et cadence des attaques vérifiés.
   Le triangle reste un diagnostic sans effet en combat. Relier le geste
   au ralentissement après décision sur ciblage, zone et bords, tolérance
   de fermeture et coût. Tester alors entrées, sorties et triangle ouvert.

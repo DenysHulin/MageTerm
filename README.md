@@ -172,7 +172,10 @@ et conservées après fermeture, relance et redémarrage d’une partie.
 La disponibilité en partie reste distincte de la connaissance : consulter une
 entrée ne donne pas automatiquement son sort dans une nouvelle partie.
 Jouer et Recommencer accordent uniquement `basic` et `fire.circle`.
-Aucune récompense de vague ou de boss n’est configurée dans le jeu.
+Si le monolithe survit à la première vague, le joueur débloque le soutien
+Eau (`water.triangle`). Sa découverte persiste, mais il faut le regagner à
+chaque partie. Le triangle reste un geste de diagnostic sans effet en combat.
+Aucune récompense de boss n’est configurée dans le jeu.
 
 La sauvegarde contient les identifiants des sorts et recettes découverts. Elle
 ne reprend pas une partie interrompue : PV, vague, ennemis et gestes sont remis
