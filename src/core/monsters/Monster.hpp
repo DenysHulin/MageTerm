@@ -19,10 +19,14 @@ namespace Core
 
         private:
             Monolithe& m_target;
-            float m_x;
-            float m_y;
+            friend class Game;
+            [[nodiscard]] double timeToAttack() const;
+            [[nodiscard]] double distanceTo(const Monster& other) const;
+            void advance(double seconds);
+            double m_x;
+            double m_y;
             float m_speed;
-            float m_attackCooldown = 0.f;
+            double m_attackCooldown = 0.f;
             static constexpr float attackRange = 4.f;
             static constexpr float attackInterval = 1.f;
             Damage m_attackDamage{10.f, Damage::Normal};

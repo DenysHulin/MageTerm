@@ -43,13 +43,15 @@ namespace Core
         private:
             void startNextWave();
             void beginIntermission();
+            void resolveBurns(double elapsed);
+            void finishCombatStep();
             Monolithe m_monolithe;
             std::vector<std::unique_ptr<Monster>> m_monsters;
             Player m_player;
             std::size_t m_castAttempts = 0;
             Monster* m_selectedMonster = nullptr;
             std::size_t m_waveNumber = 0;
-            float m_nextWaveIn = 0.f;
+            double m_nextWaveIn = 0.f;
             bool m_waitingForWave = false;
     };
 }

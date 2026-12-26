@@ -14,6 +14,7 @@ namespace Core
             void setResistance(Damage::Type type, float percent);
             [[nodiscard]] float getLife() const { return m_life; }
             [[nodiscard]] float getMaxLife() const { return m_maxLife; }
+            [[nodiscard]] bool isBurning() const { return m_burn.remaining > 0; }
             [[nodiscard]] bool isAlive() const { return m_life > 0.f; }
 
         protected:
@@ -21,6 +22,16 @@ namespace Core
             virtual void reduceDamage(Damage& damage);
 
         private:
+            friend class Game;
+            friend class Spell;
+            struct Burn
+            {
+                double next = 1.;
+                int remaining = 0;
+                bool canSpread = false;
+            };
+            Burn m_burn;
+            void ignite(bool direct);
             float m_life;
             float m_maxLife;
             std::map<Damage::Type, float> m_resistances;

@@ -660,9 +660,7 @@ namespace Terminal
                     const auto monolithe = toScreen(m_game.getMonolithe().getPosition());
                     if (m_fireArea->contains({float(monolithe.x), float(monolithe.y) * m_cellAspect}))
                         targets.push_back(&m_game.getMonolithe());
-                    const auto& effectData = *definition.circleDamage;
-                    const Core::Spell spell{effectData.impact(m_lastRecognition->drawingDuration),
-                                            effectData.manaCost};
+                    const auto spell = definition.circleDamage->makeSpell(m_lastRecognition->drawingDuration);
                     const auto hits = m_game.castAreaSpell(spell, targets);
                     m_progression.onWaveCleared(m_game);
                     m_message = definition.label + " : " + std::to_string(hits) + " cible(s) touchee(s).";

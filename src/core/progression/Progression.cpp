@@ -55,7 +55,9 @@ namespace Core
 
     bool Progression::onWaveCleared(const Game& game)
     {
-        if (!m_rewards.firstWave || m_firstWaveClaimed || game.getWaveNumber() != 1 || !game.isWaveCleared())
+        // A single simulation update can cross both the last pulse and the wave delay.
+        if (!m_rewards.firstWave || m_firstWaveClaimed || game.isLost() ||
+            (game.getWaveNumber() == 1 && !game.isWaveCleared()))
             return false;
         m_firstWaveClaimed = true;
         return grantSpell(*m_rewards.firstWave);

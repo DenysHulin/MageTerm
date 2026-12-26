@@ -1,7 +1,7 @@
 #pragma once
 
 #include "../../input/LeftGestureInput.hpp"
-#include "../damage/Damage.hpp"
+#include "Spell.hpp"
 #include <chrono>
 #include <optional>
 #include <span>
@@ -26,6 +26,12 @@ namespace Core
     {
         Damage damage;
         float manaCost = 0.f;
+        bool ignites = false;
+
+        [[nodiscard]] Spell makeSpell(std::chrono::duration<float> drawingDuration) const
+        {
+            return Spell{impact(drawingDuration), manaCost, ignites};
+        }
 
         static constexpr float damagePerSecond = 5.f;
         [[nodiscard]] Damage impact(std::chrono::duration<float> drawingDuration) const

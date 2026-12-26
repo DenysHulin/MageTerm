@@ -98,13 +98,17 @@ class Session:
         self.wait(b"Sort de base : -20 PV")
 
     def lose(self):
-        for hp in [80, 60, 40, 20, 0]:
+        for hp in [70, 38, 8, 0]:
             self.data.clear()
             self.circle()
             # These near-instant circles add a fractional bonus. The HUD
             # truncates health to whole points, even for sub-ms drawings.
             self.wait(f"Monolithe : {hp}/100 PV".encode(),
                       f"Monolithe : {max(0, hp - 1)}/100 PV".encode())
+            if hp == 70:
+                # The first wave is gone but the monolith still burns.
+                self.data.clear()
+                self.wait(b"Monolithe : 68/100 PV", b"Monolithe : 67/100 PV")
         self.wait(b"PARTIE TERMINEE")
 
     def exit(self):

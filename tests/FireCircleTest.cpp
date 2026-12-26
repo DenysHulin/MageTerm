@@ -55,7 +55,7 @@ TEST(CircleDamageEffect, DurationBonusIsIndependentOfBaseAndPreservesFractions)
 TEST(FireCircle, DurationScalesImpactOnceBeforeResistanceRegardlessOfStrokeCount)
 {
     for (const auto& [milliseconds, damage] : std::array<std::pair<int, float>, 5>{{
-             {0, 20.f}, {500, 22.5f}, {1000, 25.f}, {2000, 30.f}, {10000, 70.f}}})
+             {0, 30.f}, {500, 32.5f}, {1000, 35.f}, {2000, 40.f}, {10000, 80.f}}})
     {
         for (bool split : {false, true})
         {
@@ -114,7 +114,7 @@ TEST(FireCircle, PendingDurationCannotCrossInputOrRunBoundaries)
         view.onUpdate(.1f, start + 3100ms);
         ASSERT_TRUE(view.getLastRecognition());
         EXPECT_EQ(view.getLastRecognition()->drawingDuration, 500ms);
-        EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 77.5f);
+        EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 67.5f);
         EXPECT_EQ(game.getCastAttempts(), 1u);
     }
 }
@@ -162,7 +162,7 @@ TEST(FireCircle, HitsAllEnemiesInsideAndLeavesSelectedEnemyOutsideUntouched)
     ASSERT_TRUE(view.getLastRecognition()->match);
     EXPECT_EQ(view.getLastRecognition()->match->name, "cercle");
     EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 0);
-    EXPECT_FLOAT_EQ(nearby.getLife(), 49.845f);
+    EXPECT_FLOAT_EQ(nearby.getLife(), 44.845f);
     EXPECT_FLOAT_EQ(outside->getLife(), 20);
     EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 100);
     EXPECT_EQ(game.getSelectedMonster(), outside);
@@ -170,7 +170,7 @@ TEST(FireCircle, HitsAllEnemiesInsideAndLeavesSelectedEnemyOutsideUntouched)
     view.render(output);
     EXPECT_NE(output.ToString().find("Cercle de feu : 2 cible(s)"), std::string::npos);
     view.onUpdate(0.1f, start + 2s);
-    EXPECT_FLOAT_EQ(nearby.getLife(), 49.845f); // No per-frame or duplicate damage.
+    EXPECT_FLOAT_EQ(nearby.getLife(), 44.845f); // No per-frame or duplicate damage.
 }
 
 TEST(FireCircle, LargeTwoStrokeCircleDamagesWholeWaveWithoutSelection)
@@ -188,7 +188,7 @@ TEST(FireCircle, LargeTwoStrokeCircleDamagesWholeWaveWithoutSelection)
     EXPECT_EQ(game.getSelectedMonster(), nullptr);
     for (const auto& monster : game.getMonsters())
         EXPECT_FLOAT_EQ(monster->getLife(), 0);
-    EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 79.68f);
+    EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 69.68f);
 }
 
 TEST(FireCircle, CancelledCircleIsHarmlessAndCentralCircleHitsOnlyMonolithe)
@@ -209,7 +209,7 @@ TEST(FireCircle, CancelledCircleIsHarmlessAndCentralCircleHitsOnlyMonolithe)
     EXPECT_EQ(view.getLastRecognition()->match->name, "cercle");
     for (const auto& monster : game.getMonsters())
         EXPECT_FLOAT_EQ(monster->getLife(), 20);
-    EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 79.69f);
+    EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 69.69f);
 }
 
 TEST(AreaSpell, DeduplicatesTargetsAndRejectsForeignNullAndDeadEnemies)
@@ -260,10 +260,14 @@ TEST(SpellCatalog, FireCircleHasValidDamageAndUnambiguousSymbol)
     ASSERT_NE(fire, nullptr);
     ASSERT_TRUE(fire->circleDamage);
     EXPECT_EQ(fire->circleDamage->damage.type, Core::Damage::Fire);
-    EXPECT_FLOAT_EQ(fire->circleDamage->damage.amount, 20);
+    EXPECT_FLOAT_EQ(fire->circleDamage->damage.amount, 30);
+    EXPECT_TRUE(fire->circleDamage->ignites);
     Core::CatalogData data;
     data.symbols.assign(Core::prototypeCatalog().symbols().begin(), Core::prototypeCatalog().symbols().end());
     data.spells.push_back(*fire);
+    data.spells.front().circleDamage->damage.type = Core::Damage::Normal;
+    EXPECT_THROW(Core::SpellCatalog{data}, std::invalid_argument);
+    data.spells.front() = *fire;
     data.spells.front().circleDamage->damage.amount = -1;
     EXPECT_THROW(Core::SpellCatalog{data}, std::invalid_argument);
     data.spells.front() = *fire;
@@ -319,13 +323,14 @@ TEST(FireCircle, MonolitheOnCircleBorderReceivesFireDamage)
     view.onUpdate(0.1f, start + 564ms);
     ASSERT_TRUE(view.getLastRecognition());
     ASSERT_TRUE(view.getLastRecognition()->match);
-    EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 79.69f);
+    EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 69.69f);
 }
 
 TEST(FireCircle, UsesSeparatedContactCentersAtBoundary)
 {
     Core::Game game;
     const auto c = Core::Arena::center;
+    game.getMonolithe().setResistance(Core::Damage::Normal, 100); // Let the transmitted burn finish.
     auto& first = game.spawnMonster({c.x - 3, c.y + 2});
     auto& second = game.spawnMonster({c.x - 4, c.y + 1});
     Terminal::GameView view{game};
@@ -335,8 +340,14 @@ TEST(FireCircle, UsesSeparatedContactCentersAtBoundary)
     const auto q = view.monsterToScreen(second.getPosition());
     drawCircle(view, {p.x + (q.x > p.x ? -4 : 4), p.y}, 4.f);
     view.onUpdate(0.1f, start + 564ms);
-    EXPECT_FLOAT_EQ(first.getLife(), 39.69f);
+    EXPECT_FLOAT_EQ(first.getLife(), 29.69f);
     EXPECT_EQ(second.getLife(), 60);
+    EXPECT_FALSE(second.isBurning());
+    game.onUpdate(1);
+    EXPECT_TRUE(second.isBurning());
+    EXPECT_FLOAT_EQ(second.getLife(), 60);
+    game.onUpdate(3);
+    EXPECT_FLOAT_EQ(second.getLife(), 54);
 }
 
 namespace
@@ -442,7 +453,7 @@ TEST(SpellInput, MissingFireDoesNotSubstituteAvailableCircle)
     drawCircle(view, p, 4, 1100);
     view.onUpdate(.1f, start + 2s);
     EXPECT_EQ(game.getCastAttempts(), 1u);
-    EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 79.69f);
+    EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 69.69f);
 }
 
 TEST(SpellInput, FirstWaveUnlocksNextGestureAndOnlyKnowledgeSurvivesRestartAndReload)
@@ -477,7 +488,8 @@ TEST(SpellInput, FirstWaveUnlocksNextGestureAndOnlyKnowledgeSurvivesRestartAndRe
             EXPECT_EQ(game.getMonolithe().getLife(), 100);
             EXPECT_EQ(game.getPlayer().getMana(), 0);
             for (const auto& monster : game.getMonsters())
-                monster->setResistance(Core::Damage::Fire, 60);
+                monster->setResistance(Core::Damage::Fire, 75);
+            game.getMonolithe().setResistance(Core::Damage::Fire, 50);
             for (int i = 0; i < 3; ++i)
             {
                 EXPECT_FALSE(progress.runSpells().contains("extra"));
@@ -489,10 +501,10 @@ TEST(SpellInput, FirstWaveUnlocksNextGestureAndOnlyKnowledgeSurvivesRestartAndRe
             EXPECT_TRUE(progress.discoveries().knowsSpell("extra"));
             EXPECT_FALSE(progress.onWaveCleared(game));
             EXPECT_EQ(game.getCastAttempts(), 3u);
-            EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 39.04f);
+            EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 54.52f);
             drawExtra(view, center, 6s);
             EXPECT_EQ(game.getCastAttempts(), 4u);
-            EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 25.54f);
+            EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 47.77f);
             EXPECT_FALSE(progress.onBossDefeated(game, "duplicate"));
             EXPECT_FALSE(progress.onBossDefeated(game, "duplicate"));
             EXPECT_TRUE(progress.onBossDefeated(game, "a"));
@@ -520,8 +532,8 @@ TEST(SpellInput, SimultaneousDefeatSuppressesWaveAndBossRewards)
     auto output = screen();
     view.render(output);
     for (const auto& monster : game.getMonsters())
-        monster->setResistance(Core::Damage::Fire, 60);
-    game.getMonolithe().onTakingDamage({40, Core::Damage::Normal});
+        monster->setResistance(Core::Damage::Fire, 75);
+    game.getMonolithe().onTakingDamage({10, Core::Damage::Normal});
     for (int i = 0; i < 3; ++i)
     {
         drawCircle(view, view.toScreen(Core::Arena::center), 12, i * 1000);
@@ -556,6 +568,40 @@ TEST(SpellInput, LastClickRewardsIntactFirstWaveImmediately)
     EXPECT_TRUE(progress.discoveries().knowsSpell("extra"));
 }
 
+TEST(FireCircle, OneSecondGestureClearsWaveFiveOnThirdPulseAndBurnsDuringIntermission)
+{
+    Core::Game game;
+    for (int wave = 1; wave < 5; ++wave)
+    {
+        for (const auto& enemy : game.getMonsters())
+            enemy->onTakingDamage({100, Core::Damage::Normal});
+        game.onUpdate(.1f);
+        game.onUpdate(Core::Game::waveDelay);
+    }
+    ASSERT_EQ(game.getWaveNumber(), 5u);
+    Terminal::GameView view{game};
+    auto output = screen();
+    view.render(output);
+    const auto center = view.toScreen(Core::Arena::center);
+    drawCircle(view, center, 12, 0, true, 1000);
+    view.onUpdate(.1f, start + 1500ms);
+    EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 65);
+    game.onUpdate(2);
+    ASSERT_EQ(game.getAliveMonsterCount(), 8u);
+    for (const auto& enemy : game.getMonsters())
+        EXPECT_FLOAT_EQ(enemy->getLife(), 1);
+    game.onUpdate(1);
+    EXPECT_TRUE(game.isWaveCleared());
+    EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 59);
+    view.render(output);
+    drawCircle(view, center, 12, 4500, false, 1000);
+    view.onUpdate(.1f, start + 6s);
+    game.onUpdate(3);
+    EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 18);
+    EXPECT_FALSE(game.getMonolithe().isBurning());
+    EXPECT_FLOAT_EQ(game.getNextWaveIn(), 1);
+}
+
 TEST(FireCircle, OnlyDeadTargetsDisplayZeroHealth)
 {
     const auto& effect = *Core::prototypeCatalog().findSpell("fire.circle")->circleDamage;
@@ -582,8 +628,8 @@ TEST(FireCircle, OnlyDeadTargetsDisplayZeroHealth)
         EXPECT_NE(output.ToString().find(monolith ? "Monolithe : 1/100 PV" : "Cible : monstre - 1/60 PV"),
                   std::string::npos);
 
-        target.onTakingDamage({1, Core::Damage::Normal});
-        game.onUpdate(.1f);
+        ASSERT_TRUE(target.isBurning());
+        game.onUpdate(1.f);
         output.Clear();
         view.render(output);
         EXPECT_FLOAT_EQ(target.getLife(), 0);
