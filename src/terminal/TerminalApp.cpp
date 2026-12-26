@@ -54,7 +54,8 @@ namespace Terminal
     int App::run()
     {
         Core::Game game;
-        Core::Progression progression(Core::prototypeCatalog(), Core::defaultProgressionPath());
+        Core::Progression progression(Core::prototypeCatalog(), Core::defaultProgressionPath(),
+                                      {"water.triangle", {}});
         GameView view(game, Core::prototypeCatalog(), &progression, GameView::StartScreen::MainMenu);
         auto screen = ftxui::ScreenInteractive::Fullscreen();
         screen.TrackMouse();

@@ -156,14 +156,20 @@ def run(binary):
             first.wait(b"Monolithe : 100/100 PV")
             saved = save.read_text()
             assert '"basic"' in saved and '"fire.circle"' in saved
+            assert '"water.triangle"' not in saved
             first.lose()
+            saved = save.read_text()
+            assert saved.count('"water.triangle"') == 1
             first.data.clear()
             first.click(38, 24)
-            first.wait(b"GRIMOIRE - 1/2")
+            first.wait(b"GRIMOIRE - 1/3")
             first.wait(b"Progression enregistree.")
             first.data.clear()
             first.click(35, 24)
             first.wait(b"Cercle de feu")
+            first.data.clear()
+            first.click(35, 24)
+            first.wait(b"Soutien Eau")
             first.data.clear()
             first.click(5, 24)
             first.wait(b"PARTIE TERMINEE")
@@ -175,12 +181,12 @@ def run(binary):
         modified = save.stat().st_mtime_ns
         second = Session(binary, directory)
         try:
-            second.wait(b"Grimoire : 2 sort(s), 0 recette(s).")
+            second.wait(b"Grimoire : 3 sort(s), 0 recette(s).")
             assert save.read_text() == saved
             assert save.stat().st_mtime_ns == modified
             second.data.clear()
             second.click(18, 24)
-            second.wait(b"GRIMOIRE - 1/2")
+            second.wait(b"GRIMOIRE - 1/3")
             second.wait(b"Progression enregistree.")
             second.data.clear()
             second.click(35, 24)
@@ -219,7 +225,7 @@ def run(binary):
             protected.lose()
             protected.data.clear()
             protected.click(38, 24)
-            protected.wait(b"GRIMOIRE - 1/2")
+            protected.wait(b"GRIMOIRE - 1/3")
             protected.wait(b"Sort de base")
             protected.wait(b"Non enregistre : fichier existant conserve.")
             protected.data.clear()

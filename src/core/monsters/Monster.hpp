@@ -12,6 +12,8 @@ namespace Core
         public:
             Monster(Monolithe& target, Position position = {7, 6},
                     float life = 60.f, float speed = 3.f);
+            void applyWaterSlow() { m_slowRemaining = 2.; }
+            [[nodiscard]] bool isSlowed() const { return m_slowRemaining > 0.; }
             void onUpdate(float deltaTime) override;
 
         protected:
@@ -26,6 +28,9 @@ namespace Core
             double m_x;
             double m_y;
             float m_speed;
+            double m_slowRemaining = 0.;
+            static constexpr double slowFactor = 0.7;
+            [[nodiscard]] double travelTime(double distance) const;
             double m_attackCooldown = 0.f;
             static constexpr float attackRange = 4.f;
             static constexpr float attackInterval = 1.f;

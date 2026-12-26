@@ -125,6 +125,7 @@ ni nouveau comportement de combat n’est fixé par cette liste.
   destruction simultanée du monolithe qui interdit la récompense.
   Avancement : `Progression::onBossDefeated` traite une récompense configurée
   par rencontre et par partie. Les tests simulent les signaux de mort.
+  Revue locale en cours pour G04 (`d3acfb2`) et T07/T08 (`79978e7`).
   T13 et G04 vérifiés sur 1 × 2 s, 2 × 1 s et 20 × 0,1 s. Une rencontre
   enregistrée garde le gain de +1 s malgré la défaite à +2 s, même traité
   tardivement. Morts simultanées sans gain. Sort fictif disponible une fois,
@@ -134,10 +135,14 @@ ni nouveau comportement de combat n’est fixé par cette liste.
   Validation : tester la première vague survécue, la défaite simultanée,
   les vagues ordinaires suivantes et les doublons. Aucun menu ni lancement
   automatique. Vérifier la disponibilité dès la saisie suivante.
-  Avancement : `GameView` contrôle `runSpells()` au clic et au geste et
-  signale la fin de vague à `Progression::onWaveCleared`. Le premier palier
-  fonctionne avec un sort fictif en test. Aucun sort supplémentaire n’est
-  configuré en jeu. Choisir et intégrer les récompenses de C03/G01.
+  Le jeu accorde `water.triangle` après la première vague survécue.
+  Seule la découverte persiste. Rechargement, réacquisition, ralentissement
+  de marche de 30 % pendant 2 s, renouvellement sans cumul, expiration
+  en cours de pas et cadence des attaques vérifiés. 77 tests ciblés,
+  174 tests Debug et `terminal_smoke.py` passent.
+  Le triangle reste un diagnostic sans effet en combat. Relier le geste
+  au ralentissement après décision sur ciblage, zone et bords, tolérance
+  de fermeture et coût. Tester alors entrées, sorties et triangle ouvert.
 - [ ] **G06 — Réaliser score, boutique et bonus** après C06/T05.
   Validation : le score finance les achats autorisés ; leurs effets et leur durée
   correspondent aux règles ; un achat n’est pas appliqué deux fois.

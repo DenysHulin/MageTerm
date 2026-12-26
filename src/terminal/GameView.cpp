@@ -34,6 +34,8 @@ namespace Terminal
           m_progression(progression ? *progression : m_localProgression),
           m_reportPersistence(progression != nullptr)
     {
+        if (!progression && catalog.findSpell("water.triangle"))
+            m_localProgression.configureRewards({"water.triangle", {}});
         catalog.registerSymbols(m_input);
         for (const auto& symbol : catalog.symbols())
             m_symbolLabels.emplace(symbol.id, symbol.label);
@@ -489,7 +491,10 @@ namespace Terminal
         else
             textAt(statusRow, m_message);
         textAt(statusRow + 1, m_game.isLost() ? "Choisir un bouton avec le clic gauche." :
-               "Gauche : clic = sort ; maintenir/deplacer = dessin");
+               m_game.getWaveNumber() == 1 && m_game.isWaveCleared() &&
+               m_progression.runSpells().contains("water.triangle")
+                   ? "Soutien Eau obtenu : triangle ferme."
+                   : "Gauche : clic = sort ; maintenir/deplacer = dessin");
         if (m_grimoireOpen)
             renderGrimoire(screen);
         else if (m_summaryVisible)

@@ -28,11 +28,18 @@ namespace Core
         return std::hypot(m_x - other.m_x, m_y - other.m_y);
     }
 
+    double Monster::travelTime(double distance) const
+    {
+        const double normalTime = distance / m_speed;
+        const double slowedTime = std::min(m_slowRemaining, normalTime / slowFactor);
+        return normalTime + slowedTime * (1. - slowFactor);
+    }
+
     double Monster::timeToAttack() const
     {
         const auto target = m_target.getPosition();
         const double distance = std::hypot(target.x - m_x, target.y - m_y);
-        return std::max(0., distance - attackRange) / m_speed + m_attackCooldown;
+        return travelTime(std::max(0., distance - attackRange)) + m_attackCooldown;
     }
 
     void Monster::advance(double deltaTime)
@@ -42,13 +49,18 @@ namespace Core
         const double dy = target.y - m_y;
         const double distance = std::hypot(dx, dy);
         const double travel = std::max(0., distance - attackRange);
+        const double arrival = travelTime(travel);
+        const double slowed = std::min(deltaTime, m_slowRemaining);
+        m_slowRemaining -= slowed;
+        if (m_slowRemaining < 1e-9)
+            m_slowRemaining = 0.;
         if (travel > 0.)
         {
-            const double step = std::min(travel, m_speed * deltaTime);
+            const double step = std::min(travel, m_speed * (deltaTime - slowed * (1. - slowFactor)));
             m_x += dx / distance * step;
             m_y += dy / distance * step;
             setPosition({int(std::lround(m_x)), int(std::lround(m_y))});
-            deltaTime -= travel / m_speed;
+            deltaTime -= arrival;
             if (deltaTime < -1e-9)
                 return;
         }

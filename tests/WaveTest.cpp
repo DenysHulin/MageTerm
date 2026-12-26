@@ -220,3 +220,45 @@ TEST(WaveView, IntermissionDisplaysCountdownInsteadOfFinalVictory)
     view.render(screen);
     EXPECT_NE(screen.ToString().find("Prochaine dans 3 s."), std::string::npos);
 }
+
+TEST(Water, ExpiryInsideStepAndRefreshOnlyAffectWalking)
+{
+    for (bool refresh : {false, true})
+    for (int steps : {1, 30})
+    {
+        Core::Game game;
+        auto& target = game.spawnMonster({60, 20});
+        auto& other = game.spawnMonster({20, 60});
+        target.applyWaterSlow();
+        game.onUpdate(1.f);
+        EXPECT_EQ(target.getPosition().y, 22);
+        EXPECT_EQ(other.getPosition().x, 23);
+        if (refresh)
+            target.applyWaterSlow();
+        for (int i = 0; i < steps; ++i)
+            game.onUpdate(3.f / steps);
+        EXPECT_FALSE(target.isSlowed());
+        EXPECT_EQ(target.getPosition().y, refresh ? 29 : 30);
+        EXPECT_EQ(other.getPosition().x, 32);
+        EXPECT_FLOAT_EQ(target.getLife(), 60);
+        EXPECT_FLOAT_EQ(other.getLife(), 60);
+        EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 100);
+    }
+}
+
+TEST(Water, ContactUsesSlowedArrivalThenNormalAttackInterval)
+{
+    Core::Game game;
+    auto& target = game.spawnMonster({60, 50});
+    target.applyWaterSlow();
+    game.onUpdate(2.f);
+    EXPECT_FALSE(target.isSlowed());
+    EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 100);
+    game.onUpdate(.6f);
+    EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 90);
+    target.applyWaterSlow();
+    game.onUpdate(.99f);
+    EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 90);
+    game.onUpdate(.01f);
+    EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 80);
+}

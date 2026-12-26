@@ -471,3 +471,26 @@ TEST_F(ProgressionTest, BossRewardSurvivesLateDeliveryWithoutClearingWave)
         EXPECT_FALSE(game.tracksBoss("boss"));
     }
 }
+
+TEST_F(ProgressionTest, WaterIsRediscoveredOnlyOnceButMustBeEarnedEachRun)
+{
+    const auto& prototype = Core::prototypeCatalog();
+    for (bool known : {false, true})
+    {
+        Core::Game game;
+        Core::Progression progress(prototype, file, {"water.triangle", {}});
+        progress.beginRun(std::vector<Core::SpellId>{"basic", "fire.circle"});
+        EXPECT_EQ(progress.discoveries().knowsSpell("water.triangle"), known);
+        EXPECT_FALSE(progress.onWaveCleared(game));
+        EXPECT_FALSE(progress.runSpells().contains("water.triangle"));
+        ASSERT_NO_FATAL_FAILURE(clearFirstWave(game));
+        EXPECT_TRUE(progress.onWaveCleared(game));
+        EXPECT_FALSE(progress.onWaveCleared(game));
+        EXPECT_TRUE(progress.runSpells().contains("water.triangle"));
+        EXPECT_EQ(progress.discoveries().spells().size(), 3u);
+        game.reset();
+        progress.beginRun({});
+        EXPECT_FALSE(progress.runSpells().contains("water.triangle"));
+        EXPECT_TRUE(progress.discoveries().knowsSpell("water.triangle"));
+    }
+}
