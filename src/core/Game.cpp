@@ -17,6 +17,7 @@ namespace Core
         m_player = Player{};
         m_castAttempts = 0;
         m_waveNumber = 0;
+        m_lastClearedWave = 0;
         m_nextWaveIn = 0.f;
         m_waitingForWave = false;
         startNextWave();
@@ -46,6 +47,9 @@ namespace Core
     void Game::beginIntermission()
     {
         m_selectedMonster = nullptr;
+        // All damage at this instant has resolved and the monolith survived.
+        // Later pulses in the same frame cannot revoke this milestone.
+        m_lastClearedWave = m_waveNumber;
         m_waitingForWave = true;
         m_nextWaveIn = waveDelay;
     }

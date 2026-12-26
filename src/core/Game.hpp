@@ -29,6 +29,7 @@ namespace Core
             [[nodiscard]] bool castBasicSpell();
             [[nodiscard]] std::size_t castAreaSpell(const Spell& spell, std::span<Destructible* const> targets);
             [[nodiscard]] bool isWaveCleared() const;
+            [[nodiscard]] std::size_t getLastClearedWave() const { return m_lastClearedWave; }
             [[nodiscard]] std::size_t getWaveNumber() const { return m_waveNumber; }
             [[nodiscard]] std::size_t getAliveMonsterCount() const;
             [[nodiscard]] float getNextWaveIn() const { return m_nextWaveIn; }
@@ -51,6 +52,7 @@ namespace Core
             std::size_t m_castAttempts = 0;
             Monster* m_selectedMonster = nullptr;
             std::size_t m_waveNumber = 0;
+            std::size_t m_lastClearedWave = 0;
             double m_nextWaveIn = 0.f;
             bool m_waitingForWave = false;
     };

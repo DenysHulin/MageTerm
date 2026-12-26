@@ -379,3 +379,52 @@ TEST_F(ProgressionTest, MixedRewardsKeepClaimsIndependentInEitherOrder)
         EXPECT_EQ(read(), saved);
     }
 }
+
+TEST_F(ProgressionTest, FirstWaveRewardDependsOnSurvivalAtClearEvenWhenDefeatEndsTheFrame)
+{
+    const auto& prototype = Core::prototypeCatalog();
+    const auto& fire = *prototype.findSpell("fire.circle")->circleDamage;
+    for (int frames : {1, 2, 20})
+    for (int life : {34, 32})
+    {
+        SCOPED_TRACE(testing::Message() << "frames=" << frames << ", monolith=" << life);
+        std::filesystem::remove(file);
+        Core::Progression progress(prototype, file, {"basic", {}});
+        progress.beginRun({});
+        Core::Game game;
+        for (const auto& enemy : game.getMonsters())
+            enemy->onTakingDamage({100, Core::Damage::Normal});
+        auto& last = game.spawnMonster({60, 30});
+        last.onTakingDamage({28, Core::Damage::Normal});
+        auto& monolith = game.getMonolithe();
+        monolith.onTakingDamage({100.f - life, Core::Damage::Normal});
+        Core::Destructible* targets[]{&last, &monolith};
+        ASSERT_EQ(game.castAreaSpell(fire.makeSpell({}), targets), 2u);
+        const bool earned = life == 34;
+        for (int frame = 1; frame <= frames; ++frame)
+        {
+            game.onUpdate(2.f / frames);
+            const bool cleared = 2 * frame >= frames;
+            EXPECT_EQ(last.isAlive(), !cleared);
+            EXPECT_EQ(game.isLost(), earned ? frame == frames : cleared);
+            EXPECT_EQ(progress.onWaveCleared(game), earned && frame == (frames + 1) / 2);
+            EXPECT_FALSE(progress.onWaveCleared(game));
+            EXPECT_EQ(progress.discoveries().knowsSpell("basic"), earned && cleared);
+        }
+        EXPECT_TRUE(game.isLost());
+        EXPECT_FALSE(game.isWaveCleared());
+        EXPECT_EQ(progress.runSpells().contains("basic"), earned);
+        Core::Progression reloaded(prototype, file);
+        EXPECT_EQ(reloaded.discoveries().knowsSpell("basic"), earned);
+        EXPECT_EQ(std::filesystem::exists(file), earned);
+
+        game.reset();
+        progress.beginRun({});
+        EXPECT_FALSE(progress.onWaveCleared(game));
+        EXPECT_FALSE(progress.runSpells().contains("basic"));
+        EXPECT_EQ(progress.discoveries().knowsSpell("basic"), earned);
+        ASSERT_NO_FATAL_FAILURE(clearFirstWave(game));
+        EXPECT_TRUE(progress.onWaveCleared(game));
+        EXPECT_FALSE(progress.onWaveCleared(game));
+    }
+}
