@@ -41,7 +41,9 @@ Accorder un sort ne le lance pas. À l’accueil, aucun sort n’est disponible.
 
 **Prototype.** Les contrôles de disponibilité sont actifs. Les
 [tests de saisie](../tests/FireCircleTest.cpp) utilisent un sort supplémentaire
-fictif et des signaux de boss simulés. Aucune récompense en jeu à ce stade.
+fictif et des signaux de boss simulés. Si le monolithe survit à la vague 1,
+le jeu débloque le soutien Eau (`water.triangle`). Le tracé du triangle
+reste un simple diagnostic en attendant les arbitrages.
 
 **Décisions validées pour G05/P03**
 

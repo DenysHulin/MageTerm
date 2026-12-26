@@ -139,7 +139,8 @@ ni nouveau comportement de combat n’est fixé par cette liste.
   les vagues ordinaires suivantes et les doublons. Aucun menu ni lancement
   automatique. Vérifier la disponibilité dès la saisie suivante.
   Revue partielle validée sur `3c91347`. Les deux réserves sont corrigées
-  et prêtes à relire. Le README décrit le gain et la limite du diagnostic.
+  et prêtes à relire sur `92dee62`. Le bloc Prototype de SPELLS.md rejoint
+  le README pour la revue groupée du gain et du geste diagnostique.
   Sur `dae069d`, seul le découpage en 200 pas laissait environ 45 ns.
   Avec la tolérance de la simulation, le ralentissement reste actif à
   1,999999 s et expire à 2 s en 1, 20 ou 200 pas. Les 78 tests ciblés,
@@ -231,7 +232,8 @@ intègrent les décisions de conception et les critères de revue.
 - [x] **T07 — Ignorer les glissements commencés hors des commandes et du plateau.**
   Complément vérifié sur 83e54e5 puis corrigé. Un glissement entre cellules
   du même bouton annule aussi le clic, même avec retour au départ.
-  Réserve documentaire de la revue traitée dans README.md et VISION.md.
+  Le Reviewer a levé la réserve documentaire T07 sur `dae069d` après
+  vérification statique du README et de VISION.md, sans relancer les tests.
   Règle vérifiée contre `GameView::onMouse` et
   `Menu.DragWithinButtonCancelsEvenWhenReturningToStart`.
   Dans `GameView::onMouse`, conserver l’origine de l’appui jusqu’au relâchement.
