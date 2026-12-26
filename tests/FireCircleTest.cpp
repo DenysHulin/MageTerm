@@ -555,3 +555,40 @@ TEST(SpellInput, LastClickRewardsIntactFirstWaveImmediately)
     EXPECT_TRUE(progress.runSpells().contains("extra"));
     EXPECT_TRUE(progress.discoveries().knowsSpell("extra"));
 }
+
+TEST(FireCircle, OnlyDeadTargetsDisplayZeroHealth)
+{
+    const auto& effect = *Core::prototypeCatalog().findSpell("fire.circle")->circleDamage;
+    for (bool monolith : {true, false})
+    {
+        Core::Game game;
+        Terminal::GameView view{game};
+        auto output = screen();
+        auto& enemy = game.spawnMonster({60, 35});
+        game.selectMonster(&enemy);
+        view.render(output);
+        EXPECT_NE(output.ToString().find("Monolithe : 100/100 PV"), std::string::npos);
+        EXPECT_NE(output.ToString().find("Cible : monstre - 60/60 PV"), std::string::npos);
+        if (!monolith)
+            game.getMonolithe().setResistance(Core::Damage::Fire, 100);
+        Core::Destructible& target = monolith ? static_cast<Core::Destructible&>(game.getMonolithe()) : enemy;
+        const int duration = int((target.getLife() - .5f - effect.damage.amount) * 1000 / effect.damagePerSecond);
+        drawCircle(view, view.toScreen(Core::Arena::center), 12, 0, false, duration);
+        view.onUpdate(.1f, start + std::chrono::milliseconds{duration} + 500ms);
+        output.Clear();
+        view.render(output);
+        EXPECT_FALSE(game.isLost());
+        EXPECT_FLOAT_EQ(target.getLife(), .5f);
+        EXPECT_NE(output.ToString().find(monolith ? "Monolithe : 1/100 PV" : "Cible : monstre - 1/60 PV"),
+                  std::string::npos);
+
+        target.onTakingDamage({1, Core::Damage::Normal});
+        game.onUpdate(.1f);
+        output.Clear();
+        view.render(output);
+        EXPECT_FLOAT_EQ(target.getLife(), 0);
+        EXPECT_EQ(game.isLost(), monolith);
+        EXPECT_EQ(game.getSelectedMonster(), nullptr);
+        EXPECT_NE(output.ToString().find(monolith ? "Monolithe : 0/100 PV" : "Cible : aucune"), std::string::npos);
+    }
+}

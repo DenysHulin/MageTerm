@@ -23,7 +23,8 @@ namespace Terminal
 
         std::string health(const Core::Destructible& entity)
         {
-            return std::to_string(int(entity.getLife())) + "/" +
+            const int displayed = entity.isAlive() ? std::max(1, int(entity.getLife())) : 0;
+            return std::to_string(displayed) + "/" +
                    std::to_string(int(entity.getMaxLife()));
         }
     }
