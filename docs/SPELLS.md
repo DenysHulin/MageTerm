@@ -1,6 +1,7 @@
 # Sorts de base — fiches à compléter
 
-Les deux premières fiches décrivent les sorts jouables du prototype.
+Les deux premières fiches décrivent les sorts de départ. Le [soutien Eau](#soutien-eau)
+est jouable après la première vague survécue.
 Le tableau des sept éléments présente les pistes de conception. Le [catalogue](CATALOG.md)
 décrit les structures techniques et les [fusions](FUSIONS.md) ont leur propre fiche.
 Les fichiers Markdown ne sont pas chargés directement par le jeu.
@@ -42,8 +43,8 @@ Accorder un sort ne le lance pas. À l’accueil, aucun sort n’est disponible.
 **Prototype.** Les contrôles de disponibilité sont actifs. Les
 [tests de saisie](../tests/FireCircleTest.cpp) utilisent un sort supplémentaire
 fictif et des signaux de boss simulés. Si le monolithe survit à la vague 1,
-le jeu débloque le soutien Eau (`water.triangle`). Le tracé du triangle
-reste un simple diagnostic en attendant les arbitrages.
+le jeu débloque le soutien Eau (`water.triangle`). Le triangle reconnu
+applique désormais le [ralentissement en combat](#soutien-eau).
 
 **Décisions validées pour G05/P03**
 
@@ -90,8 +91,8 @@ signale un refus.
 
 ### Paliers de récompense validés (C04)
 
-Après la première vague survécue, le joueur reçoit automatiquement un sort
-prédéfini hors liste initiale. Ensuite, chaque boss vaincu donne un autre sort
+Si le monolithe survit à la vague 1, le joueur reçoit automatiquement le
+[soutien Eau](#soutien-eau). Ensuite, chaque boss vaincu donne un autre sort
 si le monolithe survit. Résoudre la survie du monolithe avant toute attribution.
 Chaque palier ne vaut qu’une fois par partie, sans menu ni cumul des doublons.
 Les règles C08 s’appliquent à chaque attribution.
@@ -108,13 +109,56 @@ Les règles C08 s’appliquent à chaque attribution.
 | Recommencer ou relancer puis Jouer | Seule la découverte persiste. Les paliers sont réinitialisés et seuls les deux sorts initiaux sont disponibles. Franchir à nouveau le palier redonne accès au sort connu sans doubler son entrée. |
 | Identifiant de récompense inconnu | Rejet avant la partie, sans exception, découverte ni consommation du palier. Une configuration corrigée permet une seule attribution. |
 
-**Contenu à définir.** Les sorts associés aux paliers (C03), les boss et leurs
+**Contenu à définir.** Les sorts des boss (C03), les boss et leurs
 conditions d’apparition (C05) et les achats (C06) restent ouverts. Ces tests
 peuvent employer des données fictives. Pour les fusions différées (C02/C03
 puis G02), distinguer découverte de recette et attribution du résultat.
 
 Le cercle fictif sert uniquement aux tests. La connaissance d’un sort ne
 suffit jamais à établir sa disponibilité. Voir [progression](SAVE.md).
+
+<a id="soutien-eau"></a>
+
+## Soutien Eau — première récompense
+
+**Conception validée pour G05.** Si le monolithe survit à la vague 1, le
+joueur débloque le soutien Eau. Au lancement uniquement, le triangle fermé
+cible les monstres dont le centre se trouve dans le triangle tracé, bord
+inclus. Ils marchent à 70 % de leur vitesse habituelle pendant 2 s, sans
+dégâts. Une relance qui touche à nouveau un monstre renouvelle ses 2 s
+sans cumuler les durées ni renforcer le ralentissement.
+
+**Premier essai validé.** Accepter un écart entre le début et la fin du
+tracé inférieur ou égal à 10 % de la longueur du plus grand côté. Le
+lancement est gratuit pour évaluer si des relances successives permettent
+de maintenir le ralentissement en permanence.
+
+**Prototype actuel.** À la reconnaissance du geste, le jeu teste une seule
+fois les centres simulés des monstres vivants, projetés sans arrondi aux
+cases ni décalage graphique. Sortir du triangle ne retire pas l’effet.
+Entrer après le lancement ne le déclenche pas.
+
+**Réglages techniques du prototype.** Le tracé doit tenir en un seul trait.
+Pour suivre les côtés, le tracé peut s’écarter de leur droite de 8 % de la
+longueur du plus grand côté. Cette tolérance de reconnaissance ne modifie
+ni le seuil de fermeture ni la zone de ciblage.
+
+**Critères de validation**
+
+- Avant la fin de la vague 1, le triangle ne produit aucun effet, même si
+  le sort est connu. Si le monolithe survit, vérifier les [paliers](#paliers)
+  et lancer le sort dès la saisie suivante avec un triangle fermé.
+- Pour un triangle par ailleurs valide dont le plus grand côté mesure
+  100 unités, accepter un écart de 10 unités et refuser 10,1 unités.
+- Avec 0 mana, vérifier que le sort fonctionne. Avec une réserve positive,
+  vérifier qu’elle reste inchangée après le lancement et la relance.
+- Au lancement, placer un centre à l’intérieur, un sur un côté et un juste
+  dehors. Vérifier respectivement 70 %, 70 % et 100 % de vitesse, sans
+  perte de PV. Faire sortir le premier et entrer le dernier avant 2 s.
+  Le premier reste ralenti et le dernier garde sa vitesse normale.
+  Sans relance, les deux monstres ralentis retrouvent leur vitesse à 2 s.
+- Toucher à nouveau le premier monstre à 1 s. Sa vitesse reste à 70 % au
+  passage des 2 s et revient à 100 % à 3 s, sans perte de PV.
 
 ## Les sept éléments — pistes de conception
 
@@ -145,7 +189,7 @@ Préciser la durée, le cumul et les interactions avec le monolithe.
 | Élément | Questions ouvertes |
 | --- | --- |
 | Feu | `target circle fire` désigne-t-il `fire.circle` ? Le cercle jouable inflige uniquement des dégâts instantanés. |
-| Eau | Que conduit `wet` et entre quelles cibles ? Les ralentissements se cumulent-ils ? |
+| Eau | Que conduit `wet` et entre quelles cibles ? Comment le soutien Eau interagit-il avec les autres sources de ralentissement ? |
 | Terre | `pillar` bloque-t-il les déplacements ? Comment la désorientation modifie-t-elle la trajectoire ? |
 | Air | Qui subit `close damage` et à quelle distance ? Quel événement déclenche le recul de l’armure ? |
 | Nature | Le poison se propage-t-il à l’impact ou pendant les dégâts périodiques ? Qui reçoit `bramble armor` ? |
