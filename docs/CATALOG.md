@@ -39,8 +39,10 @@ n’autorisent pas de reprendre une partie interrompue.
 
 - `basic` : métadonnées du sort de base, au clic court gauche. Ses dégâts restent
   définis par `Core::Spell` et appliqués à la cible sélectionnée.
-- `fire.circle` : symbole `cercle`, 20 dégâts de type `Fire`, coût de mana 0.
-  Le montant et le coût sont éditables dans `prototypeCatalog()`.
+- `fire.circle` : symbole `cercle`, 20 dégâts de base de type `Fire`, coût de mana 0.
+  La base et le coût sont éditables dans `prototypeCatalog()`.
+  `CircleDamageEffect::impact` ajoute 5 dégâts par seconde de dessin valide
+  une fois par lancement, avant les résistances de chaque cible.
 - `trait` et `croix` : symboles de diagnostic, sans effet de combat associé.
 
 Le cercle de feu conserve les bornes physiques du tracé reconnu. La zone est

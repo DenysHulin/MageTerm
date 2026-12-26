@@ -55,7 +55,11 @@ restent des exemples techniques sans effet de combat.
 
 **Cercle de feu :** dessiner un cercle autour des monstres, relâcher et attendre
 500 ms. Tous les monstres dont le centre affiché se trouve dans la zone au moment
-du lancement reçoivent **20 dégâts de feu**, réduits par leurs résistances.
+du lancement reçoivent **20 dégâts de feu + 5 par seconde de dessin** avant
+résistance. Le temps va du premier au dernier point distinct des traits utiles.
+Les pauses internes comptent, même entre deux traits. Le maintien final immobile
+et les 500 ms de reconnaissance ne comptent pas. Une demi-seconde donne donc
+22,5 dégâts bruts. Les PV affichés restent entiers, le calcul garde les fractions.
 La sélection n’intervient pas. **Le monolithe reçoit aussi les dégâts s’il est
 dans la zone**, avec ses propres résistances. Le bord est inclus et chaque cible
 ne reçoit les dégâts qu’une fois par lancement. Détruire le monolithe avec un
@@ -124,7 +128,7 @@ Le réglage provisoire de `Core::Game::startNextWave` donne aux monstres ordinai
 Ils avancent à 2,7 unités/s. Un clic court inflige 20 dégâts normaux sans coût
 de mana et suffit donc à tuer un monstre de vague 1. Le monolithe a 100 PV
 et subit 10 dégâts par seconde par monstre au contact.
-Les 20 dégâts de feu du cercle sont dans `Core::prototypeCatalog()`
+Les 20 dégâts de base du cercle sont dans `Core::prototypeCatalog()`
 (`src/core/spells/SpellCatalog.cpp`), sous l’identifiant `fire.circle`.
 Le centre et le rayon d’apparition sont dans `Core::Arena` (`Arena.hpp`) ;
 les effectifs et le délai des vagues sont dans `Core::Game`.

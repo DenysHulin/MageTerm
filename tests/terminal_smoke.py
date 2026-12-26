@@ -26,7 +26,7 @@ class Session:
         self.data = bytearray()
         self.finished = False
 
-    def wait(self, needle, timeout=6):
+    def wait(self, *needles, timeout=6):
         until = time.monotonic() + timeout
         while time.monotonic() < until:
             ready, _, _ = select.select([self.fd], [], [], 0.05)
@@ -34,13 +34,13 @@ class Session:
                 try:
                     chunk = os.read(self.fd, 65536)
                 except OSError as error:
-                    raise AssertionError(f"Terminal closed before {needle!r}") from error
+                    raise AssertionError(f"Terminal closed before {needles!r}") from error
                 self.data.extend(chunk)
                 if b"\x1b[6n" in chunk:
                     os.write(self.fd, b"\x1b[1;1R")
-                if needle in self.data:
+                if any(value in self.data for value in needles):
                     return
-        raise AssertionError(f"Terminal did not display {needle!r}")
+        raise AssertionError(f"Terminal did not display {needles!r}")
 
     def click(self, x, y):
         os.write(self.fd, f"\x1b[<0;{x};{y}M\x1b[<0;{x};{y}m".encode())
@@ -101,7 +101,10 @@ class Session:
         for hp in [80, 60, 40, 20, 0]:
             self.data.clear()
             self.circle()
-            self.wait(f"Monolithe : {hp}/100 PV".encode())
+            # These near-instant circles add a fractional bonus. The HUD
+            # truncates health to whole points, even for sub-ms drawings.
+            self.wait(f"Monolithe : {hp}/100 PV".encode(),
+                      f"Monolithe : {max(0, hp - 1)}/100 PV".encode())
         self.wait(b"PARTIE TERMINEE")
 
     def exit(self):

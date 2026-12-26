@@ -132,6 +132,30 @@ TEST(GestureView, LeavingArenaCancelsAndUnknownDrawingShowsFailure)
     EXPECT_NE(output.ToString().find("Symbole non reconnu"), std::string::npos);
 }
 
+TEST(GestureView, CancelledHoldAndRejectedDrawingDoNotBoostNextClick)
+{
+    Core::Game game;
+    auto& enemy = game.spawnMonster({60, 35});
+    Terminal::GameView view{game};
+    auto output = screen();
+    view.render(output);
+    mouse(view, {32, 9}, true, 0);
+    mouse(view, {44, 15}, false, 2000);
+    view.onUpdate(.1f, start + 2500ms);
+    ASSERT_TRUE(view.getLastRecognition());
+    EXPECT_FALSE(view.getLastRecognition()->match);
+    const auto p = view.monsterToScreen(enemy.getPosition());
+    mouse(view, p, true, 2600);
+    view.onUpdate(.1f, start + 2900ms);
+    ASSERT_TRUE(view.cancelGesture());
+    mouse(view, p, false, 2900);
+    EXPECT_EQ(game.getCastAttempts(), 0u);
+    mouse(view, p, true, 3000);
+    mouse(view, p, false, 3100);
+    EXPECT_EQ(game.getCastAttempts(), 1u);
+    EXPECT_FLOAT_EQ(enemy.getLife(), 40);
+}
+
 TEST(GestureView, RestartWhileHeldDiscardsOldPress)
 {
     Core::Game game;

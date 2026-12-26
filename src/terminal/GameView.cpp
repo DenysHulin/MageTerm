@@ -570,7 +570,7 @@ namespace Terminal
         if (mouse.button != ftxui::Mouse::Left || mouse.motion != ftxui::Mouse::Pressed)
             return false;
         if (m_input.isPressed())
-            m_input.pointerMove(point);
+            m_input.pointerMove(point, now);
         else
             process(m_input.pointerDown(point, now));
         return true;
@@ -659,7 +659,9 @@ namespace Terminal
                     const auto monolithe = toScreen(m_game.getMonolithe().getPosition());
                     if (m_fireArea->contains({float(monolithe.x), float(monolithe.y) * m_cellAspect}))
                         targets.push_back(&m_game.getMonolithe());
-                    const Core::Spell spell{definition.circleDamage->damage, definition.circleDamage->manaCost};
+                    const auto& effectData = *definition.circleDamage;
+                    const Core::Spell spell{effectData.impact(m_lastRecognition->drawingDuration),
+                                            effectData.manaCost};
                     const auto hits = m_game.castAreaSpell(spell, targets);
                     m_progression.onWaveCleared(m_game);
                     m_message = definition.label + " : " + std::to_string(hits) + " cible(s) touchee(s).";
