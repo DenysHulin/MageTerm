@@ -55,18 +55,27 @@ restent des exemples techniques sans effet de combat.
 
 **Cercle de feu :** dessiner un cercle autour des monstres, relâcher et attendre
 500 ms. Tous les monstres dont le centre affiché se trouve dans la zone au moment
-du lancement reçoivent **20 dégâts de feu + 5 par seconde de dessin** avant
+du lancement reçoivent **30 dégâts de feu + 5 par seconde de dessin** avant
 résistance. Le temps va du premier au dernier point distinct des traits utiles.
 Les pauses internes comptent, même entre deux traits. Le maintien final immobile
 et les 500 ms de reconnaissance ne comptent pas. Une demi-seconde donne donc
-22,5 dégâts bruts. Les PV affichés restent entiers, le calcul garde les fractions.
+32,5 dégâts bruts. Le calcul garde les fractions de PV. Une cible vivante
+affiche toujours au moins 1 PV.
 La sélection n’intervient pas. **Le monolithe reçoit aussi les dégâts s’il est
 dans la zone**, avec ses propres résistances. Le bord est inclus et chaque cible
-ne reçoit les dégâts qu’une fois par lancement. Détruire le monolithe avec un
+ne reçoit qu’un impact direct par lancement. Détruire le monolithe avec un
 sort termine la partie, même si les derniers monstres meurent en même temps. La zone apparaît
-brièvement en rouge, avec le nombre de cibles touchées. La position et la taille
+brièvement en rouge, avec le nombre de cibles directement touchées. La position et la taille
 du cercle dessiné déterminent la zone ; la normalisation de reconnaissance ne
 modifie pas sa portée. Un cercle vide n’inflige aucun dégât.
+
+**Brûlure.** Chaque survivant non immunisé subit ensuite 2 dégâts de feu
+par seconde pendant 3 secondes, avant résistance. Un nouveau cercle relance
+les trois pulsations sans les cumuler. À la première pulsation, les monstres
+directement embrasés transmettent une fois la brûlure aux monstres non brûlés
+à 2 unités ou moins, même hors zone. Cette transmission ne se répète pas.
+Le monolithe ne participe pas à la propagation, mais sa propre brûlure continue
+pendant le décompte. Un tracé de 1 s peut donc lui coûter 41 PV au total.
 
 Pour une reconnaissance lisible, dessiner un cercle d’au moins environ 4 lignes
 de haut avec les cellules usuelles. Plusieurs arcs sont possibles en reprenant
@@ -128,7 +137,7 @@ Le réglage provisoire de `Core::Game::startNextWave` donne aux monstres ordinai
 Ils avancent à 2,7 unités/s. Un clic court inflige 20 dégâts normaux sans coût
 de mana et suffit donc à tuer un monstre de vague 1. Le monolithe a 100 PV
 et subit 10 dégâts par seconde par monstre au contact.
-Les 20 dégâts de base du cercle sont dans `Core::prototypeCatalog()`
+Les 30 dégâts de base du cercle sont dans `Core::prototypeCatalog()`
 (`src/core/spells/SpellCatalog.cpp`), sous l’identifiant `fire.circle`.
 Le centre et le rayon d’apparition sont dans `Core::Arena` (`Arena.hpp`) ;
 les effectifs et le délai des vagues sont dans `Core::Game`.
