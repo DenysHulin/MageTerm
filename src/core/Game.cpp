@@ -8,7 +8,7 @@
 
 namespace Core
 {
-    Game::Game() { reset(); }
+    Game::Game(float initialMana) : m_initialMana(initialMana) { reset(); }
 
     void Game::reset()
     {
@@ -16,7 +16,7 @@ namespace Core
         m_monsters.clear();
         m_bosses.clear();
         m_monolithe = Monolithe{};
-        m_player = Player{};
+        m_player = Player{m_initialMana};
         m_castAttempts = 0;
         m_waveNumber = 0;
         m_lastClearedWave = 0;

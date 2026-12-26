@@ -1,4 +1,5 @@
 #include "SymbolInputHelper.hpp"
+#include "TriangleArea.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -131,16 +132,22 @@ namespace Input
         const auto points = normalize(drawing);
         if (points.empty())
             return std::nullopt;
-        std::optional<SymbolMatch> best;
+        std::optional<SymbolMatch> best, triangle;
         for (const auto& reference : references_)
         {
             // Require coverage in both directions: averaging would let a
             // partial symbol pass when all its ink lies on the reference.
             const float score = float(std::max(nearestMean(points, reference.points),
                                                nearestMean(reference.points, points)));
+            if (reference.name == "triangle" && (!triangle || score < triangle->distance))
+                triangle = SymbolMatch{reference.name, score};
             if (score <= maxDistance_ && (!best || score < best->distance))
                 best = SymbolMatch{reference.name, score};
         }
+        // A point cloud cannot check closure or handle arbitrary rotations.
+        // Keep other recognized gestures, then validate triangle geometry.
+        if (triangle && (!best || best->name == "triangle"))
+            return TriangleArea::fromDrawing(drawing) ? triangle : std::nullopt;
         return best;
     }
 

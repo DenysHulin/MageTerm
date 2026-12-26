@@ -1,4 +1,5 @@
 #include "GameView.hpp"
+#include "../input/TriangleArea.hpp"
 #include "../rendering/RenderHelper.hpp"
 
 #include <ftxui/component/mouse.hpp>
@@ -658,6 +659,32 @@ namespace Terminal
                 : "Symbole non reconnu. Dessine plus grand ou recommence.";
             if (m_lastRecognition->match)
             {
+                if (m_lastRecognition->match->name == "triangle" && m_catalog.findSpell("water.triangle"))
+                {
+                    if (!m_progression.runSpells().contains("water.triangle"))
+                    {
+                        m_message = "Sort indisponible.";
+                        return;
+                    }
+                    const auto area = Input::TriangleArea::fromDrawing(m_lastRecognition->drawing);
+                    if (!area || m_game.isLost())
+                        return;
+                    // Project simulation centers without cell rounding or sprite separation.
+                    const auto origin = toScreen(Core::Arena::center);
+                    int hits = 0;
+                    for (const auto& monster : m_game.getMonsters())
+                    {
+                        const auto x = origin.x + (monster->centerX() - Core::Arena::center.x) * m_viewport.scaleX();
+                        const auto y = origin.y + (monster->centerY() - Core::Arena::center.y) * m_viewport.scaleY();
+                        if (monster->isAlive() && area->contains({float(x), float(y * m_cellAspect)}))
+                        {
+                            monster->applyWaterSlow();
+                            ++hits;
+                        }
+                    }
+                    m_message = "Soutien Eau : " + std::to_string(hits) + " monstre(s) ralenti(s).";
+                    return;
+                }
                 const auto effect = m_circleSpells.find(m_lastRecognition->match->name);
                 if (effect != m_circleSpells.end())
                 {

@@ -54,7 +54,15 @@ class Session:
             os.write(self.fd, f"\x1b[<{code};{x};{y}M".encode())
         os.write(self.fd, f"\x1b[<0;{x};{y}m".encode())
 
+    def triangle(self):
+        self.data.clear()
+        os.write(self.fd, b"\x1b[<0;48;9M\x1b[<32;42;15M\x1b[<32;54;15M"
+                          b"\x1b[<32;48;9M\x1b[<0;48;9m")
+
     def defend(self):
+        # The previous run discovered Water, but this run has not earned it.
+        self.triangle()
+        self.wait(b"Sort indisponible.")
         # Initial compact layout at 80x24, cell aspect 2. One click per enemy.
         for index, target in enumerate([(40, 9), (48, 13), (40, 17), (32, 13)]):
             self.data.clear()
@@ -69,6 +77,9 @@ class Session:
         self.data.clear()
         self.click(37, 8)
         self.wait(b"Vague : 2 | Ennemis : 4")
+
+        self.triangle()
+        self.wait(b"Soutien Eau : 1 monstre(s) ralenti(s).")
 
         line = b"\x1b[<0;33;13M\x1b[<32;45;13M"
         release = b"\x1b[<0;45;13m"
@@ -237,7 +248,7 @@ def run(binary):
         finally:
             protected.close()
 
-    print("Terminal OK: title, empty/known grimoire, Play, wave transition, cancellation, focus drag, fire damage, defeat, mouse navigation, fresh run and protected future save.")
+    print("Terminal OK: title, empty/known grimoire, Play, wave transition, water unlock and cast, cancellation, focus drag, fire damage, defeat, mouse navigation, fresh run and protected future save.")
 
 
 if __name__ == "__main__":

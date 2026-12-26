@@ -17,7 +17,7 @@ namespace Core
     class Game
     {
         public:
-            Game();
+            explicit Game(float initialMana = 0.f);
             Game(const Game&) = delete;
             Game& operator=(const Game&) = delete;
             Game(Game&&) = delete;
@@ -54,6 +54,7 @@ namespace Core
             std::vector<std::unique_ptr<Monster>> m_monsters;
             // A null pointer records a victory after simultaneous damage, across waves.
             std::unordered_map<std::string, const Monster*> m_bosses;
+            float m_initialMana;
             Player m_player;
             std::size_t m_castAttempts = 0;
             Monster* m_selectedMonster = nullptr;

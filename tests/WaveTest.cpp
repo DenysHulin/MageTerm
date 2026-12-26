@@ -1,4 +1,5 @@
 #include "Game.hpp"
+#include "../src/input/TriangleArea.hpp"
 #include "../src/terminal/GameView.hpp"
 
 #include <ftxui/component/mouse.hpp>
@@ -287,4 +288,98 @@ TEST(Water, SlowExpiresAtTwoSecondsAcrossFloatFrameSizes)
     EXPECT_TRUE(target.isSlowed());
     game.onUpdate(.000001f);
     EXPECT_FALSE(target.isSlowed());
+}
+
+TEST(Water, ClosureUsesLongestSideBeforeJoiningEndpoints)
+{
+    Input::SymbolInputHelper helper;
+    helper.addSymbol("triangle", {{{50, 0}, {100, 80}, {0, 80}, {50, 0}}});
+    for (float gap : {0.f, 10.f, 10.1f})
+    {
+        const Input::Drawing ink{{{0, 80}, {50, 0}, {100, 80}, {gap, 80}}};
+        EXPECT_EQ(helper.recognize(ink).has_value(), gap <= 10);
+        EXPECT_EQ(Input::TriangleArea::fromDrawing(ink).has_value(), gap <= 10);
+        const Input::Drawing overshoot{{{0, 80}, {50, 0}, {100, 80}, {-gap, 80}}};
+        EXPECT_EQ(helper.recognize(overshoot).has_value(), gap <= 10);
+    }
+    EXPECT_FALSE(helper.recognize({{{0, 0}, {10, 0}, {20, 0}, {0, 0}}}));
+    EXPECT_FALSE(helper.recognize({{{0, 0}, {0, 0}, {0, 0}, {0, 0}}}));
+}
+
+TEST(Water, DrawnTriangleSamplesCentersOnceAndRefreshesOnlyCurrentHits)
+{
+    using namespace std::chrono_literals;
+    for (float mana : {0.f, 12.f})
+    {
+        Core::Game game{mana};
+        Terminal::GameView view{game};
+        view.setCellAspect(1.f);
+        auto output = ftxui::Screen::Create(ftxui::Dimension::Fixed(140), ftxui::Dimension::Fixed(134));
+        view.render(output);
+        auto now = Input::LeftGestureInput::TimePoint{};
+        const auto draw = [&](int gap) {
+            ftxui::Mouse mouse;
+            mouse.button = ftxui::Mouse::Left;
+            mouse.motion = ftxui::Mouse::Pressed;
+            for (Position p : {Position{40, 40}, {60, 10}, {80, 40}, {40 + gap, 40}})
+            {
+                const auto point = view.toScreen(p);
+                mouse.x = point.x;
+                mouse.y = point.y;
+                view.onMouse(mouse, now);
+                now += 20ms;
+            }
+            mouse.motion = ftxui::Mouse::Released;
+            view.onMouse(mouse, now);
+            now += 500ms;
+            view.onUpdate(0.f, now);
+        };
+        auto& locked = game.spawnMonster({60, 30});
+        draw(0);
+        EXPECT_FALSE(locked.isSlowed());
+        clearWave(game);
+        view.onUpdate(0.f, now);
+        game.onUpdate(Core::Game::waveDelay);
+        auto& fractional = game.spawnMonster({60, 40});
+        game.onUpdate(.1f);
+        ASSERT_EQ(fractional.getPosition().y, 40);
+        ASSERT_GT(fractional.centerY(), 40.);
+        auto& inside = game.spawnMonster({60, 39});
+        auto& edge = game.spawnMonster({55, 40});
+        auto& vertex = game.spawnMonster({60, 10});
+        auto& outside = game.spawnMonster({60, 9});
+        auto& middle = game.spawnMonster({60, 25});
+        view.render(output);
+        draw(5);
+        EXPECT_FALSE(middle.isSlowed());
+        draw(4);
+        ASSERT_TRUE(middle.isSlowed());
+        EXPECT_TRUE(inside.isSlowed());
+        EXPECT_TRUE(edge.isSlowed());
+        EXPECT_FALSE(fractional.isSlowed());
+        EXPECT_TRUE(vertex.isSlowed());
+        EXPECT_FALSE(outside.isSlowed());
+        EXPECT_FLOAT_EQ(game.getPlayer().getMana(), mana);
+        game.onUpdate(1.f);
+        EXPECT_NEAR(inside.centerY(), 41.1, 1e-6);
+        EXPECT_TRUE(inside.isSlowed());
+        EXPECT_DOUBLE_EQ(outside.centerY(), 12.);
+        EXPECT_FALSE(outside.isSlowed());
+        draw(0);
+        EXPECT_TRUE(outside.isSlowed());
+        game.onUpdate(1.f);
+        EXPECT_FALSE(inside.isSlowed());
+        EXPECT_TRUE(middle.isSlowed());
+        game.onUpdate(1.f);
+        EXPECT_FALSE(middle.isSlowed());
+        EXPECT_NEAR(middle.centerY(), 31.3, 1e-6);
+        EXPECT_FLOAT_EQ(middle.getLife(), 60);
+        EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 100);
+        EXPECT_FLOAT_EQ(game.getPlayer().getMana(), mana);
+        view.restart();
+        view.render(output);
+        auto& known = game.spawnMonster({60, 30});
+        draw(0);
+        EXPECT_FALSE(known.isSlowed());
+    }
 }

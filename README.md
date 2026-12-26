@@ -174,7 +174,19 @@ entrée ne donne pas automatiquement son sort dans une nouvelle partie.
 Jouer et Recommencer accordent uniquement `basic` et `fire.circle`.
 Si le monolithe survit à la première vague, le joueur débloque le soutien
 Eau (`water.triangle`). Sa découverte persiste, mais il faut le regagner à
-chaque partie. Le triangle reste un geste de diagnostic sans effet en combat.
+chaque partie.
+
+Pour lancer **Soutien Eau**, tracez un triangle en un trait et relâchez.
+L’écart entre le début et la fin peut atteindre 10 % du plus grand côté.
+Après les 500 ms de reconnaissance, le sort cible une seule fois les monstres
+dont le centre simulé se trouve dans le triangle, côtés et sommets inclus.
+Le décalage graphique des monstres superposés ne change pas cette position.
+Sortir ensuite de la zone ne retire pas l’effet. Y entrer ne le déclenche pas.
+
+Le lancement est gratuit pour ce premier essai. Les cibles marchent à 70 %
+de leur vitesse pendant 2 s, sans dégâts ni changement de cadence d’attaque.
+Une relance renouvelle les 2 s pour les seules cibles touchées, sans cumul.
+
 Aucune récompense de boss n’est configurée dans le jeu.
 
 La sauvegarde contient les identifiants des sorts et recettes découverts. Elle
