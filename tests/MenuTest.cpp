@@ -237,7 +237,7 @@ TEST(Menu, SummaryBackgroundDoesNotCaptureGesturesOrDamageEnemies)
     view.onUpdate(1.f);
     EXPECT_FALSE(view.getLastRecognition());
     EXPECT_EQ(game.getWaveNumber(), 1u);
-    EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 60);
+    EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 20);
 }
 
 TEST(MainMenu, WaitsForPlayWithoutDiscoveringSpellsOrAdvancingGame)

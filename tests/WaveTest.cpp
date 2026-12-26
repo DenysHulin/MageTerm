@@ -54,7 +54,20 @@ TEST(Waves, MonolithIsCenteredAndFirstWaveSpawnsFarAwayOnAllSides)
     game.onUpdate(5);
     EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 100); // Real approach time.
     for (const auto& monster : game.getMonsters())
-        EXPECT_NEAR(distance(monster->getPosition(), center), 35.f, 0.75f);
+        EXPECT_NEAR(distance(monster->getPosition(), center), 36.5f, 0.75f);
+}
+
+TEST(Waves, OrdinaryEnemiesTravelThreeUnitsLessInTenSeconds)
+{
+    Core::Game game;
+    const auto& enemy = *game.getMonsters().front();
+    const auto start = enemy.getPosition();
+    Core::Monster reference{game.getMonolithe(), start, 60.f, 3.f};
+    reference.onUpdate(10.f);
+    game.onUpdate(10.f);
+    EXPECT_FLOAT_EQ(distance(start, reference.getPosition()), 30.f);
+    EXPECT_FLOAT_EQ(distance(start, enemy.getPosition()), 27.f);
+    EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 100);
 }
 
 TEST(Waves, WaitsForEveryEnemyThenCountsDownAndSpawnsLargerWave)
@@ -62,8 +75,7 @@ TEST(Waves, WaitsForEveryEnemyThenCountsDownAndSpawnsLargerWave)
     Core::Game game;
     auto& first = *game.getMonsters().front();
     game.selectMonster(&first);
-    for (int i = 0; i < 3; ++i)
-        ASSERT_TRUE(game.castBasicSpell());
+    ASSERT_TRUE(game.castBasicSpell());
     game.onUpdate(1);
     EXPECT_EQ(game.getWaveNumber(), 1u);
     EXPECT_EQ(game.getAliveMonsterCount(), 3u);
@@ -92,9 +104,20 @@ TEST(Waves, RepeatedWavesRemoveCorpsesAndCapConcurrentEnemyCount)
     Core::Game game;
     for (int wave = 1; wave <= 15; ++wave)
     {
+        SCOPED_TRACE(wave);
         ASSERT_EQ(game.getWaveNumber(), std::size_t(wave));
         EXPECT_EQ(game.getMonsters().size(), std::size_t(std::min(3 + wave, 12)));
         EXPECT_EQ(game.getMonsters().size(), game.getAliveMonsterCount());
+        for (const auto& monster : game.getMonsters())
+        {
+            EXPECT_FLOAT_EQ(monster->getLife(), 20 + 5 * (wave - 1));
+            const auto start = monster->getPosition();
+            monster->onUpdate(10.f);
+            EXPECT_NEAR(distance(start, monster->getPosition()), 27.f, 0.75f);
+            game.selectMonster(monster.get());
+            ASSERT_TRUE(game.castBasicSpell());
+            EXPECT_FLOAT_EQ(monster->getLife(), 5 * (wave - 1));
+        }
         clearWave(game);
         game.onUpdate(Core::Game::waveDelay);
     }
@@ -105,11 +128,16 @@ TEST(Waves, ResetRestartsAtFirstWaveAndCancelsPendingCountdown)
 {
     Core::Game game;
     clearWave(game);
+    game.onUpdate(Core::Game::waveDelay);
+    ASSERT_EQ(game.getWaveNumber(), 2u);
+    clearWave(game);
     game.onUpdate(1);
     ASSERT_TRUE(game.isWaveCleared());
     game.reset();
     EXPECT_EQ(game.getWaveNumber(), 1u);
     EXPECT_EQ(game.getAliveMonsterCount(), 4u);
+    for (const auto& monster : game.getMonsters())
+        EXPECT_FLOAT_EQ(monster->getLife(), 20);
     EXPECT_FLOAT_EQ(game.getNextWaveIn(), 0);
     EXPECT_EQ(game.getSelectedMonster(), nullptr);
     game.onUpdate(Core::Game::waveDelay);
@@ -172,8 +200,8 @@ TEST(WaveView, ArenaCenterAndMouseSelectionFollowTerminalSize)
             ASSERT_TRUE(view.onMouse(event));
             event.motion = ftxui::Mouse::Released;
             view.onMouse(event);
-            EXPECT_EQ(game.getSelectedMonster(), monster.get());
-            EXPECT_FLOAT_EQ(monster->getLife(), 40);
+            EXPECT_EQ(game.getSelectedMonster(), nullptr);
+            EXPECT_FLOAT_EQ(monster->getLife(), 0);
         }
         EXPECT_NE(screen.ToString().find("Vague : 1 | Ennemis : 4"), std::string::npos);
     }

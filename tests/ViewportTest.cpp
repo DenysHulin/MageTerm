@@ -77,7 +77,7 @@ TEST(Viewport, ResizingRetainsSimulationAndSelection)
         EXPECT_EQ(game.getSelectedMonster(), monster);
         EXPECT_EQ(monster->getPosition().x, world.x);
         EXPECT_EQ(monster->getPosition().y, world.y);
-        EXPECT_FLOAT_EQ(monster->getLife(), 60);
+        EXPECT_FLOAT_EQ(monster->getLife(), 20);
         EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 100);
         EXPECT_EQ(game.getWaveNumber(), 1u);
     }
@@ -89,17 +89,19 @@ TEST(Viewport, MouseUsesNewProjectionAfterResize)
     Terminal::GameView view{game};
     auto small = screen({80, 24});
     view.render(small);
-    const auto oldPosition = view.monsterToScreen(game.getMonsters().front()->getPosition());
+    auto* monster = game.getMonsters().front().get();
+    monster->setResistance(Core::Damage::Normal, 50);
+    const auto oldPosition = view.monsterToScreen(monster->getPosition());
     auto large = screen({120, 40});
     view.render(large);
-    const auto newPosition = view.monsterToScreen(game.getMonsters().front()->getPosition());
+    const auto newPosition = view.monsterToScreen(monster->getPosition());
     ASSERT_NE(oldPosition.x, newPosition.x);
     press(view, oldPosition);
     EXPECT_EQ(game.getSelectedMonster(), nullptr);
     release(view);
     press(view, newPosition);
-    ASSERT_EQ(game.getSelectedMonster(), game.getMonsters().front().get());
-    EXPECT_FLOAT_EQ(game.getSelectedMonster()->getLife(), 40);
+    ASSERT_EQ(game.getSelectedMonster(), monster);
+    EXPECT_FLOAT_EQ(monster->getLife(), 10);
 }
 
 TEST(Viewport, ResizeCancelsHeldInputWithoutCasting)
@@ -122,9 +124,9 @@ TEST(Viewport, ResizeCancelsHeldInputWithoutCasting)
     held.y = target.y;
     view.onMouse(held);
     release(view);
-    EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 60);
+    EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 20);
     press(view, target);
-    EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 40);
+    EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 0);
 }
 
 TEST(Viewport, MarginsOutsideSquareDoNotLaunchSpells)
@@ -135,10 +137,10 @@ TEST(Viewport, MarginsOutsideSquareDoNotLaunchSpells)
     view.render(output);
     game.selectMonster(game.getMonsters().front().get());
     ASSERT_FALSE(press(view, {1, 5}));
-    EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 60);
+    EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 20);
     release(view);
     press(view, view.toScreen({0, 0}));
-    EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 40);
+    EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 0);
 }
 
 TEST(Viewport, ContactMonsterAndMonolithStayVisibleAndClickable)
@@ -177,7 +179,7 @@ TEST(Viewport, ClosestGlyphWinsWhenSelectionFramesOverlap)
     press(view, view.monsterToScreen(closer.getPosition()));
     EXPECT_EQ(game.getSelectedMonster(), &closer);
     EXPECT_FLOAT_EQ(closer.getLife(), 40);
-    EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 60);
+    EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 20);
 }
 
 TEST(Viewport, CustomCellAspectChangesOnlyProjection)
@@ -213,9 +215,9 @@ TEST(Viewport, DragFromMarginDoesNotCast)
     const auto& enemy = *game.getMonsters().front();
     auto target = view.monsterToScreen(enemy.getPosition());
     press(view, target);
-    EXPECT_EQ(enemy.getLife(), 60);
+    EXPECT_EQ(enemy.getLife(), 20);
     press(view, target);
-    EXPECT_EQ(enemy.getLife(), 40);
+    EXPECT_EQ(enemy.getLife(), 0);
 }
 
 TEST(Viewport, CrowdedContactCentersRemainClickableAfterResize)
@@ -274,7 +276,7 @@ TEST(Viewport, IdenticalWorldPositionsStillHaveIndividualTargets)
     }
     EXPECT_EQ(count, 12);
     for (const auto& enemy : game.getMonsters())
-        EXPECT_EQ(enemy->getLife(), 40);
+        EXPECT_EQ(enemy->getLife(), enemy->getMaxLife() - 20);
 }
 
 TEST(Viewport, ShotFollowsDisplayedTargetAmongCoincidentMonsters)
@@ -330,7 +332,8 @@ namespace
         view.render(output);
         const auto arena = view.getArenaBounds();
         ASSERT_FALSE(hasShot(output, arena));
-        const auto* monster = game.getMonsters().front().get();
+        auto* monster = game.getMonsters().front().get();
+        monster->setResistance(Core::Damage::Normal, 50);
         press(view, view.monsterToScreen(monster->getPosition()));
         output.Clear();
         view.render(output);
@@ -352,7 +355,7 @@ namespace
         }
         EXPECT_FALSE(hasShot(next, bounds));
         EXPECT_EQ(game.getSelectedMonster(), monster);
-        EXPECT_EQ(monster->getLife(), 40);
+        EXPECT_EQ(monster->getLife(), 10);
     }
 }
 

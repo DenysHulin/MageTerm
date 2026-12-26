@@ -262,8 +262,7 @@ static void clearFirstWave(Core::Game& game)
     for (const auto& monster : game.getMonsters())
     {
         game.selectMonster(monster.get());
-        for (int i = 0; i < 3; ++i)
-            ASSERT_TRUE(game.castBasicSpell());
+        ASSERT_TRUE(game.castBasicSpell());
     }
     ASSERT_TRUE(game.isWaveCleared());
 }

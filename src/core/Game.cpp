@@ -29,13 +29,16 @@ namespace Core
         m_nextWaveIn = 0.f;
         ++m_waveNumber;
         const auto count = std::min<std::size_t>(3 + m_waveNumber, 12);
+        const float life = 20.f + 5.f * float(m_waveNumber - 1);
+        constexpr float speed = 2.7f;
         constexpr float pi = std::numbers::pi_v<float>;
         const float offset = -pi / 2.f + float((m_waveNumber - 1) % 16) * pi / 8.f;
         for (std::size_t i = 0; i < count; ++i)
         {
             const float angle = offset + 2.f * pi * float(i) / float(count);
-            spawnMonster({Arena::center.x + int(std::lround(Arena::spawnRadius * std::cos(angle))),
-                          Arena::center.y + int(std::lround(Arena::spawnRadius * std::sin(angle)))});
+            const Position position{Arena::center.x + int(std::lround(Arena::spawnRadius * std::cos(angle))),
+                                    Arena::center.y + int(std::lround(Arena::spawnRadius * std::sin(angle)))};
+            m_monsters.push_back(std::make_unique<Monster>(m_monolithe, position, life, speed));
         }
     }
 

@@ -55,15 +55,20 @@ class Session:
         os.write(self.fd, f"\x1b[<0;{x};{y}m".encode())
 
     def defend(self):
-        # Initial compact layout at 80x24, cell aspect 2. Two empty clicks
-        # repeat the selected attack before the monsters leave their cells.
+        # Initial compact layout at 80x24, cell aspect 2. One click per enemy.
         for index, target in enumerate([(40, 9), (48, 13), (40, 17), (32, 13)]):
             self.data.clear()
             self.click(*target)
-            self.click(37, 8)
-            self.click(37, 8)
             self.wait(f"Ennemis : {3 - index}".encode())
         self.wait(b"Vague : 2 | Ennemis : 5", timeout=10)
+
+        # Wave two survives one hit. An empty click repeats the selected attack.
+        self.data.clear()
+        self.click(43, 9)
+        self.wait(b"5/25 PV")
+        self.data.clear()
+        self.click(37, 8)
+        self.wait(b"Vague : 2 | Ennemis : 4")
 
         line = b"\x1b[<0;33;13M\x1b[<32;45;13M"
         release = b"\x1b[<0;45;13m"

@@ -122,7 +122,7 @@ TEST(Grimoire, IsBetweenRunsAndDoesNotAdvanceTheGame)
     view.onUpdate(10.f);
     EXPECT_TRUE(game.isLost());
     EXPECT_EQ(game.getWaveNumber(), 1u);
-    EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 60);
+    EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 20);
 }
 
 TEST(Grimoire, EmptyBookDoesNotRevealCatalogAndReturnStillWorks)
