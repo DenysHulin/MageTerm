@@ -138,20 +138,22 @@ ni nouveau comportement de combat n’est fixé par cette liste.
   Validation : tester la première vague survécue, la défaite simultanée,
   les vagues ordinaires suivantes et les doublons. Aucun menu ni lancement
   automatique. Vérifier la disponibilité dès la saisie suivante.
-  Revue partielle validée sur `3c91347`. Les deux réserves sont corrigées
-  et prêtes à relire sur `92dee62`. Le bloc Prototype de SPELLS.md rejoint
-  le README pour la revue groupée du gain et du geste diagnostique.
+  Le Reviewer a levé les deux réserves sur `3c91347` après vérification
+  de `92dee62` et du bloc Prototype de `bacda16`. Le README et SPELLS.md
+  décrivent correctement le gain et le geste diagnostique.
   Sur `dae069d`, seul le découpage en 200 pas laissait environ 45 ns.
   Avec la tolérance de la simulation, le ralentissement reste actif à
-  1,999999 s et expire à 2 s en 1, 20 ou 200 pas. Les 78 tests ciblés,
-  les 175 tests Debug et `terminal_smoke.py` passent après correction.
+  1,999999 s et expire à 2 s en 1, 20 ou 200 pas. La revue indépendante
+  confirme 78/78 tests ciblés, 175/175 tests Debug, `terminal_smoke.py`
+  et `git diff --check` sans erreur.
   Le jeu accorde `water.triangle` après la première vague survécue.
   Seule la découverte persiste. Rechargement, réacquisition, ralentissement
   de marche de 30 % pendant 2 s, renouvellement sans cumul, expiration
   en cours de pas et cadence des attaques vérifiés.
   Le triangle reste un diagnostic sans effet en combat. Relier le geste
-  au ralentissement après décision sur ciblage, zone et bords, tolérance
-  de fermeture et coût. Tester alors entrées, sorties et triangle ouvert.
+  au ralentissement après décision du propriétaire sur le ciblage, la zone
+  et ses bords, la tolérance de fermeture et le coût.
+  Tester alors entrées, sorties et triangle ouvert.
 - [ ] **G06 — Réaliser score, boutique et bonus** après C06/T05.
   Validation : le score finance les achats autorisés ; leurs effets et leur durée
   correspondent aux règles ; un achat n’est pas appliqué deux fois.
