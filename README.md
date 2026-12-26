@@ -28,8 +28,10 @@ Un clic court gauche sur un monstre le sélectionne et lance le sort de base
 **au relâchement**. Un clic court sur une case vide de l’arène frappe de nouveau
 la cible sélectionnée. Le sort ne part pas au début de l’appui, afin de laisser dessiner.
 Les boutons **Recommencer** et **Quitter**, en bas de l’écran, sont utilisables
-au clic gauche pendant la partie et à sa fin. L’action part au relâchement sur
-le même bouton ; glisser un tracé sur un bouton ne l’active pas.
+au clic gauche pendant la partie et à sa fin. Pour activer un bouton,
+appuyez et relâchez dans la même cellule sans déplacer le pointeur.
+Changer de cellule annule le clic, même si vous revenez au point de départ.
+Glisser un tracé sur un bouton ne l’active pas.
 Un glissement commencé sur le fond d’un menu ou dans une marge de l’arène
 reste sans effet jusqu’au relâchement, même sur une cible ou un bouton.
 Les raccourcis

@@ -125,7 +125,10 @@ ni nouveau comportement de combat n’est fixé par cette liste.
   destruction simultanée du monolithe qui interdit la récompense.
   Avancement : `Progression::onBossDefeated` traite une récompense configurée
   par rencontre et par partie. Les tests simulent les signaux de mort.
-  Revue locale en cours pour G04 (`d3acfb2`) et T07/T08 (`79978e7`).
+  Revue validée sur `83e54e5..79978e7` pour G04 (partiel) et T07/T08.
+  Le Reviewer confirme 171/171 tests Debug, 67 tests ciblés,
+  `terminal_smoke.py` et `git diff --check` sans erreur.
+  V06 attend toujours le retour humain.
   T13 et G04 vérifiés sur 1 × 2 s, 2 × 1 s et 20 × 0,1 s. Une rencontre
   enregistrée garde le gain de +1 s malgré la défaite à +2 s, même traité
   tardivement. Morts simultanées sans gain. Sort fictif disponible une fois,
@@ -135,6 +138,7 @@ ni nouveau comportement de combat n’est fixé par cette liste.
   Validation : tester la première vague survécue, la défaite simultanée,
   les vagues ordinaires suivantes et les doublons. Aucun menu ni lancement
   automatique. Vérifier la disponibilité dès la saisie suivante.
+  Revue distincte du soutien Eau en cours sur `3c91347`.
   Le jeu accorde `water.triangle` après la première vague survécue.
   Seule la découverte persiste. Rechargement, réacquisition, ralentissement
   de marche de 30 % pendant 2 s, renouvellement sans cumul, expiration
@@ -223,6 +227,9 @@ intègrent les décisions de conception et les critères de revue.
 - [x] **T07 — Ignorer les glissements commencés hors des commandes et du plateau.**
   Complément vérifié sur 83e54e5 puis corrigé. Un glissement entre cellules
   du même bouton annule aussi le clic, même avec retour au départ.
+  Réserve documentaire de la revue traitée dans README.md et VISION.md.
+  Règle vérifiée contre `GameView::onMouse` et
+  `Menu.DragWithinButtonCancelsEvenWhenReturningToStart`.
   Dans `GameView::onMouse`, conserver l’origine de l’appui jusqu’au relâchement.
   FTXUI transmet aussi les déplacements bouton enfoncé comme des appuis.
   Validation dans `MenuTest.cpp` et `ViewportTest.cpp` — partir du fond de

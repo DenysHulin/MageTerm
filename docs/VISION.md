@@ -93,8 +93,10 @@ fixent pas l’équilibrage définitif. Le trait et la croix restent des diagnos
 Ces règles servent de critères de correction pour le Dev. Les scénarios et les
 dimensions de test figurent dans la [revue](TASKS.md#revue).
 
-- **T07.** L’origine de l’appui détermine l’action possible. Un bouton exige
-  appui et relâchement sur ce même bouton. Un tracé ne valide aucune commande.
+- **T07.** L’origine de l’appui détermine l’action possible. Pour activer un bouton,
+  l’appui et le relâchement doivent avoir lieu dans la même cellule, sans
+  déplacement intermédiaire. Changer de cellule annule le clic, même en
+  revenant au point de départ. Un tracé ne valide aucune commande.
   Un appui sur le fond ou dans une marge doit rester inactif jusqu’au relâchement,
   même si le pointeur rejoint ensuite une cible ou une commande. Le clic droit annule une saisie.
 - **T08.** Chaque monstre doit avoir un centre affiché distinct, commun au
