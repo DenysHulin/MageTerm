@@ -447,3 +447,23 @@ TEST(Menu, SmallWindowsKeepMouseNavigation)
         EXPECT_TRUE(view.wantsToQuit());
     }
 }
+
+TEST(Menu, DragWithinButtonCancelsEvenWhenReturningToStart)
+{
+    for (bool returnToStart : {false, true})
+    {
+        Core::Game game;
+        Terminal::GameView view{game};
+        auto output = screen();
+        view.render(output);
+        const auto start = view.getButtonBounds(Command::Quit).position;
+        const Position adjacent{start.x + 1, start.y};
+        mouse(view, start, true);
+        if (returnToStart)
+            mouse(view, adjacent, true);
+        mouse(view, returnToStart ? start : adjacent, false);
+        EXPECT_FALSE(view.wantsToQuit());
+        click(view, Command::Quit);
+        EXPECT_TRUE(view.wantsToQuit());
+    }
+}

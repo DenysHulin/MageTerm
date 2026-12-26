@@ -50,7 +50,9 @@ namespace Terminal
             void layoutMonsters();
             [[nodiscard]] Position projectMonster(Position world) const;
             [[nodiscard]] Position displayedCenter(const Core::Monster& monster) const;
-            std::unordered_map<const Core::Monster*, Position> m_centers;
+            struct Placement { Position origin; Position center; };
+            std::unordered_map<const Core::Monster*, Placement> m_centers;
+            std::size_t m_layoutWave = 0;
             [[nodiscard]] Rect monsterBounds(Position position) const;
             void click(Position position);
             void process(std::optional<Input::LeftInputAction> action);
@@ -89,6 +91,7 @@ namespace Terminal
             struct Button { MenuCommand command; std::string label; Rect bounds; bool enabled; };
             std::vector<Button> m_buttons;
             std::optional<MenuCommand> m_pressedButton;
+            Position m_buttonOrigin{};
             bool m_buttonBlocked = false;
             bool m_wantsQuit = false;
             bool m_summaryVisible = false;

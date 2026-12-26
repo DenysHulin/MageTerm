@@ -383,3 +383,25 @@ TEST(Viewport, SurvivingMonsterKeepsOneHealthBarCellAtHalfAPoint)
     EXPECT_EQ(output.PixelAt(p.x - 1, p.y - 3).background_color, ftxui::Color::GrayDark);
     EXPECT_FLOAT_EQ(enemy.getLife(), .5f);
 }
+
+TEST(Viewport, StationaryContactTargetKeepsItsCellWhenNeighborDies)
+{
+    Core::Game game;
+    const auto c = Core::Arena::center;
+    const Position first{c.x - 3, c.y + 2};
+    const Position second{c.x - 4, c.y + 1};
+    game.spawnMonster(first);
+    auto& survivor = game.spawnMonster(second);
+    Terminal::GameView view{game};
+    auto output = screen({80, 24});
+    view.render(output);
+    const auto target = view.monsterToScreen(second);
+    for (int i = 0; i < 3; ++i)
+        press(view, view.monsterToScreen(first));
+    ASSERT_FALSE(game.getMonsters()[4]->isAlive());
+    output.Clear();
+    view.render(output);
+    EXPECT_EQ(output.PixelAt(target.x, target.y).character, "m");
+    press(view, target);
+    EXPECT_EQ(game.getSelectedMonster(), &survivor);
+}

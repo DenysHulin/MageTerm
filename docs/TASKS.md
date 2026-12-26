@@ -216,6 +216,8 @@ intègrent les décisions de conception et les critères de revue.
 ### Priorité haute — commandes et ciblage
 
 - [x] **T07 — Ignorer les glissements commencés hors des commandes et du plateau.**
+  Complément vérifié sur 83e54e5 puis corrigé. Un glissement entre cellules
+  du même bouton annule aussi le clic, même avec retour au départ.
   Dans `GameView::onMouse`, conserver l’origine de l’appui jusqu’au relâchement.
   FTXUI transmet aussi les déplacements bouton enfoncé comme des appuis.
   Validation dans `MenuTest.cpp` et `ViewportTest.cpp` — partir du fond de
@@ -224,6 +226,9 @@ intègrent les décisions de conception et les critères de revue.
   Aucun changement d’écran, redémarrage, départ de sort ou arrêt du jeu.
   Le clic suivant sur chaque commande fonctionne une seule fois.
 - [x] **T08 — Garder chaque monstre ciblable au contact (complément de T04).**
+  Complément vérifié sur 83e54e5 puis corrigé. La mort du voisin laisse
+  sa case au survivant dont la projection reste fixe. 171 tests Debug et
+  terminal_smoke.py passent pour G04, T07 et T08. V06 reste ouvert.
   Dans `GameView`, résoudre les superpositions de centres et partager les
   positions obtenues entre affichage, clic et cercle de feu.
   Validation dans `ViewportTest.cpp` — à 80 × 24 avec un rapport de 2,

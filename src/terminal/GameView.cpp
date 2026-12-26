@@ -76,14 +76,24 @@ namespace Terminal
     Position GameView::displayedCenter(const Core::Monster& monster) const
     {
         const auto it = m_centers.find(&monster);
-        return it == m_centers.end() ? projectMonster(monster.getPosition()) : it->second;
+        return it == m_centers.end() ? projectMonster(monster.getPosition()) : it->second.center;
     }
 
     void GameView::layoutMonsters()
     {
-        // Keep the last frame's centers for hit tests, including monsters
-        // sharing the same simulation coordinates.
-        m_centers.clear();
+        // Reserve stationary targets before placing newcomers or moving enemies.
+        // A death must not pull a survivor into the vacated cell.
+        decltype(m_centers) previous;
+        previous.swap(m_centers);
+        for (const auto& monster : m_game.getMonsters())
+        {
+            const auto it = previous.find(monster.get());
+            if (!monster->isAlive() || it == previous.end())
+                continue;
+            const auto origin = projectMonster(monster->getPosition());
+            if (origin.x == it->second.origin.x && origin.y == it->second.origin.y)
+                m_centers.emplace(*it);
+        }
         const auto arena = m_viewport.bounds();
         const auto center = toScreen(m_game.getMonolithe().getPosition());
         const auto available = [&](Position p)
@@ -92,14 +102,14 @@ namespace Terminal
                 std::abs(p.y - center.y) < (m_compact ? 2 : 6))
                 return false;
             for (const auto& [monster, other] : m_centers)
-                if (std::abs(p.x - other.x) < (m_compact ? 2 : 6) &&
-                    std::abs(p.y - other.y) < (m_compact ? 1 : 5))
+                if (std::abs(p.x - other.center.x) < (m_compact ? 2 : 6) &&
+                    std::abs(p.y - other.center.y) < (m_compact ? 1 : 5))
                     return false;
             return true;
         };
         for (const auto& monster : m_game.getMonsters())
         {
-            if (!monster->isAlive())
+            if (!monster->isAlive() || m_centers.contains(monster.get()))
                 continue;
             const auto origin = projectMonster(monster->getPosition());
             auto best = origin;
@@ -124,12 +134,13 @@ namespace Terminal
                 // A crowded frame may not fit all full-size sprites.
                 if (!m_compact && distance == std::numeric_limits<float>::max())
                 {
+                    m_centers.clear();
                     m_compact = true;
                     layoutMonsters();
                     return;
                 }
             }
-            m_centers.emplace(monster.get(), best);
+            m_centers.emplace(monster.get(), Placement{origin, best});
         }
     }
 
@@ -350,6 +361,7 @@ namespace Terminal
             previous.size.height != current.size.height || m_layoutAspect != m_cellAspect))
         {
             cancelGesture();
+            m_centers.clear();
             m_spellTarget.reset();
             m_lastRecognition.reset();
         }
@@ -371,7 +383,12 @@ namespace Terminal
             return;
         }
         const auto arena = m_viewport.bounds();
-        m_compact = arena.size.height < 23 || arena.size.width < 33;
+        if (m_layoutWave != m_game.getWaveNumber() || m_centers.empty())
+        {
+            m_centers.clear();
+            m_layoutWave = m_game.getWaveNumber();
+            m_compact = arena.size.height < 23 || arena.size.width < 33;
+        }
         layoutMonsters();
         const auto textAt = [&](int row, const std::string& value, Color color = Color::White)
         {
@@ -508,7 +525,8 @@ namespace Terminal
         if (m_pressedButton)
         {
             const auto command = *m_pressedButton;
-            const bool overSameButton = buttonAt({mouse.x, mouse.y}) == command;
+            const bool overSameButton = mouse.x == m_buttonOrigin.x && mouse.y == m_buttonOrigin.y &&
+                buttonAt({mouse.x, mouse.y}) == command;
             if (released)
             {
                 m_pressedButton.reset();
@@ -537,6 +555,7 @@ namespace Terminal
                 else
                 {
                     cancelGesture();
+                    m_buttonOrigin = {mouse.x, mouse.y};
                     m_pressedButton = command;
                 }
                 return true;
