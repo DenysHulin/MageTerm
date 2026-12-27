@@ -177,7 +177,10 @@ Eau (`water.triangle`). Sa découverte persiste, mais il faut le regagner à
 chaque partie.
 
 Pour lancer **Soutien Eau**, tracez un triangle en un trait et relâchez.
-L’écart entre le début et la fin peut atteindre 10 % du plus grand côté.
+La hauteur mesurée depuis le plus grand côté doit atteindre au moins 10 %
+de sa longueur. Sur une base de 100, une hauteur de 10 suffit, une hauteur
+de 9 est trop faible. Les écarts latéraux tolérés atteignent 8 % du plus
+grand côté et l’écart entre le début et la fin peut atteindre 10 %.
 Si le tracé ressemble aussi à un trait horizontal, un triangle valide
 a priorité, même avant le déblocage. Le jeu indique alors que le sort est
 indisponible. Un simple trait reste un diagnostic.

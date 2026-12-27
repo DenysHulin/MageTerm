@@ -40,7 +40,10 @@ namespace Input
             return std::abs(cross(*a, *b, q));
         });
         const double longest = std::max({squared(*a, *b), squared(*b, *c), squared(*c, *a)});
-        if (cross(*a, *b, *c) == 0 || 100. * squared(ink.front(), ink.back()) > longest)
+        // |cross| = base * height. Require height >= 10% of the longest side.
+        if (longest == 0 || 10. * std::abs(cross(*a, *b, *c)) < longest)
+            return std::nullopt;
+        if (100. * squared(ink.front(), ink.back()) > longest)
             return std::nullopt;
 
         // Check the three arcs in stroke order. The closure test above uses

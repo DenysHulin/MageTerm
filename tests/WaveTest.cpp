@@ -339,6 +339,12 @@ TEST(Water, DrawnTriangleSamplesCentersOnceAndRefreshesOnlyCurrentHits)
         const auto draw = [&](int gap) {
             trace({{40, 40}, {60, 10}, {80, 40}, {40 + gap, 40}});
         };
+        const auto noisyReturn = [&](int y) {
+            trace({{10, y}, {110, y}, {60, y + 1}, {11, y}});
+            ASSERT_TRUE(view.getLastRecognition());
+            ASSERT_TRUE(view.getLastRecognition()->match);
+            EXPECT_EQ(view.getLastRecognition()->match->name, "trait");
+        };
         const auto shallow = [&] {
             trace({{10, 20}, {110, 20}, {60, 40}, {10, 20}});
             ASSERT_TRUE(view.getLastRecognition());
@@ -349,6 +355,8 @@ TEST(Water, DrawnTriangleSamplesCentersOnceAndRefreshesOnlyCurrentHits)
         const auto* selected = game.getMonsters().front().get();
         game.selectMonster(game.getMonsters().front().get());
         const auto knownBefore = progress.discoveries().spells();
+        noisyReturn(29);
+        EXPECT_FALSE(locked.isSlowed());
         shallow();
         output.Clear();
         view.render(output);
@@ -379,6 +387,8 @@ TEST(Water, DrawnTriangleSamplesCentersOnceAndRefreshesOnlyCurrentHits)
         auto& outside = game.spawnMonster({60, 9});
         auto& middle = game.spawnMonster({60, 25});
         view.render(output);
+        noisyReturn(24);
+        EXPECT_FALSE(middle.isSlowed());
         draw(5);
         EXPECT_FALSE(middle.isSlowed());
         draw(4);
@@ -405,6 +415,13 @@ TEST(Water, DrawnTriangleSamplesCentersOnceAndRefreshesOnlyCurrentHits)
         EXPECT_FLOAT_EQ(middle.getLife(), 60);
         EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 100);
         EXPECT_FLOAT_EQ(game.getPlayer().getMana(), mana);
+        trace({{10, 26}, {110, 26}, {60, 36}, {10, 26}});
+        ASSERT_TRUE(view.getLastRecognition());
+        ASSERT_TRUE(view.getLastRecognition()->match);
+        EXPECT_EQ(view.getLastRecognition()->match->name, "triangle");
+        EXPECT_TRUE(middle.isSlowed());
+        game.onUpdate(3.f);
+        EXPECT_FALSE(middle.isSlowed());
         shallow();
         EXPECT_TRUE(middle.isSlowed());
         view.restart();
@@ -430,6 +447,14 @@ TEST(Water, PrototypeRecognizesShallowTrianglesWithoutLosingLineDiagnostics)
         EXPECT_EQ(match->name, expected);
     };
     check(shallow, "triangle");
+    for (float height : {1.f, 9.f, 10.f, 16.f, 20.f})
+    {
+        SCOPED_TRACE(height);
+        const Input::Drawing drawing{{{0, 0}, {100, 0}, {50, height}, {0, 0}}};
+        EXPECT_EQ(Input::TriangleArea::fromDrawing(drawing).has_value(), height >= 10);
+        check(drawing, height >= 10 ? "triangle" : "trait");
+    }
+    check({{{0, 0}, {100, 0}, {50, 1}, {1, 0}}}, "trait");
     check({{{0, 0}, {50, -20}, {100, 0}, {0, 0}}}, "triangle");
     check({{{0, 0}, {50, 0}, {100, 0}}}, "trait");
     check({{{0, 0}, {100, 0}, {50, 0}, {0, 0}}}, "trait");

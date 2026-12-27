@@ -170,11 +170,16 @@ ni nouveau comportement de combat n’est fixé par cette liste.
   aucun symbole (`GameplayTest.cpp`, 174). Le README (180–183) concorde.
   Après recompilation isolée des unités modifiées, le Reviewer confirme
   6/6 tests Eau, 178/178 Debug, `terminal_smoke.py` et `git diff --check`.
-  **Conception ouverte hors correctif.** Le retour bruité (0,0) → (100,0)
-  → (50,1) → (1,0) passe de trait à triangle. Sur une base de 100, les
-  hauteurs 9 et 10 sont aussi reconnues. Le Designer propose une hauteur
-  minimale de 10 % de la base, seuil inclus. Cette proposition attend la
-  validation du propriétaire et ne s’applique pas au jeu actuel.
+  **Retour bruité corrigé après arbitrage du propriétaire.** Sur `4a1338a`,
+  (0,0) → (100,0) → (50,1) → (1,0) donnait un triangle. La hauteur
+  relative au plus grand côté L doit désormais atteindre 10 % inclus
+  (aire ≥ 0,05 × L²), indépendamment des tolérances latérale (8 %) et
+  de fermeture (10 %). Sur une base de 100, `WaveTest.cpp` vérifie le
+  rejet à 1 et 9 et la reconnaissance à 10, 16 et 20. En jeu, le retour
+  bruité reste un trait sans ralentissement avant et après acquisition.
+  Le triangle à 10 % ralentit bien la cible après acquisition.
+  Vérifications réussies sur le correctif avec 8/8 tests ciblés,
+  178/178 en Debug, `terminal_smoke.py` et `git diff --check`.
   Reste à évaluer en jeu le maintien du ralentissement par relances
   gratuites. V06 attend le retour humain. Autres récompenses selon G04.
 - [ ] **G06 — Réaliser score, boutique et bonus** après C06/T05.
