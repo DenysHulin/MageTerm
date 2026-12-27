@@ -196,6 +196,11 @@ ni nouveau comportement de combat n’est fixé par cette liste.
   régression Eau échouaient avec l’ancien `TriangleArea`.
   Reste à évaluer en jeu le maintien du ralentissement par relances
   gratuites. V06 attend le retour humain. Autres récompenses selon G04.
+  **Branche publiée.** Le propriétaire a autorisé la publication de
+  `feat/spell-progression` le 27 décembre 2026. La branche est poussée
+  sur `origin` à `0ef9c0d`, avec ce seul ajout de suivi, sans fusion
+  avec `main` ni demande de fusion. Les modifications de documentation
+  encore non commises localement n’en font pas partie.
 - [ ] **G06 — Réaliser score, boutique et bonus** après C06/T05.
   Validation : le score finance les achats autorisés ; leurs effets et leur durée
   correspondent aux règles ; un achat n’est pas appliqué deux fois.
