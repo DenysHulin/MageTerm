@@ -146,7 +146,9 @@ En cours sur `feat/spell-progression` (874dd1a). La zone est le triangle
 reconnu, sommets et côtés inclus. À la première touche, le sort inflige
 10 dégâts d’eau à chaque monstre non gelé, puis gèle les survivants pendant
 2 s, à 50 % de leur vitesse. Toucher à nouveau un monstre encore gelé
-renouvelle les 2 s, sans dégâts. Le sort ne touche jamais le monolithe.
+renouvelle les 2 s, sans dégâts ; après expiration du gel, la prochaine
+touche inflige de nouveau des dégâts. La résistance à l’eau réduit les
+dégâts. Le sort ne touche jamais le monolithe.
 
 | Temps | Contour | Intérieur |
 | --- | --- | --- |

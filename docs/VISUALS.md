@@ -125,7 +125,7 @@ seront confirmées quand le contenu existera.
 | --- | --- | --- | --- | --- |
 | Feu | `RedLight`, `Red` | `^` `*` | Brûlure | `^` |
 | Eau | `Blue`, `BlueLight` | `o` | Mouillé | `o` |
-| Terre | `Green` | `#` `=` | Assommé | `#` |
+| Terre | `Green` | `#` | Assommé | `#` |
 | Air | `GrayLight`, `White` | `-` `'` | Statique | `-` |
 | Nature | `GreenLight` | `%` | Poison | `%` |
 | Ténèbres | `Magenta` | `:` | Déprimé | `:` |
