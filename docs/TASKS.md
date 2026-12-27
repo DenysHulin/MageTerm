@@ -160,26 +160,30 @@ ni nouveau comportement de combat n’est fixé par cette liste.
   complet, le Reviewer confirme que (0,0) → (100,0) → (50,20) → (0,0)
   passe de trait sur `116e1b7` et `3191c03` à triangle sur `a27f621` et
   `980101c`. Dans `SymbolInputHelper.cpp` (147–156), un triangle valide
-  prime sur un trait ambigu sans coordonnées spéciales. Les tolérances
-  restent à 8 % pour la forme et 10 % pour la fermeture.
-  `WaveTest.cpp` (339–440) confirme le ralentissement après acquisition.
-  Avant acquisition, le triangle reste reconnu sans substitution. La trace
-  et « Sort indisponible. » apparaissent sans changement de sélection,
-  de découvertes, de PV ni de mana. Le trait simple, le retour colinéaire,
-  la croix et le cercle Feu restent reconnus. Le clic de base ne produit
-  aucun symbole (`GameplayTest.cpp`, 174). Le README (180–183) concorde.
-  Après recompilation isolée des unités modifiées, le Reviewer confirme
-  6/6 tests Eau, 178/178 Debug, `terminal_smoke.py` et `git diff --check`.
-  **Retour bruité corrigé après arbitrage du propriétaire.** Sur `4a1338a`,
-  (0,0) → (100,0) → (50,1) → (1,0) donnait un triangle. La hauteur
-  relative au plus grand côté L doit désormais atteindre 10 % inclus
-  (aire ≥ 0,05 × L²), indépendamment des tolérances latérale (8 %) et
-  de fermeture (10 %). Sur une base de 100, `WaveTest.cpp` vérifie le
-  rejet à 1 et 9 et la reconnaissance à 10, 16 et 20. En jeu, le retour
-  bruité reste un trait sans ralentissement avant et après acquisition.
-  Le triangle à 10 % ralentit bien la cible après acquisition.
-  Vérifications réussies sur le correctif avec 8/8 tests ciblés,
-  178/178 en Debug, `terminal_smoke.py` et `git diff --check`.
+  prime sur un trait ambigu sans coordonnées spéciales.
+  **Contre-revue G05 conforme.** MageReviewer ne confirme aucun défaut
+  fonctionnel sur `4a1338a..06e1f00` et la fiche `cc4cc40`. La fiche,
+  le README et ce suivi distinguent règles, réglages et couverture.
+  Sur `4a1338a`, le retour bruité (0,0) → (100,0) → (50,1) → (1,0)
+  donnait un triangle. Après arbitrage, `TriangleArea.cpp` (42–61)
+  impose `10 × |cross| ≥ L²`, soit une hauteur minimale de 10 % du plus
+  grand côté L, borne incluse. Ce seuil, la fermeture maximale de 10 %
+  et la tolérance latérale de 8 % sont indépendants. MageReviewer a
+  vérifié chaque limite à la borne et juste au-delà.
+  Avec le catalogue complet, 1 % et 9 % donnent des traits, 10 %, 16 %
+  et 20 % des triangles. Le trait simple, le retour colinéaire, la croix
+  et le cercle Feu restent reconnus. Le clic simple ne produit aucun symbole.
+  **Couverture permanente en combat encore partielle.** `WaveTest.cpp`
+  (342–461) vérifie que le retour à 1 % reste un trait sans ralentissement
+  avant et après acquisition. Avant acquisition, le triangle à 20 % affiche
+  « Sort indisponible. » sans substitution ni changement de sélection,
+  de découvertes, de mana ou de PV. Après acquisition, les triangles à
+  10 % et 20 % ralentissent la cible. Six sondes temporaires avec cible
+  en zone ont confirmé la matrice en combat. La couverture permanente
+  de la matrice complète reste à terminer.
+  La contre-revue confirme 178/178 tests Debug, 8/8 ciblés,
+  `terminal_smoke.py` et `git diff --check` réussis. Deux tests de
+  régression Eau échouent avec l’ancien `TriangleArea`.
   Reste à évaluer en jeu le maintien du ralentissement par relances
   gratuites. V06 attend le retour humain. Autres récompenses selon G04.
 - [ ] **G06 — Réaliser score, boutique et bonus** après C06/T05.
