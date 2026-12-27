@@ -45,7 +45,7 @@ Accorder un sort ne le lance pas. À l’accueil, aucun sort n’est disponible.
 fictif et des signaux de boss simulés. Si le monolithe survit à la vague 1,
 le jeu débloque le soutien Eau (`water.triangle`). Avant acquisition, le triangle
 reconnu affiche « Sort indisponible. » sans effet. Après acquisition, il
-applique le [ralentissement en combat](#soutien-eau).
+applique les [dégâts d’eau et le gel](#soutien-eau) selon l’état de chaque cible.
 
 **Décisions validées pour G05/P03**
 
@@ -125,18 +125,23 @@ suffit jamais à établir sa disponibilité. Voir [progression](SAVE.md).
 **Conception validée pour G05.** Si le monolithe survit à la vague 1, le
 joueur débloque le soutien Eau. Au lancement uniquement, le triangle fermé
 cible les monstres dont le centre se trouve dans le triangle tracé, bord
-inclus. Ils marchent à 70 % de leur vitesse habituelle pendant 2 s, sans
-dégâts. Une relance qui touche à nouveau un monstre renouvelle ses 2 s
-sans cumuler les durées ni renforcer le ralentissement.
+inclus. Le sort est gratuit et ne touche jamais le monolithe.
+
+**Dégâts et gel validés le 27 décembre.** La première touche inflige
+10 dégâts d’eau à chaque monstre non gelé. Dans le prototype, la résistance
+à l’eau réduit ces dégâts. Les survivants sont gelés
+pendant 2 s et marchent à 50 % de leur vitesse habituelle. Le gel ne change
+pas la cadence d’attaque, ne provoque aucune conduction et n’interagit pas avec le feu.
+Toucher à nouveau un monstre encore gelé renouvelle les 2 s sans dégâts
+supplémentaires ni cumul. Après expiration, la prochaine touche inflige
+de nouveau des dégâts. Reste à évaluer en jeu si les relances gratuites
+permettent de maintenir le gel en permanence.
 
 **Seuils validés par le propriétaire.** Soit L la longueur du plus grand
 côté. La distance perpendiculaire du sommet opposé à la droite de ce côté
 doit atteindre au moins 10 % de L (aire ≥ 0,05 × L²). Indépendamment de
 cette hauteur minimale, l’écart entre le début et la fin du tracé doit
 être inférieur ou égal à 10 % de L.
-
-**Premier essai validé.** Le lancement est gratuit pour évaluer si des
-relances successives permettent de maintenir le ralentissement en permanence.
 
 **Prototype actuel.** À la reconnaissance du geste, le jeu teste une seule
 fois les centres simulés des monstres vivants, projetés sans arrondi aux
@@ -155,11 +160,11 @@ priorité uniquement sur le trait, avant le contrôle de disponibilité.
   100 unités, les [tests](../tests/WaveTest.cpp) classent les hauteurs de
   1 % et 9 % comme traits et celles de 10 %, 16 % et 20 % comme triangles.
 - **Combat.** Avec le catalogue complet et une cible dans la zone, les
-  tests vérifient qu’à 1 % et 9 %, le trait ne ralentit la cible ni avant
-  ni après acquisition. À 10 % et 20 %, le triangle affiche « Sort
-  indisponible. » sans ralentissement avant acquisition et ralentit la
-  cible après acquisition. À 16 %, les tests automatisés couvrent seulement
-  la reconnaissance. Le même comportement en combat reste à vérifier.
+  tests vérifient qu’à 1 % et 9 %, le trait ne cause ni dégâts ni gel
+  avant ou après acquisition. À 10 % et 20 %, le triangle affiche
+  « Sort indisponible. » sans effet avant acquisition. Après acquisition,
+  la cible passe de 60 à 50 PV et gèle. À 16 %, les tests automatisés
+  couvrent seulement la reconnaissance.
 - Préserver le trait simple et le retour strictement colinéaire comme
   traits, la croix diagnostique, le cercle de feu et le clic sans symbole.
 - Avant la fin de la vague 1, le triangle ne produit aucun effet, même si
@@ -169,18 +174,23 @@ priorité uniquement sur le trait, avant le contrôle de disponibilité.
   100 unités, accepter un écart de 10 unités et refuser 10,1 unités.
 - Avec 0 mana, vérifier que le sort fonctionne. Avec une réserve positive,
   vérifier qu’elle reste inchangée après le lancement et la relance.
-- Au lancement, placer un centre à l’intérieur, un sur un côté et un juste
-  dehors. Vérifier respectivement 70 %, 70 % et 100 % de vitesse, sans
-  perte de PV. Faire sortir le premier et entrer le dernier avant 2 s.
-  Le premier reste ralenti et le dernier garde sa vitesse normale.
-  Sans relance, les deux monstres ralentis retrouvent leur vitesse à 2 s.
-- Toucher à nouveau le premier monstre à 1 s. Sa vitesse reste à 70 % au
-  passage des 2 s et revient à 100 % à 3 s, sans perte de PV.
+- Placer trois monstres sans résistance à l’eau à 60 PV, leurs centres
+  respectivement à l’intérieur, sur un côté et juste dehors. Au lancement,
+  vérifier 50, 50 et 60 PV et des vitesses de 50 %, 50 % et 100 %.
+  Faire sortir le premier et entrer le dernier. Le premier reste gelé,
+  le dernier reste indemne. Sans relance, le gel expire à 2 s.
+- Relancer à 1 s sur le premier et le dernier uniquement. Tous deux ont
+  alors 50 PV et marchent à 50 % jusqu’à 3 s. Le deuxième dégèle à 2 s.
+  Après expiration, une nouvelle touche sur le premier le laisse à 40 PV.
+- Avec 50 % de résistance à l’eau, vérifier une perte de 5 PV à la première
+  touche et aucune pendant le gel. Vérifier que le monolithe conserve ses
+  PV même dans la zone et que la cadence d’attaque reste inchangée.
 
 ## Les sept éléments — pistes de conception
 
 Le tableau reprend les libellés anglais du tableau blanc. Ces propositions
-ne modifient pas les effets des deux sorts actuels.
+ne modifient pas les sorts actuels. Le statut proposé `wet` et sa conduction
+ne font pas partie du gel du [soutien Eau](#soutien-eau).
 
 | Élément | Attaque de base | Soutien de base | Statut | Effet du statut |
 | --- | --- | --- | --- | --- |
