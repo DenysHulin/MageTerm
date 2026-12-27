@@ -156,8 +156,13 @@ ni nouveau comportement de combat n’est fixé par cette liste.
   côtés et sommets inclus. Les sorties conservent le ralentissement et
   les entrées tardives attendent une relance. Vérifié à 0 et 12 mana,
   avec fermeture à 10 et refus à 10,1 pour un côté de 100.
-  119/119 tests ciblés, 177/177 Debug et `terminal_smoke.py` réussis,
-  dont refus avant réacquisition puis lancement réel en vague 2.
+  Sur `3191c03`, deux tests reproduisaient la priorité erronée du trait
+  sur un triangle de base 100 et de hauteur 20 avec le catalogue complet.
+  Correction prête pour contre-revue. La géométrie valide prime sur le
+  trait avant et après acquisition, sans changer les seuils. Refus avant
+  déblocage puis ralentissement vérifiés à la souris. Les tracés alignés
+  ou trop ouverts ne déclenchent pas Eau.
+  120/120 tests ciblés, 178/178 Debug et `terminal_smoke.py` réussis.
   Reste à évaluer en jeu le maintien du ralentissement par relances
   gratuites. V06 attend le retour humain. Autres récompenses selon G04.
 - [ ] **G06 — Réaliser score, boutique et bonus** après C06/T05.

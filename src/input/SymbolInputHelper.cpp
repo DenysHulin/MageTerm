@@ -144,10 +144,15 @@ namespace Input
             if (score <= maxDistance_ && (!best || score < best->distance))
                 best = SymbolMatch{reference.name, score};
         }
-        // A point cloud cannot check closure or handle arbitrary rotations.
-        // Keep other recognized gestures, then validate triangle geometry.
-        if (triangle && (!best || best->name == "triangle"))
-            return TriangleArea::fromDrawing(drawing) ? triangle : std::nullopt;
+        // A shallow closed triangle can score closer to a horizontal line.
+        // Resolve only that ambiguity geometrically, before checking availability.
+        if (triangle && (!best || best->name == "triangle" || best->name == "trait"))
+        {
+            if (TriangleArea::fromDrawing(drawing))
+                return triangle;
+            if (best && best->name == "triangle")
+                return std::nullopt;
+        }
         return best;
     }
 

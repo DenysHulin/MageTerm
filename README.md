@@ -178,6 +178,9 @@ chaque partie.
 
 Pour lancer **Soutien Eau**, tracez un triangle en un trait et relâchez.
 L’écart entre le début et la fin peut atteindre 10 % du plus grand côté.
+Si le tracé ressemble aussi à un trait horizontal, un triangle valide
+a priorité, même avant le déblocage. Le jeu indique alors que le sort est
+indisponible. Un simple trait reste un diagnostic.
 Après les 500 ms de reconnaissance, le sort cible une seule fois les monstres
 dont le centre simulé se trouve dans le triangle, côtés et sommets inclus.
 Le décalage graphique des monstres superposés ne change pas cette position.

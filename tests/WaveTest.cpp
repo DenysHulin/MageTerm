@@ -317,11 +317,11 @@ TEST(Water, DrawnTriangleSamplesCentersOnceAndRefreshesOnlyCurrentHits)
         auto output = ftxui::Screen::Create(ftxui::Dimension::Fixed(140), ftxui::Dimension::Fixed(134));
         view.render(output);
         auto now = Input::LeftGestureInput::TimePoint{};
-        const auto draw = [&](int gap) {
+        const auto trace = [&](std::initializer_list<Position> points) {
             ftxui::Mouse mouse;
             mouse.button = ftxui::Mouse::Left;
             mouse.motion = ftxui::Mouse::Pressed;
-            for (Position p : {Position{40, 40}, {60, 10}, {80, 40}, {40 + gap, 40}})
+            for (Position p : points)
             {
                 const auto point = view.toScreen(p);
                 mouse.x = point.x;
@@ -334,8 +334,20 @@ TEST(Water, DrawnTriangleSamplesCentersOnceAndRefreshesOnlyCurrentHits)
             now += 500ms;
             view.onUpdate(0.f, now);
         };
+        const auto draw = [&](int gap) {
+            trace({{40, 40}, {60, 10}, {80, 40}, {40 + gap, 40}});
+        };
+        const auto shallow = [&] {
+            trace({{10, 20}, {110, 20}, {60, 40}, {10, 20}});
+            ASSERT_TRUE(view.getLastRecognition());
+            ASSERT_TRUE(view.getLastRecognition()->match);
+            EXPECT_EQ(view.getLastRecognition()->match->name, "triangle");
+        };
         auto& locked = game.spawnMonster({60, 30});
-        draw(0);
+        shallow();
+        output.Clear();
+        view.render(output);
+        EXPECT_NE(output.ToString().find("Sort indisponible."), std::string::npos);
         EXPECT_FALSE(locked.isSlowed());
         clearWave(game);
         view.onUpdate(0.f, now);
@@ -376,10 +388,36 @@ TEST(Water, DrawnTriangleSamplesCentersOnceAndRefreshesOnlyCurrentHits)
         EXPECT_FLOAT_EQ(middle.getLife(), 60);
         EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 100);
         EXPECT_FLOAT_EQ(game.getPlayer().getMana(), mana);
+        shallow();
+        EXPECT_TRUE(middle.isSlowed());
         view.restart();
         view.render(output);
         auto& known = game.spawnMonster({60, 30});
         draw(0);
         EXPECT_FALSE(known.isSlowed());
     }
+}
+
+TEST(Water, PrototypeRecognizesShallowTrianglesWithoutLosingLineDiagnostics)
+{
+    Input::SymbolInputHelper helper;
+    for (const auto& symbol : Core::prototypeCatalog().symbols())
+        for (const auto& example : symbol.examples)
+            helper.addSymbol(symbol.id, example);
+
+    const Input::Drawing shallow{{{0, 0}, {100, 0}, {50, 20}, {0, 0}}};
+    ASSERT_TRUE(Input::TriangleArea::fromDrawing(shallow));
+    const auto check = [&](const Input::Drawing& drawing, const char* expected) {
+        const auto match = helper.recognize(drawing);
+        ASSERT_TRUE(match);
+        EXPECT_EQ(match->name, expected);
+    };
+    check(shallow, "triangle");
+    check({{{0, 0}, {50, -20}, {100, 0}, {0, 0}}}, "triangle");
+    check({{{0, 0}, {50, 0}, {100, 0}}}, "trait");
+    check({{{0, 0}, {100, 0}, {50, 0}, {0, 0}}}, "trait");
+    check({{{0, 0}, {100, 0}, {50, 20}, {11, 0}}}, "trait");
+    for (const auto& symbol : Core::prototypeCatalog().symbols())
+        for (const auto& example : symbol.examples)
+            check(example, symbol.id.c_str());
 }
