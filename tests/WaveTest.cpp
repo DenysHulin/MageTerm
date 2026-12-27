@@ -23,6 +23,27 @@ namespace
         }
     }
 
+    void traceGesture(Terminal::GameView& view, Input::LeftGestureInput::TimePoint& now,
+                      std::initializer_list<Position> points)
+    {
+        using namespace std::chrono_literals;
+        ftxui::Mouse mouse;
+        mouse.button = ftxui::Mouse::Left;
+        mouse.motion = ftxui::Mouse::Pressed;
+        for (Position p : points)
+        {
+            const auto point = view.toScreen(p);
+            mouse.x = point.x;
+            mouse.y = point.y;
+            view.onMouse(mouse, now);
+            now += 20ms;
+        }
+        mouse.motion = ftxui::Mouse::Released;
+        view.onMouse(mouse, now);
+        now += 500ms;
+        view.onUpdate(0.f, now);
+    }
+
     float distance(Position a, Position b)
     {
         return std::hypot(float(a.x - b.x), float(a.y - b.y));
@@ -306,6 +327,61 @@ TEST(Water, ClosureUsesLongestSideBeforeJoiningEndpoints)
     EXPECT_FALSE(helper.recognize({{{0, 0}, {0, 0}, {0, 0}, {0, 0}}}));
 }
 
+TEST(Water, CombatRespectsTriangleHeightBeforeAndAfterAcquisition)
+{
+    for (bool acquired : {false, true})
+    {
+        for (int height : {1, 9, 10, 20})
+        {
+            SCOPED_TRACE(testing::Message() << "acquired=" << acquired << ", height=" << height);
+            Core::Game game{12.f};
+            const auto& catalog = Core::prototypeCatalog();
+            Core::Progression progress{catalog, std::nullopt, {"water.triangle", {}}};
+            Terminal::GameView view{game, catalog, &progress};
+            view.setCellAspect(1.f);
+            auto now = Input::LeftGestureInput::TimePoint{};
+            if (acquired)
+            {
+                clearWave(game);
+                view.onUpdate(0.f, now);
+                game.onUpdate(Core::Game::waveDelay);
+            }
+            ASSERT_EQ(progress.runSpells().contains("water.triangle"), acquired);
+            auto& target = game.spawnMonster({60, 20 + height / 2});
+            auto* selected = game.getMonsters().front().get();
+            ASSERT_NE(selected, &target);
+            game.selectMonster(selected);
+            auto output = ftxui::Screen::Create(ftxui::Dimension::Fixed(140), ftxui::Dimension::Fixed(134));
+            view.render(output);
+            const auto known = progress.discoveries().spells();
+            const auto attempts = game.getCastAttempts();
+            const auto selectedLife = selected->getLife();
+            const int endX = height == 1 ? 11 : 10;
+            traceGesture(view, now, {{10, 20}, {110, 20}, {60, 20 + height}, {endX, 20}});
+
+            ASSERT_TRUE(view.getLastRecognition());
+            ASSERT_TRUE(view.getLastRecognition()->match);
+            const bool triangle = height >= 10;
+            EXPECT_EQ(view.getLastRecognition()->match->name, triangle ? "triangle" : "trait");
+            EXPECT_EQ(target.isSlowed(), acquired && triangle);
+            if (!acquired && triangle)
+            {
+                output.Clear();
+                view.render(output);
+                EXPECT_NE(output.ToString().find("Sort indisponible."), std::string::npos);
+                EXPECT_EQ(game.getSelectedMonster(), selected);
+                EXPECT_EQ(game.getCastAttempts(), attempts);
+                EXPECT_EQ(progress.discoveries().spells(), known);
+                EXPECT_FALSE(progress.runSpells().contains("water.triangle"));
+                EXPECT_FLOAT_EQ(game.getPlayer().getMana(), 12.f);
+                EXPECT_FLOAT_EQ(target.getLife(), 60.f);
+                EXPECT_FLOAT_EQ(selected->getLife(), selectedLife);
+                EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 100.f);
+            }
+        }
+    }
+}
+
 TEST(Water, DrawnTriangleSamplesCentersOnceAndRefreshesOnlyCurrentHits)
 {
     using namespace std::chrono_literals;
@@ -320,21 +396,7 @@ TEST(Water, DrawnTriangleSamplesCentersOnceAndRefreshesOnlyCurrentHits)
         view.render(output);
         auto now = Input::LeftGestureInput::TimePoint{};
         const auto trace = [&](std::initializer_list<Position> points) {
-            ftxui::Mouse mouse;
-            mouse.button = ftxui::Mouse::Left;
-            mouse.motion = ftxui::Mouse::Pressed;
-            for (Position p : points)
-            {
-                const auto point = view.toScreen(p);
-                mouse.x = point.x;
-                mouse.y = point.y;
-                view.onMouse(mouse, now);
-                now += 20ms;
-            }
-            mouse.motion = ftxui::Mouse::Released;
-            view.onMouse(mouse, now);
-            now += 500ms;
-            view.onUpdate(0.f, now);
+            traceGesture(view, now, points);
         };
         const auto draw = [&](int gap) {
             trace({{40, 40}, {60, 10}, {80, 40}, {40 + gap, 40}});

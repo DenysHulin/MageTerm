@@ -173,17 +173,20 @@ ni nouveau comportement de combat n’est fixé par cette liste.
   Avec le catalogue complet, 1 % et 9 % donnent des traits, 10 %, 16 %
   et 20 % des triangles. Le trait simple, le retour colinéaire, la croix
   et le cercle Feu restent reconnus. Le clic simple ne produit aucun symbole.
-  **Couverture permanente en combat encore partielle.** `WaveTest.cpp`
-  (342–461) vérifie que le retour à 1 % reste un trait sans ralentissement
-  avant et après acquisition. Avant acquisition, le triangle à 20 % affiche
-  « Sort indisponible. » sans substitution ni changement de sélection,
-  de découvertes, de mana ou de PV. Après acquisition, les triangles à
-  10 % et 20 % ralentissent la cible. Six sondes temporaires avec cible
-  en zone ont confirmé la matrice en combat. La couverture permanente
-  de la matrice complète reste à terminer.
-  La contre-revue confirme 178/178 tests Debug, 8/8 ciblés,
-  `terminal_smoke.py` et `git diff --check` réussis. Deux tests de
-  régression Eau échouent avec l’ancien `TriangleArea`.
+  **Couverture permanente en combat.** Dans `WaveTest.cpp`,
+  `Water.CombatRespectsTriangleHeightBeforeAndAfterAcquisition` rejoue
+  chaque geste avec le catalogue complet et une cible en zone dans une
+  partie distincte, avant et après acquisition d’Eau. Le retour bruité
+  à 1 % et le tracé fermé à 9 % restent des traits sans ralentissement.
+  À 10 % et 20 %, le triangle affiche « Sort indisponible. » avant
+  acquisition, sans substitution, changement de sélection, découverte,
+  dépense de mana ni dégâts. Après acquisition, il ralentit la cible.
+  `Water.PrototypeRecognizesShallowTrianglesWithoutLosingLineDiagnostics`
+  conserve le cas exact (0,0) → (100,0) → (50,20) → (0,0).
+  Vérifications réussies sur cette extension avec 8/8 tests ciblés,
+  179/179 en Debug, `terminal_smoke.py` et `git diff --check`.
+  La contre-revue précédente avait confirmé que deux tests de
+  régression Eau échouaient avec l’ancien `TriangleArea`.
   Reste à évaluer en jeu le maintien du ralentissement par relances
   gratuites. V06 attend le retour humain. Autres récompenses selon G04.
 - [ ] **G06 — Réaliser score, boutique et bonus** après C06/T05.
