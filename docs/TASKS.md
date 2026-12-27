@@ -202,16 +202,22 @@ ni nouveau comportement de combat n’est fixé par cette liste.
   avec `main` ni demande de fusion. Les modifications de documentation
   encore non commises localement n’en font pas partie.
   **Dégâts et gel du triangle Eau (choix du propriétaire du 27 décembre).**
-  Le triangle inflige 10 PV d’eau à chaque cible qui n’est pas encore gelée,
-  puis la gèle : marche à 50 % pendant 2 s, sans conduction ni effet sur le
-  feu, sans changement de cadence d’attaque. Une relance renouvelle les 2 s
-  sans cumul ni nouveaux dégâts tant que le gel est actif. Le monolithe n’est
-  pas touché et le sort reste gratuit. `WaveTest.cpp` vérifie la première
-  touche, la relance, l’expiration, la résistance à l’eau et la fin de vague
-  par l’eau ; `terminal_smoke.py` attend le nouveau message. 181/181 tests
-  Debug, `terminal_smoke.py` et `git diff --check` réussis. Restent la fiche
-  `SPELLS.md` par le Game Designer, la revue du Reviewer et la publication,
-  non autorisée.
+  Le triangle inflige 10 dégâts d’eau avant résistances à chaque cible qui
+  n’est pas encore gelée, puis la gèle : marche à 50 % pendant 2 s, sans
+  conduction ni effet sur le feu, sans changement de cadence d’attaque. Une
+  relance renouvelle les 2 s sans cumul ni nouveaux dégâts tant que le gel
+  est actif. Le monolithe n’est pas touché et le sort reste gratuit.
+  `WaveTest.cpp` vérifie la première touche, la relance, l’expiration, la
+  résistance à l’eau et la fin de vague par l’eau ; `terminal_smoke.py`
+  attend le nouveau message. 181/181 tests Debug, `terminal_smoke.py` et
+  `git diff --check` réussis.
+  **Revue du 27 décembre : approuvée avec une suggestion.** Sur
+  `5c9596d..4642428` et la fiche `d61c085`, MageReviewer ne relève aucun
+  défaut bloquant ni majeur et relance 181/181 tests CTest et le smoke test
+  terminal. La suggestion est appliquée : le README et ce suivi précisent
+  désormais « 10 dégâts d’eau avant résistances ». Restent le risque de gel
+  permanent par relances gratuites, le cas à 16 % couvert en reconnaissance
+  seulement et la publication, non autorisée.
 - [ ] **G06 — Réaliser score, boutique et bonus** après C06/T05.
   Validation : le score finance les achats autorisés ; leurs effets et leur durée
   correspondent aux règles ; un achat n’est pas appliqué deux fois.
