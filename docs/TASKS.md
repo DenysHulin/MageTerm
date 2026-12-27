@@ -150,28 +150,31 @@ ni nouveau comportement de combat n’est fixé par cette liste.
   Seule la découverte persiste. Rechargement, réacquisition, ralentissement
   de marche de 30 % pendant 2 s, renouvellement sans cumul, expiration
   en cours de pas et cadence des attaques vérifiés.
-  Soutien Eau relié au combat, prêt à relire. Le triangle en un trait
+  Soutien Eau relié au combat. Le triangle en un trait
   admet un écart initial-final de 10 % du plus grand côté au maximum.
   Le lancement gratuit cible une fois les centres simulés, sans arrondi,
   côtés et sommets inclus. Les sorties conservent le ralentissement et
   les entrées tardives attendent une relance. Vérifié à 0 et 12 mana,
   avec fermeture à 10 et refus à 10,1 pour un côté de 100.
-  Sur `3191c03`, deux tests reproduisaient la priorité erronée du trait
-  sur un triangle de base 100 et de hauteur 20 avec le catalogue complet.
-  Correction prête pour contre-revue. La géométrie valide prime sur le
-  trait avant et après acquisition, sans changer les seuils. Refus avant
-  déblocage puis ralentissement vérifiés à la souris. Les tracés alignés
-  ou trop ouverts ne déclenchent pas Eau.
-  Sur `a27f621`, le catalogue complet confirme le trait simple, le retour
-  colinéaire, la croix et le cercle. Le clic de base ne produit aucun symbole.
-  Avant acquisition, le triangle reconnu laisse la trace et le message
-  « Sort indisponible. » sans modifier sélection, découvertes, PV ou mana.
-  Cas ouvert : (0,0) → (100,0) → (50,1) → (1,0) est reconnu comme triangle,
-  alors que le test de retour bruité attend un trait. Les mêmes points
-  décrivent un triangle plat valide, fermé à 1 %. Aucun seuil ajouté.
-  Arbitrage nécessaire. Avec cette assertion expérimentale, 120/121 tests
-  ciblés et 177/178 Debug passent. Sans elle, 121/121 et 178/178 passent.
-  `terminal_smoke.py` réussi.
+  **Réserve sur le triangle plat levée.** En isolation avec le catalogue
+  complet, le Reviewer confirme que (0,0) → (100,0) → (50,20) → (0,0)
+  passe de trait sur `116e1b7` et `3191c03` à triangle sur `a27f621` et
+  `980101c`. Dans `SymbolInputHelper.cpp` (147–156), un triangle valide
+  prime sur un trait ambigu sans coordonnées spéciales. Les tolérances
+  restent à 8 % pour la forme et 10 % pour la fermeture.
+  `WaveTest.cpp` (339–440) confirme le ralentissement après acquisition.
+  Avant acquisition, le triangle reste reconnu sans substitution. La trace
+  et « Sort indisponible. » apparaissent sans changement de sélection,
+  de découvertes, de PV ni de mana. Le trait simple, le retour colinéaire,
+  la croix et le cercle Feu restent reconnus. Le clic de base ne produit
+  aucun symbole (`GameplayTest.cpp`, 174). Le README (180–183) concorde.
+  Après recompilation isolée des unités modifiées, le Reviewer confirme
+  6/6 tests Eau, 178/178 Debug, `terminal_smoke.py` et `git diff --check`.
+  **Conception ouverte hors correctif.** Le retour bruité (0,0) → (100,0)
+  → (50,1) → (1,0) passe de trait à triangle. Sur une base de 100, les
+  hauteurs 9 et 10 sont aussi reconnues. Le Designer propose une hauteur
+  minimale de 10 % de la base, seuil inclus. Cette proposition attend la
+  validation du propriétaire et ne s’applique pas au jeu actuel.
   Reste à évaluer en jeu le maintien du ralentissement par relances
   gratuites. V06 attend le retour humain. Autres récompenses selon G04.
 - [ ] **G06 — Réaliser score, boutique et bonus** après C06/T05.
