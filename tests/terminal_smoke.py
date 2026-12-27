@@ -79,7 +79,7 @@ class Session:
         self.wait(b"Vague : 2 | Ennemis : 4")
 
         self.triangle()
-        self.wait(b"Soutien Eau : 1 monstre(s) ralenti(s).")
+        self.wait(b"Soutien Eau : 1 monstre(s) gele(s), 1 touche(s).")
 
         line = b"\x1b[<0;33;13M\x1b[<32;45;13M"
         release = b"\x1b[<0;45;13m"

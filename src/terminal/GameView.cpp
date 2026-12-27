@@ -671,18 +671,28 @@ namespace Terminal
                         return;
                     // Project simulation centers without cell rounding or sprite separation.
                     const auto origin = toScreen(Core::Arena::center);
-                    int hits = 0;
+                    std::vector<Core::Destructible*> firstTouches;
+                    std::vector<const Core::Monster*> frozen;
                     for (const auto& monster : m_game.getMonsters())
                     {
                         const auto x = origin.x + (monster->centerX() - Core::Arena::center.x) * m_viewport.scaleX();
                         const auto y = origin.y + (monster->centerY() - Core::Arena::center.y) * m_viewport.scaleY();
                         if (monster->isAlive() && area->contains({float(x), float(y * m_cellAspect)}))
                         {
+                            // Only a monster that is not already frozen takes the hit.
+                            if (!monster->isSlowed())
+                                firstTouches.push_back(monster.get());
                             monster->applyWaterSlow();
-                            ++hits;
+                            frozen.push_back(monster.get());
                         }
                     }
-                    m_message = "Soutien Eau : " + std::to_string(hits) + " monstre(s) ralenti(s).";
+                    // Free water hit: 10 water damage, no burn, no mana cost.
+                    const auto touched = m_game.castAreaSpell(Core::Spell{{10.f, Core::Damage::Water}}, firstTouches);
+                    m_progression.onWaveCleared(m_game);
+                    const auto frozenAlive = std::count_if(frozen.begin(), frozen.end(),
+                        [](const Core::Monster* monster) { return monster->isAlive(); });
+                    m_message = "Soutien Eau : " + std::to_string(frozenAlive) + " monstre(s) gele(s), "
+                        + std::to_string(touched) + " touche(s).";
                     return;
                 }
                 const auto effect = m_circleSpells.find(m_lastRecognition->match->name);

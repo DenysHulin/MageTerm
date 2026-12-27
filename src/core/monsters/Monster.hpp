@@ -31,7 +31,8 @@ namespace Core
             double m_y;
             float m_speed;
             double m_slowRemaining = 0.;
-            static constexpr double slowFactor = 0.7;
+            // Water freeze: half speed for two seconds, renewed without stacking.
+            static constexpr double slowFactor = 0.5;
             [[nodiscard]] double travelTime(double distance) const;
             double m_attackCooldown = 0.f;
             static constexpr float attackRange = 4.f;

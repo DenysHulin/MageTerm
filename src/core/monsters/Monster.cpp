@@ -75,5 +75,8 @@ namespace Core
         }
     }
 
-    void Monster::onDeath() {}
+    void Monster::onDeath()
+    {
+        m_slowRemaining = 0.;
+    }
 }

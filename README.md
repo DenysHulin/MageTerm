@@ -189,9 +189,11 @@ dont le centre simulé se trouve dans le triangle, côtés et sommets inclus.
 Le décalage graphique des monstres superposés ne change pas cette position.
 Sortir ensuite de la zone ne retire pas l’effet. Y entrer ne le déclenche pas.
 
-Le lancement est gratuit pour ce premier essai. Les cibles marchent à 70 %
-de leur vitesse pendant 2 s, sans dégâts ni changement de cadence d’attaque.
-Une relance renouvelle les 2 s pour les seules cibles touchées, sans cumul.
+Le lancement est gratuit. Chaque cible qui n’est pas encore gelée perd 10 PV
+d’eau. Les cibles sont ensuite gelées : elles marchent à 50 % de leur vitesse
+pendant 2 s, sans changement de cadence d’attaque. Une relance renouvelle les
+2 s pour les seules cibles touchées, sans cumul et sans nouveaux dégâts tant
+que le gel est actif. Le monolithe n’est jamais touché.
 
 Aucune récompense de boss n’est configurée dans le jeu.
 

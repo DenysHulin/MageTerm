@@ -260,7 +260,7 @@ TEST(Water, ExpiryInsideStepAndRefreshOnlyAffectWalking)
         for (int i = 0; i < steps; ++i)
             game.onUpdate(3.f / steps);
         EXPECT_FALSE(target.isSlowed());
-        EXPECT_EQ(target.getPosition().y, refresh ? 29 : 30);
+        EXPECT_EQ(target.getPosition().y, refresh ? 28 : 29);
         EXPECT_EQ(other.getPosition().x, 32);
         EXPECT_FLOAT_EQ(target.getLife(), 60);
         EXPECT_FLOAT_EQ(other.getLife(), 60);
@@ -273,10 +273,11 @@ TEST(Water, ContactUsesSlowedArrivalThenNormalAttackInterval)
     Core::Game game;
     auto& target = game.spawnMonster({60, 50});
     target.applyWaterSlow();
+    // Six units at half speed for two seconds, then full speed: contact at 3 s.
     game.onUpdate(2.f);
     EXPECT_FALSE(target.isSlowed());
     EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 100);
-    game.onUpdate(.6f);
+    game.onUpdate(1.f);
     EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 90);
     target.applyWaterSlow();
     game.onUpdate(.99f);
@@ -299,7 +300,7 @@ TEST(Water, SlowExpiresAtTwoSecondsAcrossFloatFrameSizes)
             game.onUpdate(2.f / frames);
         }
         EXPECT_FALSE(target.isSlowed());
-        EXPECT_EQ(target.getPosition().y, 24);
+        EXPECT_EQ(target.getPosition().y, 23);
     }
 
     Core::Game game;
@@ -364,6 +365,10 @@ TEST(Water, CombatRespectsTriangleHeightBeforeAndAfterAcquisition)
             const bool triangle = height >= 10;
             EXPECT_EQ(view.getLastRecognition()->match->name, triangle ? "triangle" : "trait");
             EXPECT_EQ(target.isSlowed(), acquired && triangle);
+            // Ten water damage on the first touch, nothing before acquisition or on a line.
+            EXPECT_FLOAT_EQ(target.getLife(), acquired && triangle ? 50.f : 60.f);
+            EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 100.f);
+            EXPECT_FLOAT_EQ(game.getPlayer().getMana(), 12.f);
             if (!acquired && triangle)
             {
                 output.Clear();
@@ -460,21 +465,31 @@ TEST(Water, DrawnTriangleSamplesCentersOnceAndRefreshesOnlyCurrentHits)
         EXPECT_FALSE(fractional.isSlowed());
         EXPECT_TRUE(vertex.isSlowed());
         EXPECT_FALSE(outside.isSlowed());
+        // Ten water damage for each first touch, nothing for a miss.
+        EXPECT_FLOAT_EQ(middle.getLife(), 50);
+        EXPECT_FLOAT_EQ(inside.getLife(), 50);
+        EXPECT_FLOAT_EQ(edge.getLife(), 50);
+        EXPECT_FLOAT_EQ(vertex.getLife(), 50);
+        EXPECT_FLOAT_EQ(fractional.getLife(), 60);
+        EXPECT_FLOAT_EQ(outside.getLife(), 60);
         EXPECT_FLOAT_EQ(game.getPlayer().getMana(), mana);
         game.onUpdate(1.f);
-        EXPECT_NEAR(inside.centerY(), 41.1, 1e-6);
+        EXPECT_NEAR(inside.centerY(), 40.5, 1e-6);
         EXPECT_TRUE(inside.isSlowed());
         EXPECT_DOUBLE_EQ(outside.centerY(), 12.);
         EXPECT_FALSE(outside.isSlowed());
         draw(0);
         EXPECT_TRUE(outside.isSlowed());
+        // First touch for the newcomer, renewed freeze without damage for the middle one.
+        EXPECT_FLOAT_EQ(outside.getLife(), 50);
+        EXPECT_FLOAT_EQ(middle.getLife(), 50);
         game.onUpdate(1.f);
         EXPECT_FALSE(inside.isSlowed());
         EXPECT_TRUE(middle.isSlowed());
         game.onUpdate(1.f);
         EXPECT_FALSE(middle.isSlowed());
-        EXPECT_NEAR(middle.centerY(), 31.3, 1e-6);
-        EXPECT_FLOAT_EQ(middle.getLife(), 60);
+        EXPECT_NEAR(middle.centerY(), 29.5, 1e-6);
+        EXPECT_FLOAT_EQ(middle.getLife(), 50);
         EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 100);
         EXPECT_FLOAT_EQ(game.getPlayer().getMana(), mana);
         trace({{10, 26}, {110, 26}, {60, 36}, {10, 26}});
@@ -482,16 +497,101 @@ TEST(Water, DrawnTriangleSamplesCentersOnceAndRefreshesOnlyCurrentHits)
         ASSERT_TRUE(view.getLastRecognition()->match);
         EXPECT_EQ(view.getLastRecognition()->match->name, "triangle");
         EXPECT_TRUE(middle.isSlowed());
+        // The freeze had expired: this first touch hurts again.
+        EXPECT_FLOAT_EQ(middle.getLife(), 40);
         game.onUpdate(3.f);
         EXPECT_FALSE(middle.isSlowed());
         shallow();
         EXPECT_TRUE(middle.isSlowed());
+        EXPECT_FLOAT_EQ(middle.getLife(), 30);
         view.restart();
         view.render(output);
         auto& known = game.spawnMonster({60, 30});
         draw(0);
         EXPECT_FALSE(known.isSlowed());
+        EXPECT_FLOAT_EQ(known.getLife(), 60);
     }
+}
+
+TEST(Water, FirstTouchDealsWaterDamageOncePerFreeze)
+{
+    Core::Game game{12.f};
+    const auto& catalog = Core::prototypeCatalog();
+    Core::Progression progress{catalog, std::nullopt, {"water.triangle", {}}};
+    Terminal::GameView view{game, catalog, &progress};
+    view.setCellAspect(1.f);
+    auto output = ftxui::Screen::Create(ftxui::Dimension::Fixed(140), ftxui::Dimension::Fixed(134));
+    view.render(output);
+    auto now = Input::LeftGestureInput::TimePoint{};
+    clearWave(game);
+    view.onUpdate(0.f, now);
+    game.onUpdate(Core::Game::waveDelay);
+    ASSERT_TRUE(progress.runSpells().contains("water.triangle"));
+    auto& target = game.spawnMonster({60, 25});
+    auto& resistant = game.spawnMonster({60, 35});
+    resistant.setResistance(Core::Damage::Water, 50.f);
+    const auto draw = [&] {
+        traceGesture(view, now, {{10, 20}, {110, 20}, {60, 40}, {10, 20}});
+    };
+    draw();
+    ASSERT_TRUE(target.isSlowed());
+    ASSERT_TRUE(resistant.isSlowed());
+    EXPECT_FLOAT_EQ(target.getLife(), 50);
+    EXPECT_FLOAT_EQ(resistant.getLife(), 55);
+    EXPECT_FLOAT_EQ(game.getPlayer().getMana(), 12.f);
+    draw();
+    EXPECT_TRUE(target.isSlowed());
+    EXPECT_TRUE(resistant.isSlowed());
+    EXPECT_FLOAT_EQ(target.getLife(), 50);
+    EXPECT_FLOAT_EQ(resistant.getLife(), 55);
+    game.onUpdate(2.f);
+    EXPECT_FALSE(target.isSlowed());
+    EXPECT_FALSE(resistant.isSlowed());
+    draw();
+    EXPECT_TRUE(target.isSlowed());
+    EXPECT_TRUE(resistant.isSlowed());
+    EXPECT_FLOAT_EQ(target.getLife(), 40);
+    EXPECT_FLOAT_EQ(resistant.getLife(), 50);
+    EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 100.f);
+    EXPECT_FLOAT_EQ(game.getPlayer().getMana(), 12.f);
+}
+
+TEST(Water, FirstTouchCanClearTheWave)
+{
+    Core::Game game;
+    const auto& catalog = Core::prototypeCatalog();
+    Core::Progression progress{catalog, std::nullopt, {"water.triangle", {}}};
+    Terminal::GameView view{game, catalog, &progress};
+    view.setCellAspect(1.f);
+    auto output = ftxui::Screen::Create(ftxui::Dimension::Fixed(140), ftxui::Dimension::Fixed(134));
+    view.render(output);
+    auto now = Input::LeftGestureInput::TimePoint{};
+    clearWave(game);
+    view.onUpdate(0.f, now);
+    game.onUpdate(Core::Game::waveDelay);
+    ASSERT_EQ(game.getWaveNumber(), 2u);
+    ASSERT_TRUE(progress.runSpells().contains("water.triangle"));
+    auto& last = game.spawnMonster({60, 25});
+    for (const auto& monster : game.getMonsters())
+    {
+        if (monster.get() == &last)
+            continue;
+        while (monster->isAlive())
+        {
+            game.selectMonster(monster.get());
+            ASSERT_TRUE(game.castBasicSpell());
+        }
+    }
+    last.onTakingDamage({50.f, Core::Damage::Normal});
+    ASSERT_FLOAT_EQ(last.getLife(), 10);
+    game.selectMonster(&last);
+    traceGesture(view, now, {{10, 20}, {110, 20}, {60, 40}, {10, 20}});
+    EXPECT_FALSE(last.isAlive());
+    EXPECT_FALSE(last.isSlowed());
+    EXPECT_EQ(game.getSelectedMonster(), nullptr);
+    EXPECT_EQ(game.getAliveMonsterCount(), 0u);
+    EXPECT_EQ(game.getLastClearedWave(), 2u);
+    EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 100.f);
 }
 
 TEST(Water, PrototypeRecognizesShallowTrianglesWithoutLosingLineDiagnostics)

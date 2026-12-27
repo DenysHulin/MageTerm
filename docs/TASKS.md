@@ -201,6 +201,17 @@ ni nouveau comportement de combat n’est fixé par cette liste.
   sur `origin` à `0ef9c0d`, avec ce seul ajout de suivi, sans fusion
   avec `main` ni demande de fusion. Les modifications de documentation
   encore non commises localement n’en font pas partie.
+  **Dégâts et gel du triangle Eau (choix du propriétaire du 27 décembre).**
+  Le triangle inflige 10 PV d’eau à chaque cible qui n’est pas encore gelée,
+  puis la gèle : marche à 50 % pendant 2 s, sans conduction ni effet sur le
+  feu, sans changement de cadence d’attaque. Une relance renouvelle les 2 s
+  sans cumul ni nouveaux dégâts tant que le gel est actif. Le monolithe n’est
+  pas touché et le sort reste gratuit. `WaveTest.cpp` vérifie la première
+  touche, la relance, l’expiration, la résistance à l’eau et la fin de vague
+  par l’eau ; `terminal_smoke.py` attend le nouveau message. 181/181 tests
+  Debug, `terminal_smoke.py` et `git diff --check` réussis. Restent la fiche
+  `SPELLS.md` par le Game Designer, la revue du Reviewer et la publication,
+  non autorisée.
 - [ ] **G06 — Réaliser score, boutique et bonus** après C06/T05.
   Validation : le score finance les achats autorisés ; leurs effets et leur durée
   correspondent aux règles ; un achat n’est pas appliqué deux fois.
