@@ -151,13 +151,15 @@ priorité uniquement sur le trait, avant le contrôle de disponibilité.
 
 **Critères de validation**
 
-- Avec le catalogue complet et une base horizontale de 100 unités, les
-  [tests de reconnaissance](../tests/WaveTest.cpp) classent les retours
-  de hauteur 1 ou 9 comme traits et les tracés de hauteur 10, 16 ou 20
-  comme triangles. Les traits ne doivent ralentir aucune cible avant ou
-  après acquisition. Pour chaque triangle, vérifier le refus générique
-  « Sort indisponible. » avant acquisition et le ralentissement d’une
-  cible dans la zone après acquisition.
+- **Reconnaissance.** Avec le catalogue complet et une base horizontale de
+  100 unités, les [tests](../tests/WaveTest.cpp) classent les hauteurs de
+  1 % et 9 % comme traits et celles de 10 %, 16 % et 20 % comme triangles.
+- **Combat.** Avec le catalogue complet et une cible dans la zone, les
+  tests vérifient qu’à 1 % et 9 %, le trait ne ralentit la cible ni avant
+  ni après acquisition. À 10 % et 20 %, le triangle affiche « Sort
+  indisponible. » sans ralentissement avant acquisition et ralentit la
+  cible après acquisition. À 16 %, les tests automatisés couvrent seulement
+  la reconnaissance. Le même comportement en combat reste à vérifier.
 - Préserver le trait simple et le retour strictement colinéaire comme
   traits, la croix diagnostique, le cercle de feu et le clic sans symbole.
 - Avant la fin de la vague 1, le triangle ne produit aucun effet, même si
