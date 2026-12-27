@@ -312,7 +312,9 @@ TEST(Water, DrawnTriangleSamplesCentersOnceAndRefreshesOnlyCurrentHits)
     for (float mana : {0.f, 12.f})
     {
         Core::Game game{mana};
-        Terminal::GameView view{game};
+        const auto& catalog = Core::prototypeCatalog();
+        Core::Progression progress{catalog, std::nullopt, {"water.triangle", {}}};
+        Terminal::GameView view{game, catalog, &progress};
         view.setCellAspect(1.f);
         auto output = ftxui::Screen::Create(ftxui::Dimension::Fixed(140), ftxui::Dimension::Fixed(134));
         view.render(output);
@@ -344,11 +346,26 @@ TEST(Water, DrawnTriangleSamplesCentersOnceAndRefreshesOnlyCurrentHits)
             EXPECT_EQ(view.getLastRecognition()->match->name, "triangle");
         };
         auto& locked = game.spawnMonster({60, 30});
+        const auto* selected = game.getMonsters().front().get();
+        game.selectMonster(game.getMonsters().front().get());
+        const auto knownBefore = progress.discoveries().spells();
         shallow();
         output.Clear();
         view.render(output);
         EXPECT_NE(output.ToString().find("Sort indisponible."), std::string::npos);
         EXPECT_FALSE(locked.isSlowed());
+        EXPECT_EQ(game.getSelectedMonster(), selected);
+        EXPECT_EQ(game.getCastAttempts(), 0u);
+        EXPECT_FLOAT_EQ(locked.getLife(), 60);
+        EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 100);
+        EXPECT_FLOAT_EQ(game.getPlayer().getMana(), mana);
+        EXPECT_EQ(progress.discoveries().spells(), knownBefore);
+        EXPECT_FALSE(progress.discoveries().knowsSpell("water.triangle"));
+        EXPECT_FALSE(progress.runSpells().contains("water.triangle"));
+        EXPECT_FALSE(view.hasHeldInput());
+        const auto corner = view.toScreen({10, 20});
+        EXPECT_EQ(output.PixelAt(corner.x, corner.y).character, "*");
+        EXPECT_EQ(output.ToString().find("Soutien Eau"), std::string::npos);
         clearWave(game);
         view.onUpdate(0.f, now);
         game.onUpdate(Core::Game::waveDelay);

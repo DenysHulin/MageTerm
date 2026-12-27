@@ -171,6 +171,7 @@ TEST(GameView, ClickCastsOnReleaseAndTinyJitterDoesNotDuplicateDamage)
     view.onMouse(mouse(ftxui::Mouse::Left, ftxui::Mouse::Released, target.x, target.y));
     ASSERT_NE(game.getSelectedMonster(), nullptr);
     EXPECT_FLOAT_EQ(game.getSelectedMonster()->getLife(), 40);
+    EXPECT_FALSE(view.getLastRecognition());
     const auto empty = view.toScreen({0, 0});
     view.onMouse(mouse(ftxui::Mouse::Left, ftxui::Mouse::Pressed, empty.x, empty.y));
     view.onMouse(mouse(ftxui::Mouse::Left, ftxui::Mouse::Released, empty.x, empty.y));

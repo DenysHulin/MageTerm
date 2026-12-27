@@ -162,7 +162,16 @@ ni nouveau comportement de combat n’est fixé par cette liste.
   trait avant et après acquisition, sans changer les seuils. Refus avant
   déblocage puis ralentissement vérifiés à la souris. Les tracés alignés
   ou trop ouverts ne déclenchent pas Eau.
-  120/120 tests ciblés, 178/178 Debug et `terminal_smoke.py` réussis.
+  Sur `a27f621`, le catalogue complet confirme le trait simple, le retour
+  colinéaire, la croix et le cercle. Le clic de base ne produit aucun symbole.
+  Avant acquisition, le triangle reconnu laisse la trace et le message
+  « Sort indisponible. » sans modifier sélection, découvertes, PV ou mana.
+  Cas ouvert : (0,0) → (100,0) → (50,1) → (1,0) est reconnu comme triangle,
+  alors que le test de retour bruité attend un trait. Les mêmes points
+  décrivent un triangle plat valide, fermé à 1 %. Aucun seuil ajouté.
+  Arbitrage nécessaire. Avec cette assertion expérimentale, 120/121 tests
+  ciblés et 177/178 Debug passent. Sans elle, 121/121 et 178/178 passent.
+  `terminal_smoke.py` réussi.
   Reste à évaluer en jeu le maintien du ralentissement par relances
   gratuites. V06 attend le retour humain. Autres récompenses selon G04.
 - [ ] **G06 — Réaliser score, boutique et bonus** après C06/T05.
