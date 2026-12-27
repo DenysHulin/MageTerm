@@ -216,8 +216,12 @@ ni nouveau comportement de combat n’est fixé par cette liste.
   défaut bloquant ni majeur et relance 181/181 tests CTest et le smoke test
   terminal. La suggestion est appliquée : le README et ce suivi précisent
   désormais « 10 dégâts d’eau avant résistances ». Restent le risque de gel
-  permanent par relances gratuites, le cas à 16 % couvert en reconnaissance
-  seulement et la publication, non autorisée.
+  permanent par relances gratuites et le cas à 16 % couvert en reconnaissance
+  seulement.
+  **Publication du 27 décembre.** Le propriétaire a autorisé la publication
+  des trois commits `4642428`, `d61c085` et `874dd1a` : la branche est
+  poussée sur `origin`, sans fusion avec `main`. Ce suivi est publié avec
+  eux.
 - [ ] **G06 — Réaliser score, boutique et bonus** après C06/T05.
   Validation : le score finance les achats autorisés ; leurs effets et leur durée
   correspondent aux règles ; un achat n’est pas appliqué deux fois.
