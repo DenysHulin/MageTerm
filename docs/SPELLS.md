@@ -43,8 +43,9 @@ Accorder un sort ne le lance pas. À l’accueil, aucun sort n’est disponible.
 **Prototype.** Les contrôles de disponibilité sont actifs. Les
 [tests de saisie](../tests/FireCircleTest.cpp) utilisent un sort supplémentaire
 fictif et des signaux de boss simulés. Si le monolithe survit à la vague 1,
-le jeu débloque le soutien Eau (`water.triangle`). Le triangle reconnu
-applique désormais le [ralentissement en combat](#soutien-eau).
+le jeu débloque le soutien Eau (`water.triangle`). Avant acquisition, le triangle
+reconnu affiche « Sort indisponible. » sans effet. Après acquisition, il
+applique le [ralentissement en combat](#soutien-eau).
 
 **Décisions validées pour G05/P03**
 
@@ -128,23 +129,37 @@ inclus. Ils marchent à 70 % de leur vitesse habituelle pendant 2 s, sans
 dégâts. Une relance qui touche à nouveau un monstre renouvelle ses 2 s
 sans cumuler les durées ni renforcer le ralentissement.
 
-**Premier essai validé.** Accepter un écart entre le début et la fin du
-tracé inférieur ou égal à 10 % de la longueur du plus grand côté. Le
-lancement est gratuit pour évaluer si des relances successives permettent
-de maintenir le ralentissement en permanence.
+**Seuils validés par le propriétaire.** Soit L la longueur du plus grand
+côté. La distance perpendiculaire du sommet opposé à la droite de ce côté
+doit atteindre au moins 10 % de L (aire ≥ 0,05 × L²). Indépendamment de
+cette hauteur minimale, l’écart entre le début et la fin du tracé doit
+être inférieur ou égal à 10 % de L.
+
+**Premier essai validé.** Le lancement est gratuit pour évaluer si des
+relances successives permettent de maintenir le ralentissement en permanence.
 
 **Prototype actuel.** À la reconnaissance du geste, le jeu teste une seule
 fois les centres simulés des monstres vivants, projetés sans arrondi aux
 cases ni décalage graphique. Sortir du triangle ne retire pas l’effet.
 Entrer après le lancement ne le déclenche pas.
 
-**Réglages techniques du prototype.** Le tracé doit tenir en un seul trait.
-Pour suivre les côtés, le tracé peut s’écarter de leur droite de 8 % de la
-longueur du plus grand côté. Cette tolérance de reconnaissance ne modifie
-ni le seuil de fermeture ni la zone de ciblage.
+**Réglages techniques du prototype.** Tracer un seul trait d’au moins
+quatre points. L’écart latéral à la droite de chaque côté ne doit pas
+dépasser 8 % de L. Cette tolérance ne modifie ni les deux seuils validés
+ni la zone de ciblage. En cas d’ambiguïté, le triangle fermé valide a
+priorité uniquement sur le trait, avant le contrôle de disponibilité.
 
 **Critères de validation**
 
+- Avec le catalogue complet et une base horizontale de 100 unités, les
+  [tests de reconnaissance](../tests/WaveTest.cpp) classent les retours
+  de hauteur 1 ou 9 comme traits et les tracés de hauteur 10, 16 ou 20
+  comme triangles. Les traits ne doivent ralentir aucune cible avant ou
+  après acquisition. Pour chaque triangle, vérifier le refus générique
+  « Sort indisponible. » avant acquisition et le ralentissement d’une
+  cible dans la zone après acquisition.
+- Préserver le trait simple et le retour strictement colinéaire comme
+  traits, la croix diagnostique, le cercle de feu et le clic sans symbole.
 - Avant la fin de la vague 1, le triangle ne produit aucun effet, même si
   le sort est connu. Si le monolithe survit, vérifier les [paliers](#paliers)
   et lancer le sort dès la saisie suivante avec un triangle fermé.
