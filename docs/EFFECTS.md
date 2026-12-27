@@ -1,7 +1,7 @@
 # Catalogue des effets visuels
 
 > Statut : proposition de l’ArtDirector, à valider par le Game Director / PO.
-> Base : `main` (80406ed) et les travaux en cours sur `feat/spell-progression` (5c9596d).
+> Base : `main` (80406ed) et les travaux en cours sur `feat/spell-progression` (874dd1a).
 > Date : 27 décembre 2026.
 
 Ce catalogue décrit chaque effet : ses temps, ses glyphes, ses couleurs. Les
@@ -142,9 +142,11 @@ plus la marque de brûlure (§6.1).
 
 ## 4. Triangle d’eau (Soutien Eau)
 
-En cours sur `feat/spell-progression`. La zone est le triangle reconnu,
-sommets et côtés inclus. Le sort ne fait aucun dégât : il ralentit les
-monstres visés à 70 % de leur vitesse pendant 2 s.
+En cours sur `feat/spell-progression` (874dd1a). La zone est le triangle
+reconnu, sommets et côtés inclus. À la première touche, le sort inflige
+10 dégâts d’eau à chaque monstre non gelé, puis gèle les survivants pendant
+2 s, à 50 % de leur vitesse. Toucher à nouveau un monstre encore gelé
+renouvelle les 2 s, sans dégâts. Le sort ne touche jamais le monolithe.
 
 | Temps | Contour | Intérieur |
 | --- | --- | --- |
@@ -153,10 +155,11 @@ monstres visés à 70 % de leur vitesse pendant 2 s.
 | 900–1200 ms | un point sur deux, `.` en `GrayLight` | — |
 
 Les glyphes de contour suivent la pente de chaque côté (`/`, `\`, `_`, `|`).
-Les monstres ralentis portent la marque de ralenti (§6.2) ; ils ne reçoivent
-ni flash ni chiffre. Avant l’acquisition du sort, le tracé reconnu affiche
-l’effet de refus (§1.5). En mode compact, le contour reste, les gouttes
-disparaissent.
+Chaque monstre touché pour la première fois reçoit un flash et un chiffre
+(§5.1, §5.2) ; les survivants portent la marque de gel (§6.2). Un monstre
+encore gelé qu’on touche à nouveau ne reçoit ni flash ni chiffre : sa marque
+est renouvelée. Avant l’acquisition du sort, le tracé reconnu affiche l’effet
+de refus (§1.5). En mode compact, le contour reste, les gouttes disparaissent.
 
 ```
 0–150 ms                        150–900 ms
@@ -264,15 +267,17 @@ brûlés à distance 2 ou moins.
 
 Aujourd’hui, la brûlure n’a aucun affichage.
 
-### 6.2 Ralenti
+### 6.2 Gel
 
-En cours sur `feat/spell-progression` : 70 % de la vitesse pendant 2 s, sans
-cumul.
+En cours sur `feat/spell-progression` (874dd1a) : 50 % de la vitesse pendant
+2 s, sans cumul ; toucher à nouveau un monstre gelé renouvelle les 2 s.
 
-- **Marque** : `=` en `GrayLight` pendant 2 s, `GrayDark` sur les 500
-  dernières millisecondes.
+- **Marque** : `*` en `BlueLight` pendant 2 s, `Blue` sur les 500 dernières
+  millisecondes. Le glyphe `*` est la seule forme ASCII qui évoque la glace ;
+  en marque d’état, à droite de la barre de vie, il ne se confond pas avec
+  les étincelles des effets.
 
-Aujourd’hui, le ralentissement n’a aucun affichage.
+Aujourd’hui, le gel n’a aucun affichage.
 
 ### 6.3 Règles communes aux marques
 
@@ -284,8 +289,8 @@ Aujourd’hui, le ralentissement n’a aucun affichage.
 ### 6.4 Réservations
 
 Signatures réservées pour les statuts évoqués dans les pistes de conception
-de `docs/SPELLS.md` (« Les sept éléments »). Elles seront confirmées quand
-les statuts existeront.
+de `SPELLS.md` (« Les sept éléments »). Elles seront confirmées quand les
+statuts existeront.
 
 | Statut | Glyphe | Couleur | Mouvement |
 | --- | --- | --- | --- |
@@ -294,7 +299,7 @@ les statuts existeront.
 | Statique (air) | `-` | `GrayLight` | statique |
 | Poison | `%` | `GreenLight` | alternance toutes les secondes |
 | Déprimé | `:` | `Magenta` | statique |
-| Éclairé | `+` | `YellowLight` | alternance toutes les secondes |
+| Éclairé | `!` | `YellowLight` | alternance toutes les secondes |
 
 ## 7. Grimoire
 
@@ -306,13 +311,11 @@ l’eau. Aujourd’hui, il est jaune pour tous les sorts, comme la sélection.
 
 | Glyphe | Sens |
 | --- | --- |
-| `*` | étincelle, particule, tracé |
+| `*` | étincelle, particule, tracé ; glace en marque d’état |
 | `^` | flamme, brûlure |
-| `~` | eau |
 | `o` | goutte |
 | `.` `,` | braise, extinction |
 | `-` `_` `/` `\` `\|` | traits : projectile, contours |
-| `=` | ralenti |
 | `x` | refus, mort |
 | `#` | bloc : monolithe, terre |
 | chiffres | dégâts |

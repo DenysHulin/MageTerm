@@ -1,7 +1,7 @@
 # Direction visuelle et règles des effets
 
 > Statut : proposition de l’ArtDirector, à valider par le Game Director / PO.
-> Base : `main` (80406ed) et les travaux en cours sur `feat/spell-progression`.
+> Base : `main` (80406ed) et les travaux en cours sur `feat/spell-progression` (874dd1a).
 > Date : 27 décembre 2026.
 
 Ce document fixe le cadre commun des effets visuels de MageTerm : ce qui est
@@ -92,7 +92,7 @@ blanc vif et `GrayLight` le gris clair ; `GrayDark` est le gris foncé.
 
 | Rôle | Couleur | Glyphe | Mouvement |
 | --- | --- | --- | --- |
-| Monolithe vivant | `Cyan` | sprite ` /\ `, `[##]`, `[##]` | statique |
+| Monolithe vivant | `Cyan` | sprite `/\`, `[##]`, `[##]` | statique |
 | Monolithe détruit | `GrayDark` | idem | statique |
 | Monstre | `Red` | sprite 3 × 5, ou `m` en mode compact | statique |
 | Sélection | `Yellow` | cadre 7 × 5, ou `[ ]` | statique |
@@ -113,23 +113,23 @@ blanc vif et `GrayLight` le gris clair ; `GrayDark` est le gris foncé.
 | Rôle | Couleur | Glyphe | Mouvement |
 | --- | --- | --- | --- |
 | Brûlure | `RedLight` | `^` | scintillement, 4 alternances par seconde |
-| Ralenti | `GrayLight` | `=` | statique |
+| Gel | `BlueLight` | `*` | statique |
 
 ### 4.3 Réservations
 
 Ces signatures sont réservées pour les éléments et les statuts évoqués dans
-les pistes de conception de `docs/SPELLS.md` (« Les sept éléments »). Elles
+les pistes de conception de `SPELLS.md` (« Les sept éléments »). Elles
 seront confirmées quand le contenu existera.
 
 | Élément | Couleur | Glyphes | Statut associé | Marque du statut |
 | --- | --- | --- | --- | --- |
 | Feu | `RedLight`, `Red` | `^` `*` | Brûlure | `^` |
-| Eau | `Blue`, `BlueLight` | `~` `o` | Mouillé | `o` |
+| Eau | `Blue`, `BlueLight` | `o` | Mouillé | `o` |
 | Terre | `Green` | `#` `=` | Assommé | `#` |
 | Air | `GrayLight`, `White` | `-` `'` | Statique | `-` |
 | Nature | `GreenLight` | `%` | Poison | `%` |
 | Ténèbres | `Magenta` | `:` | Déprimé | `:` |
-| Lumière | `YellowLight` | `+` | Éclairé | `+` |
+| Lumière | `YellowLight` | `!` | Éclairé | `!` |
 
 ### 4.4 Hors de l’arène
 
@@ -217,12 +217,13 @@ Constaté le 27 décembre 2026 sur `main` (80406ed) :
   tracé en cours et les boutons ; jaune pour la sélection, le trait du sort
   de base et les avertissements.
 
-Sur `feat/spell-progression` (5c9596d) :
+Sur `feat/spell-progression` (874dd1a) :
 
-- Le triangle d’eau est reconnu et ralentit les monstres visés, mais il
-  n’affiche qu’un tracé vert de 1,2 s, sans contour de zone.
-- La brûlure (trois pulsations, une par seconde, avec propagation) et le
-  ralentissement existent côté règles, sans aucun affichage.
+- Le triangle d’eau inflige 10 dégâts d’eau à la première touche et gèle les
+  survivants à 50 % de leur vitesse pendant 2 s, mais il n’affiche qu’un
+  tracé vert de 1,2 s, sans contour de zone.
+- La brûlure (trois pulsations, une par seconde, avec propagation) et le gel
+  existent côté règles, sans aucun affichage.
 - Le cercle de feu passe à 30 dégâts, plus 5 par seconde de tracé.
 
 ## 10. Hors périmètre
@@ -232,9 +233,9 @@ signatures visuelles mais ne décide pas de leur existence :
 
 - représentation du mage (le trait part aujourd’hui du monolithe) ;
 - affichage du mana ;
-- règles des statuts (durée, cumul, propagation). La brûlure et le
-  ralentissement existent sur `feat/spell-progression` ; le guide décrit leur
-  affichage, pas leurs règles ;
+- règles des statuts (durée, cumul, propagation). La brûlure et le gel
+  existent sur `feat/spell-progression` ; le guide décrit leur affichage, pas
+  leurs règles ;
 - boss, récompenses, fusions.
 
 ## 11. Points à valider
@@ -249,8 +250,8 @@ signatures visuelles mais ne décide pas de leur existence :
    `feat/spell-progression` (triangle d’eau, brûlure), décrits dans
    `EFFECTS.md`. La branche n’est pas fusionnée : ces effets sont spécifiés
    mais pas encore rattachés à une version du jeu.
-6. La liste des éléments : `Damage.hpp` déclare six types de dégâts (Normal,
-   Fire, Water, Thunder, Air, Ground), alors que `docs/SPELLS.md` propose
-   sept éléments (Feu, Eau, Terre, Air, Nature, Ténèbres, Lumière), sans
-   Tonnerre. Les réservations de §4.3 suivent la liste de `docs/SPELLS.md` ;
+6. La liste des éléments : `src/core/damage/Damage.hpp` déclare six types de
+   dégâts (Normal, Fire, Water, Thunder, Air, Ground), alors que `SPELLS.md`
+   propose sept éléments (Feu, Eau, Terre, Air, Nature, Ténèbres, Lumière),
+   sans Tonnerre. Les réservations de §4.3 suivent la liste de `SPELLS.md` ;
    elles sont à revoir si l’autre liste est retenue.
