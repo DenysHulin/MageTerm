@@ -173,18 +173,25 @@ ni nouveau comportement de combat n’est fixé par cette liste.
   Avec le catalogue complet, 1 % et 9 % donnent des traits, 10 %, 16 %
   et 20 % des triangles. Le trait simple, le retour colinéaire, la croix
   et le cercle Feu restent reconnus. Le clic simple ne produit aucun symbole.
-  **Couverture permanente en combat.** Dans `WaveTest.cpp`,
-  `Water.CombatRespectsTriangleHeightBeforeAndAfterAcquisition` rejoue
-  chaque geste avec le catalogue complet et une cible en zone dans une
-  partie distincte, avant et après acquisition d’Eau. Le retour bruité
-  à 1 % et le tracé fermé à 9 % restent des traits sans ralentissement.
-  À 10 % et 20 %, le triangle affiche « Sort indisponible. » avant
-  acquisition, sans substitution, changement de sélection, découverte,
-  dépense de mana ni dégâts. Après acquisition, il ralentit la cible.
-  `Water.PrototypeRecognizesShallowTrianglesWithoutLosingLineDiagnostics`
-  conserve le cas exact (0,0) → (100,0) → (50,20) → (0,0).
-  Vérifications réussies sur cette extension avec 8/8 tests ciblés,
-  179/179 en Debug, `terminal_smoke.py` et `git diff --check`.
+  **Couverture permanente en combat conforme, sans réserve bloquante.**
+  MageReviewer a examiné en lecture seule `ca389ce..f68b29e` et le
+  complément `c51fc1e`. Le suivi (`TASKS.md`, 173–191 à cette révision)
+  concorde avec `SPELLS.md` (154–162). Dans `WaveTest.cpp` (330–383),
+  huit parties avec le catalogue complet testent chaque geste avant et
+  après acquisition d’Eau. La cible se trouve sur la base à 1 % et dans
+  la zone aux autres hauteurs. Le retour bruité à 1 % et le tracé fermé
+  à 9 % restent des traits sans ralentissement. À 10 % inclus et à 20 %,
+  le triangle affiche « Sort indisponible. » avant acquisition, sans
+  substitution, changement de sélection, découverte, dépense de mana
+  ni dégâts. Après acquisition, il ralentit la cible.
+  Les lignes 497–519 vérifient la reconnaissance des cinq hauteurs et
+  le tracé exact (0,0) → (100,0) → (50,20) → (0,0). Seul le cas à 16 %
+  reste à couvrir en combat dans la suite permanente.
+  `f68b29e` ne modifie que `WaveTest.cpp` et `TASKS.md`. Le code de jeu,
+  les seuils, les travaux tiers et le patch ignoré sont préservés.
+  En isolation, MageReviewer confirme 8/8 tests ciblés, 179/179 en Debug,
+  `terminal_smoke.py` et deux `git diff --check` réussis. Aucun test
+  supplémentaire pour le complément de fiche.
   La contre-revue précédente avait confirmé que deux tests de
   régression Eau échouaient avec l’ancien `TriangleArea`.
   Reste à évaluer en jeu le maintien du ralentissement par relances
