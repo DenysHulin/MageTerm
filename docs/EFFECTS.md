@@ -233,10 +233,11 @@ de refus (§1.5). En mode compact, le contour reste, les gouttes disparaissent.
 
 ### 5.1 Flash d’impact
 
-100 ms, attribut inverse sur le sprite de la cible : le rouge sur fond noir
-devient noir sur fond rouge. En mouvements réduits, gras au lieu d’inverse.
-Le flash ne s’ajoute pas à un autre flash sur la même entité à moins de
-500 ms d’écart.
+100 ms, sans attribut : la cible est dessinée en `White`. L’inverse (le rouge
+sur fond noir devient noir sur fond rouge) ne s’y substitue que si le Game
+Director valide les attributs. Le flash ne s’ajoute pas à un autre flash sur
+la même entité à moins de 500 ms d’écart ; les clics du joueur sur le sort de
+base ne sont pas limités, chaque coup relance l’éclair (§2).
 
 ### 5.2 Chiffre de dégâts
 
@@ -251,14 +252,16 @@ monolithe, au-dessus de son sprite. Position haute : une cellule plus haut.
 | 600–700 ms | haute | `GrayLight` |
 
 `White` sur un monstre, `RedLight` sur le monolithe. L’extinction se fait par
-la couleur, sans attribut. Un seul chiffre par entité et par tranche de 500 ms.
+la couleur, sans attribut. Un seul chiffre par entité et par tranche de 500 ms,
+sauf pour les clics du joueur sur le sort de base : chaque coup remplace le
+chiffre en cours (§2).
 
 ### 5.3 Mort d’un monstre
 
 400 ms à la dernière position affichée du monstre : 100 ms d’éclair (la cible
 est dessinée en `White`), 150 ms en `x` `GrayLight`, 150 ms en `.` `GrayDark`.
 Le monstre n’est plus dessiné par la couche des entités pendant ce temps ;
-l’effet occupe la couche « projectile ».
+l’effet occupe la couche « effets ponctuels ».
 
 ```
 t = 0–100 ms     t = 100–250 ms     t = 250–400 ms

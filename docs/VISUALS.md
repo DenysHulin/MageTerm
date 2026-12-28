@@ -33,8 +33,8 @@ où sont les monstres, que fait le monolithe, qu’a fait mon sort.
 
 ## 2. Socle technique
 
-Le socle est ce qui existe aujourd’hui, plus trois attributs que FTXUI sait
-déjà émettre. Les effets décrits dans `EFFECTS.md` ne demandent rien de plus.
+Le socle est ce qui existe aujourd’hui. Les effets décrits dans `EFFECTS.md` ne
+demandent rien de plus.
 
 - **Glyphes** : ASCII uniquement, un octet par cellule. L’API de dessin
   actuelle (`RenderHelper::drawChar`, `drawText`, `drawSprite`) travaille à
@@ -42,8 +42,9 @@ déjà émettre. Les effets décrits dans `EFFECTS.md` ne demandent rien de plus
   réécrire.
 - **Couleurs** : palette 16, couleurs nommées. Pas de 256 couleurs ni de
   truecolor dans le socle.
-- **Attributs autorisés** : gras (emphase), dim (extinction), inverse (flash
-  d’impact, 100 ms au plus).
+- **Attributs** : aucun attribut n’est requis. L’inverse est une option pour le
+  flash d’impact, si le Game Director valide les attributs ; le gras et le dim
+  ne sont pas utilisés.
 - **Attributs interdits** : clignotement, souligné, double soulignement,
   barré. Le clignotement n’est pas fiable d’un terminal à l’autre.
 - **Cadence** : la boucle tourne à environ 60 images par seconde au plus et
@@ -117,7 +118,11 @@ blanc vif et `GrayLight` le gris clair ; `GrayDark` est le gris foncé.
 | Chiffre de dégâts sur un monstre | `White` | chiffres | montée d’une cellule |
 | Chiffre de dégâts sur le monolithe | `RedLight` | chiffres | montée d’une cellule |
 | Cadre de l’arène | `GrayLight` | `+ - \|` | statique ; `RedLight` en alerte |
-| Flash d’impact | couleur de la cible | glyphe de la cible | inverse, 100 ms |
+| Flash d’impact | `White` | glyphe de la cible | 100 ms, sans attribut ; inverse en option |
+
+L’éclair est la base du flash d’impact : la cible est dessinée en `White`
+pendant 100 ms, sans attribut. L’inverse ne s’y substitue que si le Game
+Director valide les attributs.
 
 ### 4.2 En cours sur `feat/spell-progression`
 
@@ -155,7 +160,7 @@ Du fond vers l’avant :
 
 1. Cadre de l’arène.
 2. Zones (cercle de feu, triangle d’eau).
-3. Projectiles (trait du sort de base).
+3. Effets ponctuels (étincelles d’impact, mort d’un monstre).
 4. Entités : monolithe, monstres, avec leur barre de vie et leur libellé.
 5. Statuts (glyphes attachés à une entité).
 6. Sélection.
@@ -163,8 +168,9 @@ Du fond vers l’avant :
 8. Panneaux (fin de partie).
 
 La couche la plus haute gagne sur une cellule. Entre deux effets de la même
-couche, le plus récent gagne. Un projectile passe sous les entités : il
-s’arrête au bord de la cible et ne la recouvre pas.
+couche, le plus récent gagne. Un effet ponctuel passe sous les entités : les
+étincelles d’impact bordent le sprite sans le recouvrir, la mort d’un monstre
+occupe sa dernière position affichée.
 
 ## 6. Temps
 
@@ -187,7 +193,9 @@ s’arrête au bord de la cible et ne la recouvre pas.
 
 Un même effet ne se déclenche pas deux fois sur la même entité à moins de
 500 ms d’écart (chiffre, flash, alerte du cadre). Cette limite évite le
-clignotement quand plusieurs monstres attaquent le monolithe.
+clignotement quand plusieurs monstres attaquent le monolithe. Les clics du
+joueur sur le sort de base ne sont pas limités : chaque coup relance l’éclair
+et remplace le chiffre en cours (`EFFECTS.md` §2).
 
 ## 7. Confort et accessibilité
 
@@ -198,9 +206,8 @@ clignotement quand plusieurs monstres attaquent le monolithe.
   glyphes d’un effet seulement.
 - **Option « mouvements réduits »** : `MAGETERM_FX=reduced`. Le
   scintillement et la pulsation sont remplacés par la couleur la plus
-  claire, fixe ; les chiffres ne montent plus ; le trait du sort de base est
-  tracé d’un coup au lieu de progresser. Les flashs d’impact restent, en
-  gras au lieu d’inverse.
+  claire, fixe ; les chiffres ne montent plus. Les flashs d’impact restent,
+  sans attribut.
 
 ## 8. Vérification
 
@@ -255,7 +262,7 @@ signatures visuelles mais ne décide pas de leur existence :
    256 couleurs restent hors socle.
 2. Le cadre de l’arène en `GrayLight` au lieu de `White`.
 3. L’option `MAGETERM_FX=reduced`.
-4. Les identifiants de tâches T14 à T19 et V07 dans `docs/TASKS.md` (T10 à
+4. Les identifiants de tâches T14 à T21 et V07 dans `docs/TASKS.md` (T10 à
    T13 et V06 sont déjà pris sur `feat/spell-progression`).
 5. Le rattachement des effets aux sorts en cours sur
    `feat/spell-progression` (triangle d’eau, brûlure), décrits dans
