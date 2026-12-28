@@ -4,6 +4,17 @@
 > Base : `main` (80406ed) et les travaux en cours sur `feat/spell-progression` (874dd1a).
 > Date : 27 décembre 2026.
 
+Décisions validées par le Game Director le 28 décembre 2026 :
+
+1. Pas de mage sur le plateau. Le sort de base ne part d’aucune direction : le
+   trait parti du monolithe est supprimé ; le sort se manifeste par un petit
+   effet d’impact sur le monstre touché.
+2. Chaque tentative de sort montre son issue dans l’arène : réussite, réussite
+   sans effet, échec, annulation.
+
+Ces deux décisions sont appliquées dans les sections concernées ; le reste du
+document demeure une proposition à valider.
+
 Ce document fixe le cadre commun des effets visuels de MageTerm : ce qui est
 autorisé, ce qui est interdit, quelle couleur signifie quoi, dans quel ordre
 les couches se dessinent et quelles durées utiliser. Le catalogue des effets,
@@ -97,9 +108,9 @@ blanc vif et `GrayLight` le gris clair ; `GrayDark` est le gris foncé.
 | Monstre | `Red` | sprite 3 × 5, ou `m` en mode compact | statique |
 | Sélection | `Yellow` | cadre 7 × 5, ou `[ ]` | statique |
 | Tracé en cours | `White` | `*` | statique |
-| Symbole reconnu (diagnostic) | `GreenLight` | `*` | statique, puis extinction |
-| Symbole non reconnu, lancement refusé | `RedLight` | `x` | statique, puis extinction |
-| Sort normal (trait) | `White` | `-`, puis `*` | déplacement |
+| Symbole reconnu (diagnostic) | `GrayLight` | `*` | statique, puis extinction |
+| Symbole non reconnu, lancement refusé | `RedLight`, puis `GrayDark` | `x`, puis `.` | statique, puis extinction |
+| Impact du sort de base | `White`, puis `GrayDark` | `*`, puis `.` | statique, puis extinction |
 | Feu | `White`, `RedLight`, `Red`, `GrayDark` | `*`, `^`, `.` `,` | scintillement |
 | Eau | `BlueLight`, `Blue`, `GrayLight` | `*`, `/` `\` `_`, `o` | pulsation |
 | Barre de vie | `Green` sur `GrayDark` | glyphes actuels | statique |
@@ -160,8 +171,9 @@ s’arrête au bord de la cible et ne la recouvre pas.
 | Effet | Durée | Phases |
 | --- | --- | --- |
 | Symbole reconnu (diagnostic) | 1 200 ms | 900 ms visible, 300 ms d’extinction |
-| Symbole non reconnu | 600 ms | 450 ms visible, 150 ms d’extinction |
-| Trait du sort de base | 150 ms | 50 ms de départ, 100 ms de progression |
+| Refus (symbole non reconnu, sort indisponible) | 600 ms | 450 ms en `x` `RedLight`, 150 ms en `.` `GrayDark` |
+| Annulation | 300 ms | `.` `GrayDark`, sans `x` |
+| Impact du sort de base | 700 ms | éclair 100 ms, étincelles 100 ms, chiffre 700 ms |
 | Flash d’impact | 100 ms | — |
 | Chiffre de dégâts | 700 ms | 350 ms en position basse, 250 ms en position haute, 100 ms d’extinction |
 | Cercle de feu | 1 200 ms | 150 ms d’allumage, 750 ms de flamme, 300 ms d’extinction |
@@ -231,7 +243,6 @@ Sur `feat/spell-progression` (874dd1a) :
 Ces sujets relèvent du game design ou de l’UX ; le guide fournit des
 signatures visuelles mais ne décide pas de leur existence :
 
-- représentation du mage (le trait part aujourd’hui du monolithe) ;
 - affichage du mana ;
 - règles des statuts (durée, cumul, propagation). La brûlure et le gel
   existent sur `feat/spell-progression` ; le guide décrit leur affichage, pas

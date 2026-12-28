@@ -15,6 +15,21 @@ barre de vie est dessinée ici avec `#####` ; ses glyphes réels sont ceux de
 
 ## 1. Tracé du geste
 
+Toute tentative de sort se termine par une issue, visible dans l’arène, là où
+le joueur regarde, et jamais par la couleur seule.
+
+| Issue | Dans l’arène | Durée | Ligne de statut |
+| --- | --- | --- | --- |
+| Réussite | l’effet du sort (éclair, étincelles et chiffre sur la cible, ou contour de zone en couleur d’élément), puis flash et chiffre sur chaque cible touchée | selon le sort | vert : « \<Sort\> : N cibles » |
+| Réussite sans effet | contour de zone seul, couleur d’élément, sans intérieur, sans flash ni chiffre | 450 ms | jaune : « \<Sort\> : aucune cible » |
+| Échec | `x` `RedLight` immobile, sur le tracé (geste) ou sur la cellule cliquée (clic), puis `.` `GrayDark` ; aucun trait, aucun contour, aucun chiffre | 600 ms | rouge : raison |
+| Annulation | le tracé s’éteint en `.` `GrayDark` ; pas de `x` | 300 ms | gris : « Geste annule. » |
+
+Un échec ne prend jamais la couleur d’un élément et ne produit ni flash ni
+chiffre. Sans couleur, une réussite se reconnaît aux étincelles, au contour et
+aux chiffres ; un échec au `x` immobile. Les règles de jeu ne changent pas : un
+refus garde la sélection, ne lance rien, ne coûte rien, ne blesse rien.
+
 ### 1.1 Tracé en cours
 
 `*` en `White` (aujourd’hui `Cyan`), du premier point tracé jusqu’à la
@@ -30,9 +45,12 @@ annonce le sort et son résultat.
 
 | Temps | Glyphe | Couleur |
 | --- | --- | --- |
-| 0–900 ms | `*` | `GreenLight` |
-| 900–1050 ms | `*` | `Green` |
-| 1050–1200 ms | `.` | `GrayDark` |
+| 0–900 ms | `*` | `GrayLight` |
+| 900–1200 ms | `.` | `GrayDark` |
+
+Le gris veut dire « rien ne se passe » : le symbole est reconnu, sans effet. Le
+vert du tracé reconnu est remplacé par `GrayLight` ; le vert ne reste dans
+l’arène que pour la barre de vie. Aujourd’hui, le tracé reconnu est vert.
 
 ### 1.4 Symbole non reconnu
 
@@ -46,55 +64,90 @@ Aujourd’hui, le tracé reste en `*` rouge pendant 1,2 s.
 
 ### 1.5 Sort indisponible
 
-Même effet que §1.4, avec le message « Sort indisponible. ». Un geste refusé
-ne doit jamais ressembler à une réussite. Aujourd’hui, le triangle refusé
-affiche le même tracé vert de 1,2 s qu’un lancement réussi.
+Même signature que §1.4 — `x` `RedLight` pendant 450 ms, puis `.` `GrayDark`
+pendant 150 ms — avec le message « Sort indisponible. ». Un geste refusé ne
+prend jamais la couleur d’un élément et n’affiche jamais le tracé vert d’un
+lancement réussi. Aujourd’hui, le triangle refusé affiche le même tracé vert de
+1,2 s qu’un lancement réussi.
 
-## 2. Sort de base
+### 1.6 Saisie annulée
 
-Le trait part du monolithe (ou du mage, s’il est représenté plus tard) et vise
-le centre affiché de la cible.
+Clic droit, Échap, sortie du plateau ou perte de focus : le tracé s’éteint,
+sans `x`, avec le message « Geste annule. ».
+
+| Temps | Glyphe | Couleur |
+| --- | --- | --- |
+| 0–300 ms | `.` | `GrayDark` |
+
+### 1.7 Zone valide sans cible
+
+Le geste est reconnu et le sort disponible, mais aucune cible n’est dans la
+zone : contour seul, dans la couleur de l’élément, sans intérieur, sans flash
+ni chiffre. Le message « Cercle de feu : aucune cible. » l’annonce.
+
+| Temps | Contour | Intérieur |
+| --- | --- | --- |
+| 0–450 ms | contour de la zone, couleur de l’élément | — |
+
+## 2. Impact du sort de base
+
+Le sort de base n’a ni trait ni direction. Il se manifeste uniquement sur le
+monstre touché, au relâchement du clic.
 
 | Temps | Effet |
 | --- | --- |
-| 0–50 ms | `*` `White` au bord du monolithe |
-| 50–150 ms | `-` `White` progresse jusqu’au bord de la cible, sans la recouvrir |
-| 150–250 ms | flash d’impact sur la cible (§5.1) |
-| 150–850 ms | chiffre de dégâts (§5.2) |
+| 0–100 ms | éclair : la cible est dessinée en `White` ; en mode sprites, deux étincelles `*` `White` bordent le sprite à mi-hauteur (une à gauche, une à droite) |
+| 100–200 ms | les étincelles s’éteignent en `.` `GrayDark` |
+| 0–700 ms | chiffre de dégâts : montant réel précédé de `-` ; 350 ms en position basse, 250 ms en position haute, 100 ms en `GrayLight` |
+| cible tuée | mort du monstre à sa dernière position : 100 ms d’éclair, 150 ms en `x` `GrayLight`, 150 ms en `.` `GrayDark` |
 
 ```
-t = 0–50 ms                      t = 50–150 ms
+t = 0–100 ms                      t = 100–200 ms
 +-------------------------------+ +-------------------------------+
 |                               | |                               |
+|                       -20     | |                       -20     |
+|                      #####    | |                      #####    |
 |                               | |                               |
-|                        #####  | |                        #####  |
-|                               | |                               |
-|   /\                   /\_/\  | |   /\                   /\_/\  |
-|  [##]*                  o o   | |  [##]- - - - - - - - -  o o   |
-|  [##]                   \_/   | |  [##]                   \_/   |
+|               /\     /\_/\    | |               /\     /\_/\    |
+|              [##]   * o o *   | |              [##]   . o o .   |
+|              [##]     \_/     | |              [##]     \_/     |
 +-------------------------------+ +-------------------------------+
 
-t = 150–250 ms                   t = 500–750 ms
+t = 350–600 ms                    t = 600–700 ms
 +-------------------------------+ +-------------------------------+
-|                               | |                         -20   |
-|                         -20   | |                               |
-|                        #####  | |                        #####  |
+|                       -20     | |                       -20     |
 |                               | |                               |
-|   /\                   /\_/\  | |   /\                   /\_/\  |
-|  [##]                   o o   | |  [##]                   o o   |
-|  [##]                   \_/   | |  [##]                   \_/   |
+|                      #####    | |                      #####    |
+|                               | |                               |
+|               /\     /\_/\    | |               /\     /\_/\    |
+|              [##]     o o     | |              [##]     o o     |
+|              [##]     \_/     | |              [##]     \_/     |
 +-------------------------------+ +-------------------------------+
 ```
 
-Les quatre images montrent le même cadre ; la ligne du haut est la position
-haute du chiffre. À 150–250 ms, le monstre est en inverse (flash) et le
-chiffre est en position basse, au-dessus de la barre de vie. À 500 ms, le
-chiffre monte d’une cellule ; à 750 ms, il passe en dim et disparaît à
-850 ms. Le montant affiché est celui du sort ; aujourd’hui, « -20 » est écrit
-en dur.
+Les quatre images montrent le même cadre, avec le monolithe au centre de
+l’arène. À 0–100 ms, la cible est dessinée en `White` (éclair) et deux
+étincelles `*` `White` la bordent à mi-hauteur ; de 100 à 200 ms, elles
+s’éteignent en `.` `GrayDark`. Le chiffre est en position basse, au-dessus de
+la barre de vie, de 0 à 350 ms ; il monte d’une cellule de 350 à 600 ms, puis
+passe en `GrayLight` de 600 à 700 ms. Le montant affiché est le montant réel ;
+aujourd’hui, « -20 » est écrit en dur.
 
-Sans cible, aucun trait n’est tracé ; le message « Aucune cible vivante
-selectionnee. » reste seul.
+- **Position du chiffre** : au-dessus de la barre de vie en mode sprites,
+  au-dessus du glyphe en mode compact ; pour le monolithe, au-dessus de son
+  sprite.
+- **Clic sur une case vide** : avec une cible sélectionnée vivante, l’effet se
+  produit sur cette cible, où qu’elle soit ; l’effet montre où le coup a porté.
+- **Clics rapprochés** : ils ne sont pas limités ; chaque coup relance
+  l’éclair et remplace le chiffre en cours. La limite de 500 ms entre deux
+  effets sur une même entité ne s’applique pas aux clics du joueur.
+- **Aucun trait, aucune direction, aucune entité de mage.** `Magenta` reste
+  réservé aux Ténèbres.
+- **Simulation inchangée** : dégâts, sélection et cadence identiques.
+
+Sans cible vivante, l’issue est un échec : `x` `RedLight` sur la cellule
+cliquée pendant 450 ms, puis `.` `GrayDark` pendant 150 ms ; le message
+« Aucune cible vivante selectionnee. » l’accompagne.
 
 ## 3. Cercle de feu
 
@@ -191,27 +244,28 @@ Le montant réel, précédé de `-`. Position basse : au-dessus de la barre de
 vie, centré sur la cible ; en mode compact, au-dessus du glyphe ; pour le
 monolithe, au-dessus de son sprite. Position haute : une cellule plus haut.
 
-| Temps | Position | Attribut |
+| Temps | Position | Couleur |
 | --- | --- | --- |
-| 0–350 ms | basse | normal |
-| 350–600 ms | haute | normal |
-| 600–700 ms | haute | dim |
+| 0–350 ms | basse | `White` sur un monstre, `RedLight` sur le monolithe |
+| 350–600 ms | haute | `White` sur un monstre, `RedLight` sur le monolithe |
+| 600–700 ms | haute | `GrayLight` |
 
-`White` sur un monstre, `RedLight` sur le monolithe. Un seul chiffre par
-entité et par tranche de 500 ms.
+`White` sur un monstre, `RedLight` sur le monolithe. L’extinction se fait par
+la couleur, sans attribut. Un seul chiffre par entité et par tranche de 500 ms.
 
 ### 5.3 Mort d’un monstre
 
-400 ms à la dernière position affichée du monstre. Le monstre n’est plus
-dessiné par la couche des entités pendant ce temps ; l’effet occupe la couche
-« projectile ».
+400 ms à la dernière position affichée du monstre : 100 ms d’éclair (la cible
+est dessinée en `White`), 150 ms en `x` `GrayLight`, 150 ms en `.` `GrayDark`.
+Le monstre n’est plus dessiné par la couche des entités pendant ce temps ;
+l’effet occupe la couche « projectile ».
 
 ```
 t = 0–100 ms     t = 100–250 ms     t = 250–400 ms
   /\_/\            x   x              .   .
    o o               x                  .
    \_/             x   x              .   .
-  (inverse)        GrayLight          GrayDark
+  White            GrayLight          GrayDark
 ```
 
 Aujourd’hui, le monstre disparaît d’un coup.
@@ -313,11 +367,11 @@ l’eau. Aujourd’hui, il est jaune pour tous les sorts, comme la sélection.
 
 | Glyphe | Sens |
 | --- | --- |
-| `*` | étincelle, particule, tracé ; glace en marque d’état |
+| `*` | étincelle, tracé ; glace en marque d’état |
 | `^` | flamme, brûlure |
 | `o` | goutte |
 | `.` `,` | braise, extinction |
-| `-` `_` `/` `\` `\|` | traits : projectile, contours |
+| `-` `_` `/` `\` `\|` | traits : contours |
 | `x` | refus, mort |
 | `#` | bloc : monolithe, terre |
 | chiffres | dégâts |
