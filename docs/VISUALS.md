@@ -258,11 +258,11 @@ signatures visuelles mais ne décide pas de leur existence :
 
 ## 11. Points à valider
 
-1. Le socle : ASCII, palette 16, attributs gras / dim / inverse. Unicode et
-   256 couleurs restent hors socle.
+1. Le socle : ASCII, palette 16, sans attribut ; inverse en option pour le
+   flash d’impact.
 2. Le cadre de l’arène en `GrayLight` au lieu de `White`.
 3. L’option `MAGETERM_FX=reduced`.
-4. Les identifiants de tâches T14 à T21 et V07 dans `docs/TASKS.md` (T10 à
+4. Les identifiants de tâches T14 à T21 et V08 dans `docs/TASKS.md` (T10 à
    T13 et V06 sont déjà pris sur `feat/spell-progression`).
 5. Le rattachement des effets aux sorts en cours sur
    `feat/spell-progression` (triangle d’eau, brûlure), décrits dans
