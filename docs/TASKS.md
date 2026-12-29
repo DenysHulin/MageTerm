@@ -399,6 +399,21 @@ intègrent les décisions de conception et les critères de revue.
   paliers. Aucun bug reproduit. Debug, 17/17 tests de progression et 145/145
   tests au total. G04, G05 et P03 restent ouverts.
 
+### Retours visuels des sorts — issues #9 et #10 (approuvées le 29 décembre 2026)
+
+- [x] **T20 — Montrer l’issue de chaque tentative de sort.** Réussite :
+  effet du sort, éclair et chiffre réel sur chaque cible, statut vert ;
+  zone vide : contour seul 450 ms, statut jaune ; refus : `x` `RedLight`
+  450 ms puis `.` `GrayDark` 150 ms sur le tracé ou la cellule cliquée,
+  statut rouge ; annulation : `.` `GrayDark` 300 ms, « Geste annule. » ;
+  diagnostic en `GrayLight` puis `GrayDark`. Triangle d’eau acquis en
+  `BlueLight`. Tests à instants fixes dans `OutcomeTest.cpp`.
+- [x] **T21 — Remplacer le trait du sort de base par l’effet d’impact.**
+  Plus de trait depuis le monolithe : éclair 100 ms, étincelles en mode
+  sprites, chiffre réel 700 ms, mort en trois temps, clics non limités.
+  Tests à instants fixes dans `ImpactTest.cpp` ; T10 est remplacée.
+  Seul le minimum de T14 et T16 nécessaire est réalisé.
+
 ## Lecture des bilans datés
 
 Les résultats ci-dessous décrivent les scénarios exécutés à leur date.
