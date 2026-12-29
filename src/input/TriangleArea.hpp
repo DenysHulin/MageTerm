@@ -7,11 +7,12 @@ namespace Input
     struct TriangleArea
     {
         Point a, b, c;
-        // inputStep: physical distance between neighbouring input positions
-        // (one terminal cell diagonal). Closure and edge deviations up to that
-        // distance are accepted even when they exceed the relative tolerances.
+        // inputCell: physical size of one input cell (terminal: 1 x cell aspect).
+        // Ending in a neighbouring cell closes the triangle, and sides may
+        // deviate by half a cell diagonal (staircase rendering of a straight
+        // side), even beyond the relative tolerances. Zero keeps those only.
         [[nodiscard]] static std::optional<TriangleArea> fromDrawing(const Drawing& drawing,
-                                                                     float inputStep = 0.f);
+                                                                     Point inputCell = {});
         [[nodiscard]] bool contains(Point point) const;
     };
 }

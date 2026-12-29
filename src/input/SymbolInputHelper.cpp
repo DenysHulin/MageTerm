@@ -127,11 +127,11 @@ namespace Input
         references_.push_back({std::move(name), std::move(points)});
     }
 
-    void SymbolInputHelper::setInputStep(float step)
+    void SymbolInputHelper::setInputCell(Point cell)
     {
-        if (!std::isfinite(step) || step < 0)
-            throw std::invalid_argument("Invalid input step");
-        inputStep_ = step;
+        if (!std::isfinite(cell.x) || !std::isfinite(cell.y) || cell.x < 0 || cell.y < 0)
+            throw std::invalid_argument("Invalid input cell");
+        inputCell_ = cell;
     }
 
     std::optional<SymbolMatch> SymbolInputHelper::recognize(const Drawing& drawing) const
@@ -155,7 +155,7 @@ namespace Input
         // Resolve only that ambiguity geometrically, before checking availability.
         if (triangle && (!best || best->name == "triangle" || best->name == "trait"))
         {
-            if (TriangleArea::fromDrawing(drawing, inputStep_))
+            if (TriangleArea::fromDrawing(drawing, inputCell_))
                 return triangle;
             if (best && best->name == "triangle")
                 return std::nullopt;

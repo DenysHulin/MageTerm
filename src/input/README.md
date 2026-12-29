@@ -61,12 +61,15 @@ de projection ou une sortie du plateau pendant l’appui annule la capture.
 une nouvelle capture après une perte et un retour de focus. Les références sont
 conservées lors de ces opérations.
 
-`setInputStep()` indique la distance physique entre deux positions voisines
-(la diagonale d’une cellule ; `Terminal::GameView` la règle selon le rapport
-des cellules). Un triangle qui se termine ou dévie d’une cellule reste alors
-fermé, même si une cellule dépasse 10 % de son plus grand côté pour la
-fermeture ou 8 % pour les côtés. Un triangle d’une seule cellule de haut
-reste refusé. La valeur par défaut, 0, garde les seules tolérances relatives.
+`setInputCell()` indique la taille physique d’une cellule de saisie
+(`Terminal::GameView` passe 1 × rapport des cellules). Un triangle qui se
+termine dans une cellule voisine du départ, diagonale comprise, reste alors
+fermé, même si une cellule dépasse 10 % de son plus grand côté ; l’écart est
+mesuré par axe, donc deux colonnes restent ouvertes. Les côtés tolèrent une
+demi-diagonale de cellule (l’escalier d’un trait droit) en plus des 8 %, ce
+qui n’absorbe pas un quatrième côté. Un triangle haut d’au plus une diagonale
+de cellule reste refusé. La valeur par défaut, nulle, garde les seules
+tolérances relatives.
 
 Les références sont des polylignes, sans segment entre deux traits. Plusieurs
 exemples peuvent partager le même nom. Le catalogue du prototype fournit

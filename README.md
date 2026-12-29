@@ -188,9 +188,11 @@ La hauteur mesurée depuis le plus grand côté doit atteindre au moins 10 %
 de sa longueur. Sur une base de 100, une hauteur de 10 suffit, une hauteur
 de 9 est trop faible. Les écarts latéraux tolérés atteignent 8 % du plus
 grand côté et l’écart entre le début et la fin peut atteindre 10 %.
-Dans le terminal, ces deux écarts valent au moins une cellule, diagonale
-comprise : un petit triangle qui se termine ou dévie d’une cellule reste
-fermé. Un triangle d’une seule ligne de haut reste refusé.
+Dans le terminal, un petit triangle qui se termine dans une cellule voisine
+du départ, diagonale comprise, reste fermé ; deux colonnes ou deux lignes
+d’écart le laissent ouvert. Les côtés tolèrent l’escalier d’un trait droit
+(une demi-diagonale de cellule), pas un quatrième côté, même court. Un
+triangle d’une seule ligne de haut reste refusé.
 Si le tracé ressemble aussi à un trait horizontal, un triangle valide
 a priorité, même avant le déblocage. Le jeu indique alors que le sort est
 indisponible. Un simple trait reste un diagnostic.

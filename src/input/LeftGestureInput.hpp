@@ -21,8 +21,8 @@ namespace Input
                 float movementThreshold = 3.f);
 
             void addSymbol(std::string name, const Drawing& drawing);
-            void setInputStep(float step) { m_symbols.setInputStep(step); }
-            [[nodiscard]] float inputStep() const { return m_symbols.inputStep(); }
+            void setInputCell(Point cell) { m_symbols.setInputCell(cell); }
+            [[nodiscard]] Point inputCell() const { return m_symbols.inputCell(); }
             [[nodiscard]] std::optional<LeftInputAction> pointerDown(Point p, TimePoint now = Clock::now());
             void pointerMove(Point p, TimePoint now = Clock::now());
             [[nodiscard]] std::optional<LeftInputAction> pointerUp(Point p, TimePoint now = Clock::now());

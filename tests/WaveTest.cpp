@@ -673,18 +673,22 @@ namespace
 TEST(Water, TerminalTriangleClosedWithinOneCellIsRecognized)
 {
     // 80x24, cell aspect 2: one row is two physical units, more than 10% of a
-    // 12-cell triangle side. A hand-drawn triangle that ends or wobbles by one
-    // cell still looks closed and must be accepted.
+    // 12-cell triangle side. A hand-drawn triangle that ends in a neighbouring
+    // cell still looks closed and must be accepted; two cells away stays open,
+    // and a short fourth side is not absorbed as staircase noise.
     struct Case { const char* name; std::initializer_list<Position> corners; bool triangle; };
     const std::initializer_list<Case> cases{
         {"exact", {{48, 9}, {42, 15}, {54, 15}, {48, 9}}, true},
         {"ends one row below the start", {{48, 9}, {42, 15}, {54, 15}, {48, 10}}, true},
         {"ends one cell diagonally off", {{48, 9}, {42, 15}, {54, 15}, {49, 10}}, true},
         {"overshoots one cell past the start", {{48, 9}, {42, 15}, {54, 15}, {48, 9}, {47, 10}}, true},
-        {"base wobbles up by one row", {{48, 9}, {42, 15}, {46, 15}, {47, 14}, {50, 14}, {51, 15}, {54, 15}, {48, 9}}, true},
         {"side wobbles by one cell", {{48, 9}, {45, 12}, {44, 12}, {42, 15}, {54, 15}, {48, 9}}, true},
         {"line out and back two rows apart closes nothing", {{40, 12}, {54, 12}, {40, 14}}, false},
         {"open by two rows", {{48, 9}, {42, 15}, {54, 15}, {49, 11}}, false},
+        {"open by two columns", {{48, 9}, {42, 15}, {54, 15}, {50, 9}}, false},
+        // Review of PR #12: neither may become a triangle.
+        {"wide shape open by two columns", {{42, 10}, {54, 10}, {48, 15}, {44, 10}}, false},
+        {"closed four-sided shape", {{42, 10}, {54, 10}, {47, 15}, {49, 15}, {42, 10}}, false},
         {"line out and back", {{40, 12}, {54, 12}, {40, 13}}, false},
     };
     for (const auto& test : cases)

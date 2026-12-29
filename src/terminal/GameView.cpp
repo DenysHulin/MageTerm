@@ -64,10 +64,10 @@ namespace Terminal
     void GameView::setCellAspect(float value)
     {
         m_cellAspect = value;
-        // One terminal cell diagonal, in physical units: a triangle that ends
-        // or wobbles by one cell still looks closed on screen.
+        // One terminal cell in physical units: a triangle that ends in a
+        // neighbouring cell still looks closed on screen.
         if (std::isfinite(value) && value > 0.f)
-            m_input.setInputStep(std::hypot(1.f, value));
+            m_input.setInputCell({1.f, value});
     }
 
     void GameView::beginRun()
@@ -783,7 +783,7 @@ namespace Terminal
                 fail(drawing, "Sort indisponible.");
                 return;
             }
-            const auto area = Input::TriangleArea::fromDrawing(drawing, m_input.inputStep());
+            const auto area = Input::TriangleArea::fromDrawing(drawing, m_input.inputCell());
             if (!area || m_game.isLost())
             {
                 fail(drawing, "Zone d eau invalide.");

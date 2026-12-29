@@ -48,10 +48,10 @@ namespace Input
 
         [[nodiscard]] std::optional<SymbolMatch> recognize(const Drawing& drawing) const;
 
-        // Physical distance between neighbouring input positions (one terminal
-        // cell diagonal), used as a minimum closure and edge tolerance for triangles.
-        void setInputStep(float step);
-        [[nodiscard]] float inputStep() const { return inputStep_; }
+        // Physical size of one input cell (terminal: 1 x cell aspect), used
+        // for the triangle closure and side tolerances. Zero by default.
+        void setInputCell(Point cell);
+        [[nodiscard]] Point inputCell() const { return inputCell_; }
 
         // Feed only left-button presses, moves and releases. Coordinates must
         // use the same aspect ratio as references. All calls use one UI thread.
@@ -79,7 +79,7 @@ namespace Input
 
         std::chrono::milliseconds releaseTimeout_;
         float maxDistance_;
-        float inputStep_ = 0.f;
+        Point inputCell_{};
         std::vector<Reference> references_;
         Drawing drawing_;
         TimePoint strokeStart_{};
