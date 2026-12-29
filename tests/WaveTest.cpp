@@ -439,7 +439,9 @@ TEST(Water, DrawnTriangleSamplesCentersOnceAndRefreshesOnlyCurrentHits)
         EXPECT_FALSE(progress.runSpells().contains("water.triangle"));
         EXPECT_FALSE(view.hasHeldInput());
         const auto corner = view.toScreen({10, 20});
-        EXPECT_EQ(output.PixelAt(corner.x, corner.y).character, "*");
+        // A refused triangle shows the failure x, never a success stroke.
+        EXPECT_EQ(output.PixelAt(corner.x, corner.y).character, "x");
+        EXPECT_EQ(output.PixelAt(corner.x, corner.y).foreground_color, ftxui::Color::RedLight);
         EXPECT_EQ(output.ToString().find("Soutien Eau"), std::string::npos);
         clearWave(game);
         view.onUpdate(0.f, now);

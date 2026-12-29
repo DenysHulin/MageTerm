@@ -168,7 +168,7 @@ TEST(FireCircle, HitsAllEnemiesInsideAndLeavesSelectedEnemyOutsideUntouched)
     EXPECT_EQ(game.getSelectedMonster(), outside);
     output.Clear();
     view.render(output);
-    EXPECT_NE(output.ToString().find("Cercle de feu : 2 cible(s)"), std::string::npos);
+    EXPECT_NE(output.ToString().find("Cercle de feu : 2 cibles."), std::string::npos);
     view.onUpdate(0.1f, start + 2s);
     EXPECT_FLOAT_EQ(nearby.getLife(), 44.845f); // No per-frame or duplicate damage.
 }

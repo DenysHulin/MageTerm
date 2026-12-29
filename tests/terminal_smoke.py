@@ -85,7 +85,7 @@ class Session:
         release = b"\x1b[<0;45;13m"
         self.data.clear()
         os.write(self.fd, line + b"\x1b[<2;45;13M\x1b[<2;45;13m" + release)
-        self.wait(b"Dessin annule.")
+        self.wait(b"Geste annule.")
         self.data.clear()
         os.write(self.fd, line + release)
         self.wait(b"Symbole reconnu")
@@ -94,7 +94,7 @@ class Session:
         # must do nothing and the next real click must still restart the game.
         self.data.clear()
         os.write(self.fd, line + b"\x1b[O\x1b[I\x1b[<32;24;24M\x1b[<0;24;24m")
-        self.wait(b"Dessin annule.")
+        self.wait(b"Geste annule.")
         self.data.clear()
         self.click(5, 24)
         self.wait(b"Vague : 1 | Ennemis : 4")
@@ -103,7 +103,7 @@ class Session:
         # A release outside the terminal may never arrive.
         self.data.clear()
         os.write(self.fd, line + b"\x1b[O\x1b[I")
-        self.wait(b"Dessin annule.")
+        self.wait(b"Geste annule.")
         self.data.clear()
         self.click(40, 9)
         self.wait(b"Sort de base : -20 PV")

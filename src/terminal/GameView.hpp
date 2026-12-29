@@ -6,6 +6,7 @@
 #include "ArenaViewport.hpp"
 #include "../input/LeftGestureInput.hpp"
 #include "../input/CircleArea.hpp"
+#include <ftxui/screen/color.hpp>
 #include <optional>
 #include <string>
 #include <unordered_map>
@@ -80,12 +81,24 @@ namespace Terminal
             Input::LeftGestureInput m_input;
             std::unordered_map<Core::SymbolId, std::string> m_symbolLabels;
             std::unordered_map<Core::SymbolId, const Core::SpellDefinition*> m_circleSpells;
-            std::optional<Input::CircleArea> m_fireArea;
             bool m_focused = true;
             float m_layoutAspect = 2.f;
             std::optional<Input::SymbolResult> m_lastRecognition;
-            float m_traceTime = 0.f;
+            // Outcome of the last attempt drawn in the arena: glyph until fadeAt, then a GrayDark dot.
+            struct Trace
+            {
+                Input::Drawing drawing;
+                char glyph;
+                ftxui::Color color;
+                float fadeAt;
+                float duration;
+                float age = 0.f;
+            };
+            std::optional<Trace> m_trace;
+            void report(std::string message, ftxui::Color color = ftxui::Color::White);
+            void fail(Input::Drawing drawing, std::string message);
             std::string m_message = "Clique sur le monstre pour lancer le sort de base.";
+            ftxui::Color m_messageColor = ftxui::Color::White;
             // Display-only feedback on an entity hit by a spell.
             struct Hit
             {

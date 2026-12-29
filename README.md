@@ -51,9 +51,13 @@ sur les fenêtres trop petites pour l’arène si elles font au moins 32 × 3 ce
 
 Maintenir le bouton gauche et déplacer la souris dessine un symbole. Les traits
 sont réunis jusqu’à **500 ms après le dernier relâchement** : reprendre avant ce
-délai ajoute un trait au même dessin. Le tracé est visible en cyan, puis en vert
-si reconnu ou en rouge sinon. Le trait horizontal et la croix à deux traits
-restent des exemples techniques sans effet de combat.
+délai ajoute un trait au même dessin. Le tracé est visible en cyan. Chaque
+tentative se termine par une issue visible dans l’arène : l’effet du sort, avec
+un éclair et les dégâts sur chaque cible touchée ; le contour seul, brièvement,
+si la zone est vide ; un `x` rouge immobile puis un point gris en cas de refus
+(symbole non reconnu, sort indisponible, clic sans cible vivante) ; des points
+gris sans `x` après une annulation. Le trait horizontal et la croix à deux
+traits restent des exemples techniques sans effet de combat, affichés en gris.
 
 **Cercle de feu :** dessiner un cercle autour des monstres, relâcher et attendre
 500 ms. Tous les monstres dont le centre affiché se trouve dans la zone au moment

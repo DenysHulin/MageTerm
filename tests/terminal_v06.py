@@ -58,7 +58,7 @@ def clicks(session, width, height):
     assert stats(session) == (100, 1, 4)
     session.data.clear()
     os.write(session.fd, f"\x1b[<2;{cx};{cy - dy}M\x1b[<2;{cx};{cy - dy}m\x1b[<0;{cx};{cy - dy}m".encode())
-    session.wait(b"Dessin annule.")
+    session.wait(b"Geste annule.")
     assert stats(session) == (100, 1, 4)
     targets = [(cx, cy - dy), (cx + dx, cy), (cx, cy + dy), (cx - dx, cy)]
     for index, (x, y) in enumerate(targets):

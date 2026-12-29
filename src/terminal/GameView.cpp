@@ -368,6 +368,7 @@ namespace Terminal
             cancelGesture();
             m_centers.clear();
             m_hits.clear();
+            m_trace.reset();
             m_lastRecognition.reset();
         }
         m_layoutAspect = m_cellAspect;
@@ -446,7 +447,7 @@ namespace Terminal
         }
         renderHits(screen, true);
 
-        const auto drawTrace = [&](const Input::Drawing& drawing, Color color)
+        const auto drawTrace = [&](const Input::Drawing& drawing, char glyph, Color color)
         {
             for (const auto& stroke : drawing)
             {
@@ -455,32 +456,20 @@ namespace Terminal
                     const Position point{int(std::lround(stroke[i].x)),
                                          int(std::lround(stroke[i].y / m_cellAspect))};
                     if (i == 0)
-                        drawChar(screen, point, '*', color);
+                        drawChar(screen, point, glyph, color);
                     else
                         drawLine(screen,
                             {int(std::lround(stroke[i - 1].x)),
-                             int(std::lround(stroke[i - 1].y / m_cellAspect))}, point, '*', color);
+                             int(std::lround(stroke[i - 1].y / m_cellAspect))}, point, glyph, color);
                 }
             }
         };
         if (m_input.hasGesture())
-            drawTrace(m_input.drawing(), Color::Cyan);
-        else if (m_lastRecognition && m_traceTime > 0.f)
+            drawTrace(m_input.drawing(), '*', Color::Cyan);
+        else if (m_trace)
         {
-            if (m_fireArea)
-            {
-                Input::Stroke ring;
-                const auto center = m_fireArea->center();
-                for (int i = 0; i <= 64; ++i)
-                {
-                    const float angle = 2.f * std::numbers::pi_v<float> * i / 64.f;
-                    ring.push_back({center.x + m_fireArea->radiusX() * std::cos(angle),
-                                    center.y + m_fireArea->radiusY() * std::sin(angle)});
-                }
-                drawTrace({ring}, Color::Red);
-            }
-            else
-                drawTrace(m_lastRecognition->drawing, m_lastRecognition->match ? Color::Green : Color::Red);
+            const bool fading = m_trace->age >= m_trace->fadeAt;
+            drawTrace(m_trace->drawing, fading ? '.' : m_trace->glyph, fading ? Color::GrayDark : m_trace->color);
         }
 
         const int statusRow = screen.dimy() - 3;
@@ -492,7 +481,7 @@ namespace Terminal
         else if (m_input.hasGesture())
             textAt(statusRow, m_input.isPressed() ? "Dessin en cours..." : "Autre trait possible ; reconnaissance apres 500 ms.", Color::Cyan);
         else
-            textAt(statusRow, m_message);
+            textAt(statusRow, m_message, m_messageColor);
         textAt(statusRow + 1, m_game.isLost() ? "Choisir un bouton avec le clic gauche." :
                m_game.getWaveNumber() == 1 && m_game.isWaveCleared() &&
                m_progression.runSpells().contains("water.triangle")
@@ -606,9 +595,10 @@ namespace Terminal
 
     void GameView::click(Position mouse)
     {
+        const Input::Drawing cell{{{float(mouse.x), float(mouse.y) * m_cellAspect}}};
         if (!m_progression.runSpells().contains("basic"))
         {
-            m_message = "Sort indisponible.";
+            fail(cell, "Sort indisponible.");
             return;
         }
         Core::Monster* closest = nullptr;
@@ -636,10 +626,23 @@ namespace Terminal
         {
             m_progression.onWaveCleared(m_game);
             addHit(*selected, target, lifeBefore, true);
-            m_message = "Sort de base : -20 PV sur la cible.";
+            report("Sort de base : -20 PV sur la cible.", Render::Color::Green);
         }
         else
-            m_message = "Aucune cible vivante selectionnee.";
+            fail(cell, "Aucune cible vivante selectionnee.");
+    }
+
+    void GameView::report(std::string message, Render::Color color)
+    {
+        m_message = std::move(message);
+        m_messageColor = color;
+    }
+
+    void GameView::fail(Input::Drawing drawing, std::string message)
+    {
+        // A refusal never takes an element color: static x, then a dark dot.
+        m_trace = Trace{std::move(drawing), 'x', Render::Color::RedLight, 0.45f, 0.6f};
+        report(std::move(message), Render::Color::Red);
     }
 
     void GameView::addHit(const Core::Destructible& target, Position position, float lifeBefore, bool sparks)
@@ -715,105 +718,156 @@ namespace Terminal
 
     void GameView::process(std::optional<Input::LeftInputAction> action)
     {
+        using Render::Color;
         if (!action)
             return;
-        m_fireArea.reset();
+        m_trace.reset();
         if (const auto* tap = std::get_if<Input::Click>(&*action))
         {
             m_lastRecognition.reset();
             click({int(std::lround(tap->position.x)), int(std::lround(tap->position.y / m_cellAspect))});
+            return;
         }
-        else
+        m_lastRecognition = std::move(std::get<Input::SymbolResult>(*action));
+        const auto& drawing = m_lastRecognition->drawing;
+        if (!m_lastRecognition->match)
         {
-            m_lastRecognition = std::move(std::get<Input::SymbolResult>(*action));
-            m_traceTime = 1.2f;
-            m_message = m_lastRecognition->match
-                ? "Symbole reconnu : " + m_symbolLabels.at(m_lastRecognition->match->name) + " (test, sans effet)."
-                : "Symbole non reconnu. Dessine plus grand ou recommence.";
-            if (m_lastRecognition->match)
+            fail(drawing, "Symbole non reconnu. Dessine plus grand ou recommence.");
+            return;
+        }
+        // Records life before an area cast so each hit target gets a flash and its real number.
+        struct Target { Core::Destructible* entity; Position position; float life; };
+        const auto showHits = [&](const std::vector<Target>& targets)
+        {
+            for (const auto& target : targets)
+                addHit(*target.entity, target.position, target.life, false);
+        };
+        if (m_lastRecognition->match->name == "triangle" && m_catalog.findSpell("water.triangle"))
+        {
+            if (!m_progression.runSpells().contains("water.triangle"))
             {
-                if (m_lastRecognition->match->name == "triangle" && m_catalog.findSpell("water.triangle"))
+                fail(drawing, "Sort indisponible.");
+                return;
+            }
+            const auto area = Input::TriangleArea::fromDrawing(drawing);
+            if (!area || m_game.isLost())
+            {
+                fail(drawing, "Zone d eau invalide.");
+                return;
+            }
+            // Project simulation centers without cell rounding or sprite separation.
+            const auto origin = toScreen(Core::Arena::center);
+            std::vector<Core::Destructible*> firstTouches;
+            std::vector<Target> hits;
+            std::vector<const Core::Monster*> frozen;
+            for (const auto& monster : m_game.getMonsters())
+            {
+                const auto x = origin.x + (monster->centerX() - Core::Arena::center.x) * m_viewport.scaleX();
+                const auto y = origin.y + (monster->centerY() - Core::Arena::center.y) * m_viewport.scaleY();
+                if (monster->isAlive() && area->contains({float(x), float(y * m_cellAspect)}))
                 {
-                    if (!m_progression.runSpells().contains("water.triangle"))
+                    // Only a monster that is not already frozen takes the hit.
+                    if (!monster->isSlowed())
                     {
-                        m_message = "Sort indisponible.";
-                        return;
+                        firstTouches.push_back(monster.get());
+                        hits.push_back({monster.get(), displayedCenter(*monster), monster->getLife()});
                     }
-                    const auto area = Input::TriangleArea::fromDrawing(m_lastRecognition->drawing);
-                    if (!area || m_game.isLost())
-                        return;
-                    // Project simulation centers without cell rounding or sprite separation.
-                    const auto origin = toScreen(Core::Arena::center);
-                    std::vector<Core::Destructible*> firstTouches;
-                    std::vector<const Core::Monster*> frozen;
-                    for (const auto& monster : m_game.getMonsters())
-                    {
-                        const auto x = origin.x + (monster->centerX() - Core::Arena::center.x) * m_viewport.scaleX();
-                        const auto y = origin.y + (monster->centerY() - Core::Arena::center.y) * m_viewport.scaleY();
-                        if (monster->isAlive() && area->contains({float(x), float(y * m_cellAspect)}))
-                        {
-                            // Only a monster that is not already frozen takes the hit.
-                            if (!monster->isSlowed())
-                                firstTouches.push_back(monster.get());
-                            monster->applyWaterSlow();
-                            frozen.push_back(monster.get());
-                        }
-                    }
-                    // Free water hit: 10 water damage, no burn, no mana cost.
-                    const auto touched = m_game.castAreaSpell(Core::Spell{{10.f, Core::Damage::Water}}, firstTouches);
-                    m_progression.onWaveCleared(m_game);
-                    const auto frozenAlive = std::count_if(frozen.begin(), frozen.end(),
-                        [](const Core::Monster* monster) { return monster->isAlive(); });
-                    m_message = "Soutien Eau : " + std::to_string(frozenAlive) + " monstre(s) gele(s), "
-                        + std::to_string(touched) + " touche(s).";
-                    return;
-                }
-                const auto effect = m_circleSpells.find(m_lastRecognition->match->name);
-                if (effect != m_circleSpells.end())
-                {
-                    const auto& definition = *effect->second;
-                    if (!m_progression.runSpells().contains(definition.id))
-                    {
-                        m_message = "Sort indisponible.";
-                        return;
-                    }
-                    m_fireArea = Input::CircleArea::fromDrawing(m_lastRecognition->drawing);
-                    if (!m_fireArea)
-                    {
-                        m_message = "Zone de feu invalide.";
-                        return;
-                    }
-                    std::vector<Core::Destructible*> targets;
-                    for (const auto& monster : m_game.getMonsters())
-                    {
-                        const auto position = displayedCenter(*monster);
-                        if (monster->isAlive() && m_fireArea->contains(
-                                {float(position.x), float(position.y) * m_cellAspect}))
-                            targets.push_back(monster.get());
-                    }
-                    const auto monolithe = toScreen(m_game.getMonolithe().getPosition());
-                    if (m_fireArea->contains({float(monolithe.x), float(monolithe.y) * m_cellAspect}))
-                        targets.push_back(&m_game.getMonolithe());
-                    const auto spell = definition.circleDamage->makeSpell(m_lastRecognition->drawingDuration);
-                    const auto hits = m_game.castAreaSpell(spell, targets);
-                    m_progression.onWaveCleared(m_game);
-                    m_message = definition.label + " : " + std::to_string(hits) + " cible(s) touchee(s).";
+                    monster->applyWaterSlow();
+                    frozen.push_back(monster.get());
                 }
             }
+            // Free water hit: 10 water damage, no burn, no mana cost.
+            const auto touched = m_game.castAreaSpell(Core::Spell{{10.f, Core::Damage::Water}}, firstTouches);
+            m_progression.onWaveCleared(m_game);
+            if (frozen.empty())
+            {
+                m_trace = Trace{drawing, '*', Color::BlueLight, 0.45f, 0.45f};
+                report("Soutien Eau : aucune cible.", Color::Yellow);
+                return;
+            }
+            if (touched > 0)
+                showHits(hits);
+            const auto frozenAlive = std::count_if(frozen.begin(), frozen.end(),
+                [](const Core::Monster* monster) { return monster->isAlive(); });
+            m_trace = Trace{drawing, '*', Color::BlueLight, 1.2f, 1.2f};
+            report("Soutien Eau : " + std::to_string(frozenAlive) + " monstre(s) gele(s), "
+                + std::to_string(touched) + " touche(s).", Color::Green);
+            return;
         }
+        const auto effect = m_circleSpells.find(m_lastRecognition->match->name);
+        if (effect == m_circleSpells.end())
+        {
+            // Diagnostic symbol: recognised, without effect.
+            m_trace = Trace{drawing, '*', Color::GrayLight, 0.9f, 1.2f};
+            report("Symbole reconnu : " + m_symbolLabels.at(m_lastRecognition->match->name) + " (test, sans effet).");
+            return;
+        }
+        const auto& definition = *effect->second;
+        if (!m_progression.runSpells().contains(definition.id))
+        {
+            fail(drawing, "Sort indisponible.");
+            return;
+        }
+        const auto area = Input::CircleArea::fromDrawing(drawing);
+        if (!area)
+        {
+            fail(drawing, "Zone de feu invalide.");
+            return;
+        }
+        std::vector<Core::Destructible*> targets;
+        std::vector<Target> hits;
+        for (const auto& monster : m_game.getMonsters())
+        {
+            const auto position = displayedCenter(*monster);
+            if (monster->isAlive() && area->contains({float(position.x), float(position.y) * m_cellAspect}))
+            {
+                targets.push_back(monster.get());
+                hits.push_back({monster.get(), position, monster->getLife()});
+            }
+        }
+        auto& monolithe = m_game.getMonolithe();
+        const auto center = toScreen(monolithe.getPosition());
+        if (area->contains({float(center.x), float(center.y) * m_cellAspect}))
+        {
+            targets.push_back(&monolithe);
+            if (monolithe.isAlive())
+                hits.push_back({&monolithe, center, monolithe.getLife()});
+        }
+        const auto spell = definition.circleDamage->makeSpell(m_lastRecognition->drawingDuration);
+        const auto count = m_game.castAreaSpell(spell, targets);
+        m_progression.onWaveCleared(m_game);
+        Input::Stroke ring;
+        for (int i = 0; i <= 64; ++i)
+        {
+            const float angle = 2.f * std::numbers::pi_v<float> * i / 64.f;
+            ring.push_back({area->center().x + area->radiusX() * std::cos(angle),
+                            area->center().y + area->radiusY() * std::sin(angle)});
+        }
+        if (count == 0)
+        {
+            m_trace = Trace{{ring}, '*', Color::Red, 0.45f, 0.45f};
+            report(definition.label + " : aucune cible.", Color::Yellow);
+            return;
+        }
+        showHits(hits);
+        m_trace = Trace{{ring}, '*', Color::Red, 1.2f, 1.2f};
+        report(definition.label + " : " + std::to_string(count) + (count == 1 ? " cible." : " cibles."), Color::Green);
     }
 
     bool GameView::cancelGesture()
     {
         const bool held = hasHeldInput();
+        auto drawing = m_input.hasGesture() ? std::optional{m_input.drawing()} : std::nullopt;
         const bool active = m_input.cancel() || m_pressedButton.has_value();
         m_pressedButton.reset();
         m_buttonBlocked |= held;
         m_lastRecognition.reset();
-        m_fireArea.reset();
-        m_traceTime = 0.f;
+        m_trace.reset();
+        // A cancelled stroke fades out without an x.
+        if (drawing)
+            m_trace = Trace{std::move(*drawing), '.', Render::Color::GrayDark, 0.f, 0.3f};
         if (active)
-            m_message = "Dessin annule.";
+            report("Geste annule.", Render::Color::GrayLight);
         return active;
     }
 
@@ -832,14 +886,16 @@ namespace Terminal
 
     void GameView::onUpdate(float deltaTime, Input::LeftGestureInput::TimePoint now)
     {
+        // Age existing feedback first: an outcome produced by this update starts at zero.
+        if (m_trace && (m_trace->age += deltaTime) >= m_trace->duration)
+            m_trace.reset();
+        for (auto& hit : m_hits)
+            hit.age += deltaTime;
+        std::erase_if(m_hits, [](const Hit& hit) { return hit.age >= hitDuration; });
         if (m_focused && !m_game.isLost() && !m_titleOpen)
             process(m_input.update(now));
         if (!m_titleOpen)
             m_progression.onWaveCleared(m_game);
-        m_traceTime = std::max(0.f, m_traceTime - deltaTime);
-        for (auto& hit : m_hits)
-            hit.age += deltaTime;
-        std::erase_if(m_hits, [](const Hit& hit) { return hit.age >= hitDuration; });
     }
 
     void GameView::restart()
@@ -854,6 +910,7 @@ namespace Terminal
         m_wantsQuit = false;
         beginRun();
         m_hits.clear();
-        m_message = "Clique sur le monstre pour lancer le sort de base.";
+        m_trace.reset();
+        report("Clique sur le monstre pour lancer le sort de base.");
     }
 }
