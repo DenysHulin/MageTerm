@@ -40,8 +40,10 @@ demandent rien de plus.
   actuelle (`RenderHelper::drawChar`, `drawText`, `drawSprite`) travaille à
   l’octet ; un caractère Unicode ou large ne peut pas être dessiné sans la
   réécrire.
-- **Couleurs** : palette 16, couleurs nommées. Pas de 256 couleurs ni de
-  truecolor dans le socle.
+- **Couleurs** : palette 16, plus deux couleurs indexées 256 pour le feu
+  (`ftxui::Color::Indexed(208)` orange et `Indexed(214)` orange clair). Pas de
+  truecolor. Un terminal limité à 16 couleurs affiche l’approximation de son
+  terminal.
 - **Attributs** : aucun attribut n’est requis. L’inverse est une option pour le
   flash d’impact, si le Game Director valide les attributs ; le gras et le dim
   ne sont pas utilisés.
@@ -71,9 +73,9 @@ signatures : une couleur, un glyphe ou une forme, un mouvement. En monochrome,
 le jeu reste jouable.
 
 **R3 — Dans l’arène, une couleur a un seul sens.** Le cyan est au monolithe,
-le rouge aux monstres, le jaune à la sélection, le blanc au geste en cours.
-Les couleurs d’état (vert, rouge, jaune) restent dans les messages et les
-panneaux, hors de l’arène.
+le rouge aux monstres et au refus, l’orange au feu, le jaune à la sélection,
+le blanc au geste en cours. Les couleurs d’état (vert, rouge, jaune) restent
+dans les messages et les panneaux, hors de l’arène.
 
 **R4 — Le temps est une fonction.** Un effet est une fonction pure du temps
 écoulé depuis son déclenchement et de ses paramètres. Aucun effet ne dépend
@@ -112,7 +114,7 @@ blanc vif et `GrayLight` le gris clair ; `GrayDark` est le gris foncé.
 | Symbole reconnu (diagnostic) | `GrayLight` | `*` | statique, puis extinction |
 | Symbole non reconnu, lancement refusé | `RedLight`, puis `GrayDark` | `x`, puis `.` | statique, puis extinction |
 | Impact du sort de base | `White`, puis `GrayDark` | `*`, puis `.` | statique, puis extinction |
-| Feu | `White`, `RedLight`, `Red`, `GrayDark` | `*`, `^`, `.` `,` | scintillement |
+| Feu | `White`, `Indexed(208)`, `Indexed(214)`, `GrayDark` | `*`, `^`, `.` `,` | scintillement |
 | Eau | `BlueLight`, `Blue`, `GrayLight` | `*`, `/` `\` `_`, `o` | pulsation |
 | Barre de vie | `Green` sur `GrayDark` | glyphes actuels | statique |
 | Chiffre de dégâts sur un monstre | `White` | chiffres | montée d’une cellule |
@@ -128,7 +130,7 @@ Director valide les attributs.
 
 | Rôle | Couleur | Glyphe | Mouvement |
 | --- | --- | --- | --- |
-| Brûlure | `RedLight` | `^` | scintillement, 4 alternances par seconde |
+| Brûlure | `Indexed(208)`, alternant avec `Indexed(214)` | `^` | scintillement, 4 alternances par seconde |
 | Gel | `BlueLight` | `*` | statique |
 
 ### 4.3 Réservations
@@ -139,7 +141,7 @@ seront confirmées quand le contenu existera.
 
 | Élément | Couleur | Glyphes | Statut associé | Marque du statut |
 | --- | --- | --- | --- | --- |
-| Feu | `RedLight`, `Red` | `^` `*` | Brûlure | `^` |
+| Feu | `Indexed(208)`, `Indexed(214)` | `^` `*` | Brûlure | `^` |
 | Eau | `Blue`, `BlueLight` | `o` | Mouillé | `o` |
 | Terre | `Green` | `#` | Assommé | `#` |
 | Air | `GrayLight`, `White` | `-` `'` | Statique | `-` |
@@ -258,8 +260,8 @@ signatures visuelles mais ne décide pas de leur existence :
 
 ## 11. Points à valider
 
-1. Le socle : ASCII, palette 16, sans attribut ; inverse en option pour le
-   flash d’impact.
+1. Le socle : ASCII, palette 16, sans attribut, plus l’orange indexé 256 du
+   feu ; inverse en option pour le flash d’impact.
 2. Le cadre de l’arène en `GrayLight` au lieu de `White`.
 3. L’option `MAGETERM_FX=reduced`.
 4. Les identifiants de tâches T14 à T21 et V08 dans `docs/TASKS.md` (T10 à
