@@ -4,6 +4,8 @@
 
 - [Vision du jeu](docs/VISION.md) : intentions, boucle de jeu et décisions à préciser.
 - [Tâches de réalisation](docs/TASKS.md) : travail restant et critères de validation.
+- [Direction visuelle et règles des effets](docs/VISUALS.md) : socle technique, règles, palette sémantique, couches et durées des effets.
+- [Catalogue des effets visuels](docs/EFFECTS.md) : effets sort par sort, avec leurs storyboards ASCII.
 
 ## Prototype actuel
 
