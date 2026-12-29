@@ -6,6 +6,7 @@
 #include <ftxui/screen/terminal.hpp>
 #include <gtest/gtest.h>
 #include <string>
+#include <tuple>
 
 namespace
 {
@@ -280,5 +281,64 @@ TEST(BurnView, BurningMonolithCarriesTheMarkRightOfItsSpriteAndFlashesOnEachPuls
         EXPECT_EQ(row(output, {c.x, c.y - 2}, 2), "-2");
         EXPECT_EQ(color(output, {c.x, c.y - 2}), ftxui::Color::RedLight);
         EXPECT_EQ(output.PixelAt(c.x + 2, c.y - 1).character, "^");
+    }
+}
+
+TEST(BurnView, PulseThatDestroysTheMonolithFlashesAndShowsItsNumberBeforeThePanel)
+{
+    for (const auto size : {sprites, compact})
+    {
+        SCOPED_TRACE(size.width);
+        Fixture f{size};
+        auto& monolithe = f.game.getMonolithe();
+        monolithe.onTakingDamage({68.f, Core::Damage::Normal}); // 32 PV: the impact leaves 2.
+        f.ignite(monolithe);
+        ASSERT_FLOAT_EQ(monolithe.getLife(), 2.f);
+        const auto c = f.view.toScreen(monolithe.getPosition());
+        f.step(.99f);
+        f.render();
+        f.step(.01f);
+        ASSERT_TRUE(f.game.isLost());
+
+        f.view.onUpdate(.05f);
+        auto output = f.render();
+        EXPECT_EQ(output.ToString().find("PARTIE TERMINEE"), std::string::npos);
+        EXPECT_EQ(color(output, {c.x - 1, c.y}), ftxui::Color::White);
+        EXPECT_EQ(row(output, {c.x, c.y - 2}, 2), "-2");
+        EXPECT_EQ(color(output, {c.x, c.y - 2}), ftxui::Color::RedLight);
+        EXPECT_EQ(output.PixelAt(c.x + 2, c.y - 1).character, " "); // The burn is over.
+
+        f.view.onUpdate(.25f); // 300 ms: destroyed sprite, number still shown, no panel yet.
+        output = f.render();
+        EXPECT_EQ(output.ToString().find("PARTIE TERMINEE"), std::string::npos);
+        EXPECT_EQ(color(output, {c.x - 1, c.y}), ftxui::Color::GrayDark);
+        EXPECT_EQ(row(output, {c.x, c.y - 2}, 2), "-2");
+
+        f.view.onUpdate(.3f); // 600 ms: the end-of-game panel takes over.
+        output = f.render();
+        EXPECT_NE(output.ToString().find("PARTIE TERMINEE"), std::string::npos);
+    }
+}
+
+TEST(BurnView, FractionalPulseDamageIsRoundedLikeSpellNumbers)
+{
+    for (const auto size : {sprites, compact})
+    {
+        for (const auto& [resistance, life, number] : std::initializer_list<std::tuple<float, float, const char*>>{
+                 {25.f, 36.f, "-2"},  // 1.5 removed, shown -2.
+                 {50.f, 44.f, "-1"}}) // 1 removed.
+        {
+            SCOPED_TRACE(std::to_string(size.width) + " / " + std::to_string(resistance));
+            Fixture f{size};
+            f.target.setResistance(Core::Damage::Fire, resistance);
+            f.ignite(f.target);
+            f.step(.99f);
+            f.render();
+            f.step(.01f);
+            f.step(.05f);
+            const auto output = f.render();
+            EXPECT_FLOAT_EQ(f.target.getLife(), life);
+            EXPECT_EQ(row(output, {f.center().x, f.numberRow()}, 2), number);
+        }
     }
 }

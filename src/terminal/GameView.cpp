@@ -23,6 +23,8 @@ namespace Terminal
         };
         constexpr float flashDuration = 0.1f;
         constexpr float hitDuration = 0.7f;
+        // docs/EFFECTS.md 5.5: the end-of-game panel waits 600 ms after a hit destroys the monolith.
+        constexpr float destructionDuration = 0.6f;
         // Owner decision: a successful fire circle is orange so it never reads as a red failure.
         // docs/VISUALS.md: Indexed(208) orange, flickering with Indexed(214) every 125 ms.
         // FTXUI 5 spells Indexed(n) as Palette256(n). On a 16-colour terminal FTXUI
@@ -374,7 +376,7 @@ namespace Terminal
         configureButtons({screen.dimx(), screen.dimy()});
         if (m_game.isLost() && !m_summaryVisible)
             cancelGesture();
-        m_summaryVisible = m_game.isLost();
+        m_summaryVisible = m_game.isLost() && !isDestructionPlaying();
         const auto previous = m_viewport.bounds();
         const bool wasReady = m_ready;
         m_viewport.layout({screen.dimx(), screen.dimy()}, m_cellAspect);
@@ -454,7 +456,7 @@ namespace Terminal
         const auto monolithePosition = toScreen(monolithe.getPosition());
         renderHits(screen, false);
         drawSprite(screen, {monolithePosition.x - 2, monolithePosition.y - 1}, monolitheSprite,
-                   !monolithe.isAlive() ? Color::GrayDark : isFlashing(monolithe) ? Color::White : Color::Cyan);
+                   isFlashing(monolithe) ? Color::White : !monolithe.isAlive() ? Color::GrayDark : Color::Cyan);
         if (!m_compact)
             drawText(screen, {monolithePosition.x - 4, monolithePosition.y + 2}, "MONOLITHE");
 
@@ -704,6 +706,13 @@ namespace Terminal
     {
         return std::any_of(m_hits.begin(), m_hits.end(),
             [&](const Hit& hit) { return hit.target == &target && hit.age < flashDuration; });
+    }
+
+    bool GameView::isDestructionPlaying() const
+    {
+        const auto* monolithe = &m_game.getMonolithe();
+        return std::any_of(m_hits.begin(), m_hits.end(), [&](const Hit& hit)
+            { return hit.target == monolithe && hit.killed && hit.age < destructionDuration; });
     }
 
     void GameView::renderHits(ftxui::Screen& screen, bool numbers)
