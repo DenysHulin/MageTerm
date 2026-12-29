@@ -413,7 +413,7 @@ namespace Terminal
             textAt(3, "Progression non enregistree ; fichier existant conserve.", Color::Yellow);
 
         drawRect(screen, arena);
-        if (m_trace && m_trace->embers && !m_compact)
+        if (m_trace && m_trace->embers && !m_compact && !m_input.hasGesture())
         {
             // Fixed embers below the entities: positions depend on the cell only, 8 at most.
             const auto& area = *m_trace->embers;

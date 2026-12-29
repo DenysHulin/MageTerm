@@ -433,6 +433,14 @@ TEST(Outcome, SpriteCircleFillsItsInteriorOnlyWhenItHitsTargets)
         EXPECT_LE(embers, 8);
         // Embers stay below the entity: the sprite is drawn on top.
         EXPECT_EQ(output.PixelAt(center.x - 2, center.y - 1).character, "/");
+        // A new gesture hides the effect: embers follow the outline.
+        mouse(view, {center.x - 20, center.y}, true, 1000ms);
+        mouse(view, {center.x - 20, center.y + 6}, true, 1010ms);
+        ASSERT_TRUE(view.hasHeldInput());
+        output = render(view, size);
+        EXPECT_EQ(count(output, view.getArenaBounds(), "*", ftxui::Color::Red), 0);
+        EXPECT_EQ(embersInside(output, center, 12.f), 0);
+        view.cancelGesture();
         view.onUpdate(1.f); // 1300 ms: the effect is over
         output = render(view, size);
         EXPECT_EQ(embersInside(output, center, 12.f), 0);
