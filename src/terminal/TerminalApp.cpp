@@ -6,6 +6,7 @@
 #include <ftxui/component/loop.hpp>
 #include <ftxui/component/screen_interactive.hpp>
 #include <ftxui/dom/node.hpp>
+#include <ftxui/screen/terminal.hpp>
 
 #include <algorithm>
 #include <charconv>
@@ -60,6 +61,11 @@ namespace Terminal
         auto screen = ftxui::ScreenInteractive::Fullscreen();
         screen.TrackMouse();
         const auto quit = screen.ExitLoopClosure();
+        const auto syncProjection = [&]
+        {
+            const auto size = ftxui::Terminal::Size();
+            view.syncProjection({size.dimx, size.dimy}, terminalCellAspect());
+        };
         auto component = ftxui::Renderer([&] { return std::make_shared<GameFrame>(view); });
         component |= ftxui::CatchEvent([&](ftxui::Event event)
         {
@@ -94,6 +100,8 @@ namespace Terminal
             }
             if (event.is_mouse())
             {
+                // A resize may not be drawn yet: never resolve input with a stale projection.
+                syncProjection();
                 if (event.mouse().button == ftxui::Mouse::Left && !view.hasHeldInput() && isDrag(event.input()))
                     return true;
                 const bool consumed = view.onMouse(event.mouse());
@@ -112,6 +120,8 @@ namespace Terminal
             const auto now = std::chrono::steady_clock::now();
             const float deltaTime = std::min(0.1f, std::chrono::duration<float>(now - previous).count());
             previous = now;
+            // Before the gesture deadline: the next render may come too late.
+            syncProjection();
             if (view.isPlaying())
                 game.onUpdate(deltaTime);
             view.onUpdate(deltaTime);

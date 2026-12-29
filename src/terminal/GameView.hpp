@@ -46,6 +46,8 @@ namespace Terminal
             [[nodiscard]] Position monsterToScreen(Position world) const;
             [[nodiscard]] Rect getArenaBounds() const { return m_viewport.bounds(); }
             void setCellAspect(float value);
+            // Lays the arena out for this terminal; a changed projection cancels the gesture.
+            void syncProjection(Size terminal, float cellAspect);
 
         private:
             void layoutMonsters();

@@ -638,3 +638,59 @@ TEST(FireCircle, OnlyDeadTargetsDisplayZeroHealth)
         EXPECT_NE(output.ToString().find(monolith ? "Monolithe : 0/100 PV" : "Cible : aucune"), std::string::npos);
     }
 }
+
+TEST(FireCircle, ProjectionChangeBeforeDeadlineCancelsPendingCircle)
+{
+    // Issue #15: the deadline or a new press can be processed before the
+    // render that notices a resize. Neither may resolve the stale gesture.
+    struct Change { Size terminal; float aspect; bool pressBeforeRender; };
+    for (const auto change : {Change{{96, 24}, 2.f, false}, Change{{80, 24}, 2.2f, false},
+                              Change{{96, 24}, 2.f, true}, Change{{80, 24}, 2.2f, true}})
+    {
+        SCOPED_TRACE(change.terminal.width);
+        SCOPED_TRACE(change.aspect);
+        SCOPED_TRACE(change.pressBeforeRender);
+        Core::Game game;
+        Terminal::GameView view{game};
+        view.setCellAspect(2.f);
+        auto output = screen();
+        view.render(output);
+        drawCircle(view, view.toScreen(Core::Arena::center), 12, 0, false, 500);
+        view.syncProjection(change.terminal, change.aspect);
+        if (!change.pressBeforeRender)
+        {
+            view.onUpdate(.1f, start + 2000ms);
+            EXPECT_EQ(game.getCastAttempts(), 0u);
+            EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 100.f);
+            for (const auto& monster : game.getMonsters())
+                EXPECT_TRUE(monster->isAlive());
+            auto resized = ftxui::Screen::Create(ftxui::Dimension::Fixed(change.terminal.width),
+                                                 ftxui::Dimension::Fixed(change.terminal.height));
+            view.setCellAspect(change.aspect);
+            view.render(resized);
+        }
+        // The next drawing stands alone: it does not extend the stale one.
+        drawCircle(view, view.toScreen(Core::Arena::center), 12, 3000, false, 1000);
+        view.onUpdate(.1f, start + 5000ms);
+        ASSERT_TRUE(view.getLastRecognition());
+        EXPECT_EQ(view.getLastRecognition()->drawingDuration, 1000ms);
+        EXPECT_EQ(game.getCastAttempts(), 1u);
+        EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 65.f);
+    }
+}
+
+TEST(FireCircle, UnchangedProjectionKeepsPendingCircle)
+{
+    Core::Game game;
+    Terminal::GameView view{game};
+    view.setCellAspect(2.f);
+    auto output = screen();
+    view.render(output);
+    drawCircle(view, view.toScreen(Core::Arena::center), 12, 0, false, 500);
+    view.syncProjection({80, 24}, 2.f);
+    view.onUpdate(.1f, start + 2000ms);
+    view.syncProjection({80, 24}, 2.f);
+    view.onUpdate(.1f, start + 2100ms);
+    EXPECT_EQ(game.getCastAttempts(), 1u);
+    EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 67.5f);
+}

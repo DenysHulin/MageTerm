@@ -122,6 +122,16 @@ class Session:
                 self.wait(b"Monolithe : 68/100 PV", b"Monolithe : 67/100 PV")
         self.wait(b"PARTIE TERMINEE")
 
+    def resize_while_stopped(self, width, height):
+        # Suspension orders the events: on resume, the 500 ms deadline is due
+        # before the render that sees the new size.
+        os.kill(self.pid, signal.SIGSTOP)
+        os.waitpid(self.pid, os.WUNTRACED)
+        fcntl.ioctl(self.fd, termios.TIOCSWINSZ, struct.pack("HHHH", height, width, 0, 0))
+        time.sleep(0.6)
+        self.data.clear()
+        os.kill(self.pid, signal.SIGCONT)
+
     def exit(self):
         until = time.monotonic() + 4
         while time.monotonic() < until:
@@ -143,6 +153,34 @@ class Session:
             os.kill(self.pid, signal.SIGKILL)
             os.waitpid(self.pid, 0)
         os.close(self.fd)
+
+
+def resize(binary, directory):
+    """Issue 15: a resize cancels a pending drawing even if the deadline comes first."""
+    resized = Session(binary, directory)
+    try:
+        resized.wait(b"Jouer pour lancer une nouvelle partie.")
+        resized.data.clear()
+        resized.click(5, 24)
+        resized.wait(b"Vague : 1 | Ennemis : 4")
+        resized.data.clear()
+        resized.circle()
+        resized.wait(b"Autre trait possible")
+        resized.resize_while_stopped(96, 24)
+        resized.wait(b"Geste annule.")
+        time.sleep(0.6)
+        resized.wait(b"Monolithe : 100/100 PV")
+        resized.wait(b"Vague : 1 | Ennemis : 4")
+        assert b"Cercle de feu :" not in resized.data
+        # Back to the original layout, the same circle casts once.
+        fcntl.ioctl(resized.fd, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 80, 0, 0))
+        time.sleep(0.3)
+        resized.data.clear()
+        resized.circle()
+        resized.wait(b"Cercle de feu : 5 cibles.")
+        resized.wait(b"Vague : 1 | Ennemis : 0")
+    finally:
+        resized.close()
 
 
 def run(binary):
@@ -248,7 +286,9 @@ def run(binary):
         finally:
             protected.close()
 
-    print("Terminal OK: title, empty/known grimoire, Play, wave transition, water unlock and cast, cancellation, focus drag, fire damage, defeat, mouse navigation, fresh run and protected future save.")
+        resize(binary, directory)
+
+    print("Terminal OK: title, empty/known grimoire, Play, wave transition, water unlock and cast, cancellation, focus drag, fire damage, defeat, mouse navigation, fresh run, protected future save and resize cancellation.")
 
 
 if __name__ == "__main__":
