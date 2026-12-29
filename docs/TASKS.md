@@ -421,6 +421,19 @@ intègrent les décisions de conception et les critères de revue.
   suggestion, appliquée dans `0b2eb57` (non revu). 197/197 tests CTest Debug,
   `terminal_smoke.py` et `git diff --check` réussis. L’essai en jeu par le
   propriétaire reste à faire.
+- [x] **Retour du propriétaire du 29 décembre 2026 — triangle refusé.** Un
+  triangle qui paraît fermé échouait s’il se terminait ou déviait d’une
+  cellule : à 2:1, une ligne vaut 2 unités, plus que les 10 % (fermeture) et
+  8 % (côtés) d’un triangle de 12 cellules. Antérieur à `a660ded`. Ces
+  tolérances valent désormais au moins la diagonale d’une cellule ; un
+  triangle d’une seule ligne de haut reste un aller-retour.
+  Test : `Water.TerminalTriangleClosedWithinOneCellIsRecognized`.
+- [x] **Décision du propriétaire du 29 décembre 2026 — cercle de feu orange.**
+  Le contour et les braises d’un cercle de feu réussi passent en orange
+  256 couleurs (`DarkOrange`, index 208), par exception à la règle des
+  16 couleurs ; le refus reste rouge. En 16 couleurs, FTXUI le rend en jaune
+  vif (`YellowLight`, 11), distinct du rouge. `docs/VISUALS.md` et
+  `docs/EFFECTS.md` restent à mettre à jour par l’ArtDirector.
 
 ## Lecture des bilans datés
 
