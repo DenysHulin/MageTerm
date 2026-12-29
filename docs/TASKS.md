@@ -413,6 +413,14 @@ intègrent les décisions de conception et les critères de revue.
   sprites, chiffre réel 700 ms, mort en trois temps, clics non limités.
   Tests à instants fixes dans `ImpactTest.cpp` ; T10 est remplacée.
   Seul le minimum de T14 et T16 nécessaire est réalisé.
+- **Revue T20/T21.** MageReviewer a demandé des corrections sur `a660ded`,
+  `59c7be8` et `235ec4d`. Deux défauts majeurs : le cercle en mode sprites
+  n’avait pas d’effet intérieur, et un coup mortel n’affichait pas les
+  étincelles. Un défaut mineur : le décompte de vague masquait le résultat
+  du cercle. Les corrections de `63847cb` ont été approuvées avec une
+  suggestion, appliquée dans `0b2eb57` (non revu). 197/197 tests CTest Debug,
+  `terminal_smoke.py` et `git diff --check` réussis. L’essai en jeu par le
+  propriétaire reste à faire.
 
 ## Lecture des bilans datés
 
