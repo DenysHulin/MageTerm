@@ -196,8 +196,9 @@ Sur `feat/spell-progression` (PR #12) : contour `*` en `Indexed(208)` alternant
 avec `Indexed(214)` toutes les 125 ms pendant 1,2 s, braises en `Indexed(208)` ;
 pas d’allumage ni d’extinction, qui relèvent de T17.
 
-Avec la brûlure de `feat/spell-progression`, chaque monstre touché porte en
-plus la marque de brûlure (§6.1).
+Avec la brûlure de `feat/spell-progression`, chaque cible effectivement brûlée
+porte en plus la marque de brûlure (§6.1) ; cette marque n’est pas encore
+implémentée (T18).
 
 ## 4. Triangle d’eau (Soutien Eau)
 
