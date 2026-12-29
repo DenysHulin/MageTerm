@@ -39,7 +39,7 @@ namespace Core
         if (!isAlive() || (m_resistances.contains(Damage::Fire) && m_resistances.at(Damage::Fire) >= 100.f))
             return;
         // A refresh postpones a pending transmission but never rearms it.
-        m_burn = {1., 3, isBurning() ? m_burn.canSpread : direct};
+        m_burn = {1., burnPulses, isBurning() ? m_burn.canSpread : direct};
     }
 
     void Destructible::reduceDamage(Damage& damage)

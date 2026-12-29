@@ -30,6 +30,8 @@ namespace Terminal
         constexpr auto fireColor = ftxui::Color::Palette256(208);
         constexpr auto fireFlicker = ftxui::Color::Palette256(214);
         constexpr float flickerPeriod = 0.125f;
+        // docs/EFFECTS.md 6.1: burn mark ^ alternates 208/214 every 250 ms while it burns.
+        constexpr double burnFlickerPeriod = 0.25;
 
         std::string health(const Core::Destructible& entity)
         {
@@ -481,6 +483,7 @@ namespace Terminal
                 drawSprite(screen, {position.x - 2, position.y - 1}, monsterSprite, color);
             }
         }
+        renderStatuses(screen);
         renderHits(screen, true);
 
         const auto drawTrace = [&](const Input::Drawing& drawing, char glyph, Color color)
@@ -756,6 +759,48 @@ namespace Terminal
         }
     }
 
+    void GameView::renderStatuses(ftxui::Screen& screen)
+    {
+        const auto arena = m_viewport.bounds();
+        const Rect inside{{arena.position.x + 1, arena.position.y + 1},
+                          {arena.size.width - 2, arena.size.height - 2}};
+        // Right of the health bar, of [m] in compact mode, of the monolith sprite.
+        // A mark only takes a blank cell: it never hides a glyph, a bar or a selection.
+        const auto mark = [&](const Core::Destructible& entity, Position p)
+        {
+            if (!entity.isBurning() || !Render::contains(inside, p) || screen.PixelAt(p.x, p.y).character != " ")
+                return;
+            const bool light = int(entity.getBurnAge() / burnFlickerPeriod) % 2 == 1;
+            Render::drawChar(screen, p, '^', light ? fireFlicker : fireColor);
+        };
+        const auto& monolithe = m_game.getMonolithe();
+        const auto center = toScreen(monolithe.getPosition());
+        mark(monolithe, {center.x + 2, center.y - 1});
+        for (const auto& monster : m_game.getMonsters())
+        {
+            const auto p = displayedCenter(*monster);
+            mark(*monster, m_compact ? Position{p.x + 2, p.y} : Position{p.x + 3, p.y - 3});
+        }
+    }
+
+    void GameView::showBurnPulses()
+    {
+        // Each pulse flashes its target and shows the life it removed; a lethal
+        // one plays the usual death at the last displayed position.
+        for (const auto& pulse : m_game.takeBurnPulses())
+        {
+            const auto& monolithe = m_game.getMonolithe();
+            if (pulse.target == &monolithe)
+            {
+                addHit(monolithe, toScreen(monolithe.getPosition()), monolithe.getLife() + pulse.damage, false);
+                continue;
+            }
+            for (const auto& monster : m_game.getMonsters())
+                if (monster.get() == pulse.target)
+                    addHit(*monster, displayedCenter(*monster), monster->getLife() + pulse.damage, false);
+        }
+    }
+
     void GameView::process(std::optional<Input::LeftInputAction> action)
     {
         using Render::Color;
@@ -932,6 +977,7 @@ namespace Terminal
         for (auto& hit : m_hits)
             hit.age += deltaTime;
         std::erase_if(m_hits, [](const Hit& hit) { return hit.age >= hitDuration; });
+        showBurnPulses();
         if (m_focused && !m_game.isLost() && !m_titleOpen)
             process(m_input.update(now));
         if (!m_titleOpen)

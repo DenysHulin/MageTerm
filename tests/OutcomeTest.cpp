@@ -220,8 +220,9 @@ TEST(Outcome, ValidCircleWithTargetShowsOutlineFlashAndNumber)
     EXPECT_GT(count(output, arena, "*", ftxui::Color::Orange1), 0); // 150 ms: flicker phase 214.
     EXPECT_EQ(output.PixelAt(p.x - 1, p.y - 1).character, "-");
     // Compact mode keeps the outline only: no ember next to the target.
+    // The cell right of the target holds its burn mark (docs/EFFECTS.md 6.3).
     EXPECT_EQ(count(output, arena, ".", ftxui::Color::DarkOrange), 0);
-    EXPECT_EQ(output.PixelAt(p.x + 2, p.y).character, " ");
+    EXPECT_EQ(output.PixelAt(p.x + 2, p.y).character, "^");
 }
 
 TEST(Outcome, CancelFadesStrokeToDarkDotsWithoutX)
