@@ -439,6 +439,11 @@ intègrent les décisions de conception et les critères de revue.
   16 couleurs ; le refus reste rouge. En 16 couleurs, FTXUI le rend en jaune
   vif (`YellowLight`, 11), distinct du rouge. `docs/VISUALS.md` et
   `docs/EFFECTS.md` restent à mettre à jour par l’ArtDirector.
+- **Revue de la PR #12.** MageReviewer a demandé des corrections sur
+  `8160fbb` : marges du triangle trop larges (tracé ouvert de deux colonnes
+  et forme à quatre côtés acceptés) et marqueurs T20/T21 en double. Corrigé
+  dans `a77e821` et `0a541bd`, puis approuvé. Restent l’essai en jeu par le
+  propriétaire et la fusion.
 
 ## Lecture des bilans datés
 

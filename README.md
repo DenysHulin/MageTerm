@@ -189,8 +189,9 @@ de sa longueur. Sur une base de 100, une hauteur de 10 suffit, une hauteur
 de 9 est trop faible. Les écarts latéraux tolérés atteignent 8 % du plus
 grand côté et l’écart entre le début et la fin peut atteindre 10 %.
 Dans le terminal, un petit triangle qui se termine dans une cellule voisine
-du départ, diagonale comprise, reste fermé ; deux colonnes ou deux lignes
-d’écart le laissent ouvert. Les côtés tolèrent l’escalier d’un trait droit
+du départ, diagonale comprise, reste fermé. Un écart de deux colonnes ou
+deux lignes sort de cette marge d’une cellule ; seule la tolérance de 10 %
+peut encore l’accepter, sur un triangle assez grand. Les côtés tolèrent l’escalier d’un trait droit
 (une demi-diagonale de cellule), pas un quatrième côté, même court. Un
 triangle d’une seule ligne de haut reste refusé.
 Si le tracé ressemble aussi à un trait horizontal, un triangle valide
