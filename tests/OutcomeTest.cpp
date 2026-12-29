@@ -3,6 +3,7 @@
 
 #include <ftxui/component/mouse.hpp>
 #include <ftxui/screen/screen.hpp>
+#include <ftxui/screen/terminal.hpp>
 #include <gtest/gtest.h>
 #include <cmath>
 #include <functional>
@@ -173,7 +174,7 @@ TEST(Outcome, ValidCircleWithoutTargetShowsOnlyItsOutlineBriefly)
 
     view.onUpdate(0.3f);
     auto output = render(view);
-    EXPECT_GT(count(output, arena, "*", ftxui::Color::Red), 0);
+    EXPECT_GT(count(output, arena, "*", ftxui::Color::DarkOrange), 0);
     EXPECT_EQ(count(output, arena, "-"), 0); // No damage number.
     EXPECT_EQ(countColor(output, arena, ftxui::Color::White), 0); // No flash.
     expectStatus(output, "Cercle de feu : aucune cible.", ftxui::Color::Yellow);
@@ -200,7 +201,10 @@ TEST(Outcome, ValidCircleWithTargetShowsOutlineFlashAndNumber)
 
     view.onUpdate(0.05f);
     auto output = render(view);
-    EXPECT_GT(count(output, arena, "*", ftxui::Color::Red), 0);
+    EXPECT_GT(count(output, arena, "*", ftxui::Color::DarkOrange), 0);
+    // Success is orange: no red star that could read as the failure signature.
+    EXPECT_EQ(count(output, arena, "*", ftxui::Color::Red), 0);
+    EXPECT_EQ(count(output, arena, "x", ftxui::Color::RedLight), 0);
     EXPECT_EQ(output.PixelAt(p.x, p.y).character, "m");
     EXPECT_EQ(output.PixelAt(p.x, p.y).foreground_color, ftxui::Color::White);
     const std::string number = "-" + std::to_string(int(std::lround(60.f - target.getLife())));
@@ -213,10 +217,10 @@ TEST(Outcome, ValidCircleWithTargetShowsOutlineFlashAndNumber)
     view.onUpdate(0.1f); // 150 ms: flash over, outline and number remain
     output = render(view);
     EXPECT_EQ(output.PixelAt(p.x, p.y).foreground_color, ftxui::Color::Red);
-    EXPECT_GT(count(output, arena, "*", ftxui::Color::Red), 0);
+    EXPECT_GT(count(output, arena, "*", ftxui::Color::DarkOrange), 0);
     EXPECT_EQ(output.PixelAt(p.x - 1, p.y - 1).character, "-");
     // Compact mode keeps the outline only: no ember next to the target.
-    EXPECT_EQ(count(output, arena, ".", ftxui::Color::Red), 0);
+    EXPECT_EQ(count(output, arena, ".", ftxui::Color::DarkOrange), 0);
     EXPECT_EQ(output.PixelAt(p.x + 2, p.y).character, " ");
 }
 
@@ -382,7 +386,7 @@ TEST(Outcome, AcquiredTriangleShowsWaterStrokeAndNumbersOrNoTarget)
 
 namespace
 {
-    // Red embers strictly inside a circle drawn with drawCircle (center and radius in cells).
+    // Orange embers strictly inside a circle drawn with drawCircle (center and radius in cells).
     int embersInside(const ftxui::Screen& output, Position center, float radius)
     {
         int found = 0;
@@ -393,7 +397,7 @@ namespace
                 const float dy = (y - center.y) / (radius / 2.f);
                 const auto& pixel = output.PixelAt(x, y);
                 if (dx * dx + dy * dy < 0.6f && (pixel.character == "*" || pixel.character == ".") &&
-                    pixel.foreground_color == ftxui::Color::Red)
+                    pixel.foreground_color == ftxui::Color::DarkOrange)
                     ++found;
             }
         return found;
@@ -438,7 +442,7 @@ TEST(Outcome, SpriteCircleFillsItsInteriorOnlyWhenItHitsTargets)
         mouse(view, {center.x - 20, center.y + 6}, true, 1010ms);
         ASSERT_TRUE(view.hasHeldInput());
         output = render(view, size);
-        EXPECT_EQ(count(output, view.getArenaBounds(), "*", ftxui::Color::Red), 0);
+        EXPECT_EQ(count(output, view.getArenaBounds(), "*", ftxui::Color::DarkOrange), 0);
         EXPECT_EQ(embersInside(output, center, 12.f), 0);
         view.cancelGesture();
         view.onUpdate(1.f); // 1300 ms: the effect is over
@@ -471,4 +475,15 @@ TEST(Outcome, CircleEndingWaveKeepsItsResultAboveTheCountdown)
     view.onUpdate(1.3f); // The circle effect is over: the countdown takes the status row back.
     output = render(view);
     expectStatus(output, "Vague terminee ! Prochaine dans 4 s.", ftxui::Color::Green);
+}
+
+TEST(Outcome, FireSuccessOrangeStaysDistinctFromRedOnSixteenColourTerminals)
+{
+    const auto previous = ftxui::Terminal::ColorSupport();
+    ftxui::Terminal::SetColorSupport(ftxui::Terminal::Color::Palette16);
+    const ftxui::Color fire = ftxui::Color::DarkOrange;
+    ftxui::Terminal::SetColorSupport(previous);
+    EXPECT_EQ(fire, ftxui::Color(ftxui::Color::YellowLight));
+    EXPECT_NE(fire, ftxui::Color(ftxui::Color::Red));
+    EXPECT_NE(fire, ftxui::Color(ftxui::Color::RedLight));
 }

@@ -71,7 +71,7 @@ La sélection n’intervient pas. **Le monolithe reçoit aussi les dégâts s’
 dans la zone**, avec ses propres résistances. Le bord est inclus et chaque cible
 ne reçoit qu’un impact direct par lancement. Détruire le monolithe avec un
 sort termine la partie, même si les derniers monstres meurent en même temps. La zone apparaît
-brièvement en rouge, avec le nombre de cibles directement touchées. La position et la taille
+brièvement en orange, avec le nombre de cibles directement touchées. La position et la taille
 du cercle dessiné déterminent la zone ; la normalisation de reconnaissance ne
 modifie pas sa portée. Un cercle vide n’inflige aucun dégât.
 

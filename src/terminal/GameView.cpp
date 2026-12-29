@@ -23,6 +23,9 @@ namespace Terminal
         };
         constexpr float flashDuration = 0.1f;
         constexpr float hitDuration = 0.7f;
+        // Owner decision: a successful fire circle is orange so it never reads as a red failure.
+        // 256-colour index 208; FTXUI maps it to bright yellow (11) on 16-colour terminals.
+        constexpr auto fireColor = ftxui::Color::DarkOrange;
 
         std::string health(const Core::Destructible& entity)
         {
@@ -438,7 +441,7 @@ namespace Terminal
                         Render::contains({{arena.position.x + 1, arena.position.y + 1},
                                           {arena.size.width - 2, arena.size.height - 2}}, {x, y}))
                     {
-                        drawChar(screen, {x, y}, embers % 2 ? '.' : '*', Color::Red);
+                        drawChar(screen, {x, y}, embers % 2 ? '.' : '*', fireColor);
                         ++embers;
                     }
         }
@@ -876,12 +879,12 @@ namespace Terminal
         }
         if (count == 0)
         {
-            m_trace = Trace{{ring}, '*', Color::Red, 0.45f, 0.45f};
+            m_trace = Trace{{ring}, '*', fireColor, 0.45f, 0.45f};
             report(definition.label + " : aucune cible.", Color::Yellow);
             return;
         }
         showHits(hits);
-        m_trace = Trace{{ring}, '*', Color::Red, 1.2f, 1.2f, 0.f, area};
+        m_trace = Trace{{ring}, '*', fireColor, 1.2f, 1.2f, 0.f, area};
         report(definition.label + " : " + std::to_string(count) + (count == 1 ? " cible." : " cibles."), Color::Green);
     }
 
