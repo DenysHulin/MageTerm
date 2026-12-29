@@ -13,7 +13,7 @@ target_link_libraries(symbol_input_tests PRIVATE mageterm_input GTest::gtest_mai
 include(GoogleTest)
 gtest_discover_tests(symbol_input_tests)
 
-add_executable(gameplay_tests GameplayTest.cpp BurnTest.cpp WaveTest.cpp ViewportTest.cpp GestureViewTest.cpp ImpactTest.cpp OutcomeTest.cpp SpellCatalogTest.cpp FireCircleTest.cpp MenuTest.cpp GrimoireTest.cpp)
+add_executable(gameplay_tests GameplayTest.cpp BurnTest.cpp BurnViewTest.cpp WaveTest.cpp ViewportTest.cpp GestureViewTest.cpp ImpactTest.cpp OutcomeTest.cpp SpellCatalogTest.cpp FireCircleTest.cpp MenuTest.cpp GrimoireTest.cpp)
 target_link_libraries(gameplay_tests PRIVATE
     mageterm_core mageterm_terminal ftxui::component GTest::gtest_main
 )

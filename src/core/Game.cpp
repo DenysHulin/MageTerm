@@ -22,12 +22,15 @@ namespace Core
         m_lastClearedWave = 0;
         m_nextWaveIn = 0.f;
         m_waitingForWave = false;
+        m_burnPulses.clear();
         startNextWave();
     }
 
     void Game::startNextWave()
     {
         m_selectedMonster = nullptr;
+        // Pending pulses must not name a removed monster.
+        std::erase_if(m_burnPulses, [this](const BurnPulse& pulse) { return pulse.target != &m_monolithe; });
         m_monsters.clear();
         m_waitingForWave = false;
         m_nextWaveIn = 0.f;
@@ -153,7 +156,9 @@ namespace Core
             burn.canSpread = false;
             --burn.remaining;
             burn.next = 1.;
+            const float before = target->getLife();
             target->onTakingDamage({2.f, Damage::Fire});
+            m_burnPulses.push_back({target, before - target->getLife()});
         }
     }
 

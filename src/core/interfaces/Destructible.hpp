@@ -15,6 +15,11 @@ namespace Core
             [[nodiscard]] float getLife() const { return m_life; }
             [[nodiscard]] float getMaxLife() const { return m_maxLife; }
             [[nodiscard]] bool isBurning() const { return m_burn.remaining > 0; }
+            // Display only: seconds since the current burn was lit or renewed.
+            [[nodiscard]] double getBurnAge() const
+            {
+                return isBurning() ? double(burnPulses - m_burn.remaining) + 1. - m_burn.next : 0.;
+            }
             [[nodiscard]] bool isAlive() const { return m_life > 0.f; }
 
         protected:
@@ -24,6 +29,7 @@ namespace Core
         private:
             friend class Game;
             friend class Spell;
+            static constexpr int burnPulses = 3;
             struct Burn
             {
                 double next = 1.;

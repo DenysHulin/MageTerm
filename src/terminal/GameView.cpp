@@ -23,6 +23,8 @@ namespace Terminal
         };
         constexpr float flashDuration = 0.1f;
         constexpr float hitDuration = 0.7f;
+        // docs/EFFECTS.md 5.5: the end-of-game panel waits 600 ms after a hit destroys the monolith.
+        constexpr float destructionDuration = 0.6f;
         // Owner decision: a successful fire circle is orange so it never reads as a red failure.
         // docs/VISUALS.md: Indexed(208) orange, flickering with Indexed(214) every 125 ms.
         // FTXUI 5 spells Indexed(n) as Palette256(n). On a 16-colour terminal FTXUI
@@ -30,6 +32,8 @@ namespace Terminal
         constexpr auto fireColor = ftxui::Color::Palette256(208);
         constexpr auto fireFlicker = ftxui::Color::Palette256(214);
         constexpr float flickerPeriod = 0.125f;
+        // docs/EFFECTS.md 6.1: burn mark ^ alternates 208/214 every 250 ms while it burns.
+        constexpr double burnFlickerPeriod = 0.25;
 
         std::string health(const Core::Destructible& entity)
         {
@@ -372,7 +376,7 @@ namespace Terminal
         configureButtons({screen.dimx(), screen.dimy()});
         if (m_game.isLost() && !m_summaryVisible)
             cancelGesture();
-        m_summaryVisible = m_game.isLost();
+        m_summaryVisible = m_game.isLost() && !isDestructionPlaying();
         const auto previous = m_viewport.bounds();
         const bool wasReady = m_ready;
         m_viewport.layout({screen.dimx(), screen.dimy()}, m_cellAspect);
@@ -452,7 +456,7 @@ namespace Terminal
         const auto monolithePosition = toScreen(monolithe.getPosition());
         renderHits(screen, false);
         drawSprite(screen, {monolithePosition.x - 2, monolithePosition.y - 1}, monolitheSprite,
-                   !monolithe.isAlive() ? Color::GrayDark : isFlashing(monolithe) ? Color::White : Color::Cyan);
+                   isFlashing(monolithe) ? Color::White : !monolithe.isAlive() ? Color::GrayDark : Color::Cyan);
         if (!m_compact)
             drawText(screen, {monolithePosition.x - 4, monolithePosition.y + 2}, "MONOLITHE");
 
@@ -481,6 +485,7 @@ namespace Terminal
                 drawSprite(screen, {position.x - 2, position.y - 1}, monsterSprite, color);
             }
         }
+        renderStatuses(screen);
         renderHits(screen, true);
 
         const auto drawTrace = [&](const Input::Drawing& drawing, char glyph, Color color)
@@ -703,6 +708,13 @@ namespace Terminal
             [&](const Hit& hit) { return hit.target == &target && hit.age < flashDuration; });
     }
 
+    bool GameView::isDestructionPlaying() const
+    {
+        const auto* monolithe = &m_game.getMonolithe();
+        return std::any_of(m_hits.begin(), m_hits.end(), [&](const Hit& hit)
+            { return hit.target == monolithe && hit.killed && hit.age < destructionDuration; });
+    }
+
     void GameView::renderHits(ftxui::Screen& screen, bool numbers)
     {
         using namespace Render;
@@ -753,6 +765,48 @@ namespace Terminal
                 for (const int dx : {-2, 2})
                     drawChar(screen, {p.x + dx, p.y}, lit ? '*' : '.', lit ? Color::White : Color::GrayDark);
             }
+        }
+    }
+
+    void GameView::renderStatuses(ftxui::Screen& screen)
+    {
+        const auto arena = m_viewport.bounds();
+        const Rect inside{{arena.position.x + 1, arena.position.y + 1},
+                          {arena.size.width - 2, arena.size.height - 2}};
+        // Right of the health bar, of [m] in compact mode, of the monolith sprite.
+        // A mark only takes a blank cell: it never hides a glyph, a bar or a selection.
+        const auto mark = [&](const Core::Destructible& entity, Position p)
+        {
+            if (!entity.isBurning() || !Render::contains(inside, p) || screen.PixelAt(p.x, p.y).character != " ")
+                return;
+            const bool light = int(entity.getBurnAge() / burnFlickerPeriod) % 2 == 1;
+            Render::drawChar(screen, p, '^', light ? fireFlicker : fireColor);
+        };
+        const auto& monolithe = m_game.getMonolithe();
+        const auto center = toScreen(monolithe.getPosition());
+        mark(monolithe, {center.x + 2, center.y - 1});
+        for (const auto& monster : m_game.getMonsters())
+        {
+            const auto p = displayedCenter(*monster);
+            mark(*monster, m_compact ? Position{p.x + 2, p.y} : Position{p.x + 3, p.y - 3});
+        }
+    }
+
+    void GameView::showBurnPulses()
+    {
+        // Each pulse flashes its target and shows the life it removed; a lethal
+        // one plays the usual death at the last displayed position.
+        for (const auto& pulse : m_game.takeBurnPulses())
+        {
+            const auto& monolithe = m_game.getMonolithe();
+            if (pulse.target == &monolithe)
+            {
+                addHit(monolithe, toScreen(monolithe.getPosition()), monolithe.getLife() + pulse.damage, false);
+                continue;
+            }
+            for (const auto& monster : m_game.getMonsters())
+                if (monster.get() == pulse.target)
+                    addHit(*monster, displayedCenter(*monster), monster->getLife() + pulse.damage, false);
         }
     }
 
@@ -932,6 +986,7 @@ namespace Terminal
         for (auto& hit : m_hits)
             hit.age += deltaTime;
         std::erase_if(m_hits, [](const Hit& hit) { return hit.age >= hitDuration; });
+        showBurnPulses();
         if (m_focused && !m_game.isLost() && !m_titleOpen)
             process(m_input.update(now));
         if (!m_titleOpen)

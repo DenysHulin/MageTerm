@@ -8,6 +8,7 @@
 #include <span>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace Core
@@ -44,6 +45,9 @@ namespace Core
             [[nodiscard]] const Player& getPlayer() const { return m_player; }
             [[nodiscard]] const Monster* getSelectedMonster() const { return m_selectedMonster; }
             [[nodiscard]] const auto& getMonsters() const { return m_monsters; }
+            // Display-only record of burn pulses since the last call, with the life each removed.
+            struct BurnPulse { const Destructible* target; float damage; };
+            [[nodiscard]] std::vector<BurnPulse> takeBurnPulses() { return std::exchange(m_burnPulses, {}); }
 
         private:
             void startNextWave();
@@ -62,5 +66,6 @@ namespace Core
             std::size_t m_lastClearedWave = 0;
             double m_nextWaveIn = 0.f;
             bool m_waitingForWave = false;
+            std::vector<BurnPulse> m_burnPulses;
     };
 }

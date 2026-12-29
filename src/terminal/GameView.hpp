@@ -116,6 +116,9 @@ namespace Terminal
             void addHit(const Core::Destructible& target, Position position, float lifeBefore, bool sparks);
             void renderHits(ftxui::Screen& screen, bool numbers);
             [[nodiscard]] bool isFlashing(const Core::Destructible& target) const;
+            [[nodiscard]] bool isDestructionPlaying() const;
+            void showBurnPulses();
+            void renderStatuses(ftxui::Screen& screen);
             struct Button { MenuCommand command; std::string label; Rect bounds; bool enabled; };
             std::vector<Button> m_buttons;
             std::optional<MenuCommand> m_pressedButton;
