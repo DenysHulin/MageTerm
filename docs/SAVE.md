@@ -3,8 +3,8 @@
 Le périmètre validé le 8 décembre 2026 est la progression entre les parties,
 sans reprise d’une partie interrompue. Un sort devient connu dès qu’il devient
 disponible pendant la partie. Les découvertes de sorts et de recettes sont les
-seules données persistantes actuellement implémentées. Le score, les achats et
-les bonus seront ajoutés une fois leurs règles et leurs données définies.
+seules données persistantes actuellement implémentées. Les droits liés aux achats et bonus
+attendent C06. Le score ne sera conservé que si son report est retenu.
 
 ## Emplacement
 
@@ -41,6 +41,12 @@ partie. Les deux sorts du prototype deviennent disponibles au clic sur Jouer. L�
 et son grimoire restent accessibles avant la première partie ; les consulter
 ne découvre rien et ne crée pas de fichier de progression sur une installation neuve.
 
+Selon les [règles C04/C08 validées](SPELLS.md#disponibilite), Jouer et
+Recommencer doivent accorder uniquement `basic` et `fire.circle`. Un autre
+sort déjà découvert doit être acquis à nouveau à chaque partie. Les [paliers C04](SPELLS.md#paliers) franchis
+restent propres à la partie. Seules les découvertes associées sont enregistrées.
+Cette règle a été vérifiée sur des récompenses fictives dans G05/P03 et ne nécessite aucun champ de sauvegarde.
+
 ## Écriture et concurrence
 
 `ProgressionStore::load()` doit précéder une écriture. Un fichier absent ou une
@@ -75,6 +81,15 @@ toute intervention et rétablir un fichier valide avec le catalogue/la version
 appropriés. Pour repartir à neuf, déplacer le fichier conservé hors de cet
 emplacement ; la prochaine exécution en créera un nouveau. Le jeu ne fait aucune
 réinitialisation silencieuse.
+
+## Validation en pseudo-terminal ([V04](TASKS.md#revue))
+
+Lire une version future et consulter le grimoire ne suffit pas à tester
+un refus d’écriture. Au troisième lancement, revenir à l’accueil, vider la
+capture puis cliquer sur Jouer. Vérifier la vague 1, l’avertissement et les
+découvertes en mémoire au bilan. Comparer les octets du fichier de version 90
+avant Jouer, après le départ et après la sortie à la souris. Ils doivent rester
+identiques. Le [scénario](../tests/terminal_smoke.py) a réussi sur cette branche.
 
 ## Interfaces
 

@@ -11,6 +11,7 @@ namespace Core
     class Player
     {
         public:
+            explicit Player(float mana = 0.f) : m_mana(mana) {}
             [[nodiscard]] bool castBasicSpell(Destructible& target);
             [[nodiscard]] std::size_t castSpell(const Spell& spell, std::span<Destructible* const> targets);
             [[nodiscard]] float getMana() const { return m_mana; }

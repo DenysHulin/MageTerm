@@ -19,7 +19,10 @@ namespace Core
         reduceDamage(damage);
         m_life = std::max(0.f, m_life - std::max(0.f, damage.amount));
         if (!isAlive())
+        {
+            m_burn = {};
             onDeath();
+        }
     }
 
     void Destructible::setResistance(Damage::Type type, float percent)
@@ -27,6 +30,16 @@ namespace Core
         if (!std::isfinite(percent))
             throw std::invalid_argument("Resistance must be finite");
         m_resistances[type] = std::clamp(percent, 0.f, 100.f);
+        if (type == Damage::Fire && percent >= 100.f)
+            m_burn = {};
+    }
+
+    void Destructible::ignite(bool direct)
+    {
+        if (!isAlive() || (m_resistances.contains(Damage::Fire) && m_resistances.at(Damage::Fire) >= 100.f))
+            return;
+        // A refresh postpones a pending transmission but never rearms it.
+        m_burn = {1., 3, isBurning() ? m_burn.canSpread : direct};
     }
 
     void Destructible::reduceDamage(Damage& damage)

@@ -12,7 +12,7 @@ externe ni de recette de fusion jouable. Les découvertes ont maintenant une
 | --- | --- |
 | `SymbolDefinition` | Identifiant stable, libellé affiché, exemples de dessins multi-traits. |
 | `SpellDefinition` | Identifiant stable, libellé, symbole éventuel et effet de dégâts circulaires éventuel. |
-| `CircleDamageEffect` | Dégâts typés et coût de mana du lancement. |
+| `CircleDamageEffect` | Dégâts typés, coût de mana et activation de la brûlure (`ignites`). |
 | `RecipeDefinition` | Identifiant stable, liste des composants et identifiant du sort obtenu. |
 | `SpellDiscoveries` | Identifiants des sorts et recettes connus du grimoire. |
 | `RunSpellbook` | Identifiants des sorts disponibles pendant la partie. |
@@ -22,13 +22,16 @@ sans espace, et unique à l’intérieur de sa catégorie. Les données de catal
 sont consultables par `findSymbol()`, `findSpell()`, `findRecipe()` et leurs vues
 constantes. `registerSymbols()` installe tous les exemples dans la capture.
 
-Les découvertes et la disponibilité sont indépendantes : découvrir une recette
-ne donne pas ses sorts, accorder un sort pour une partie ne le découvre pas, et
-vider le livre de partie ne vide pas le grimoire. Les opérations sont idempotentes
+Au niveau des conteneurs, modifier `RunSpellbook` seul ne modifie pas
+`SpellDiscoveries`. Vider le livre de partie conserve donc le grimoire. Les opérations sont idempotentes
 et refusent les identifiants inconnus. `Core::Progression` inscrit un sort au
 grimoire dès sa mise à disposition dans la partie et enregistre la découverte.
-Le prototype rend `basic` et `fire.circle` disponibles dès le départ. Les futures
-récompenses utiliseront `grantSpell()` ; leurs conditions restent à définir en C04.
+Le prototype attribue uniquement `basic` et `fire.circle` au départ et vérifie
+[leur disponibilité](SPELLS.md#disponibilite) avant le lancement.
+`configureRewards()` écarte les sorts inconnus, consultables via `rejectedRewards()`,
+sans consommer les [paliers C04](SPELLS.md#paliers). Corriger la configuration
+conserve les paliers déjà attribués. Les tests emploient des récompenses fictives
+en attendant C03 et C05.
 `discoverRecipe()` enregistre une recette sans accorder son résultat. Ces types
 n’autorisent pas de reprendre une partie interrompue.
 
@@ -36,21 +39,44 @@ n’autorisent pas de reprendre une partie interrompue.
 
 - `basic` : métadonnées du sort de base, au clic court gauche. Ses dégâts restent
   définis par `Core::Spell` et appliqués à la cible sélectionnée.
-- `fire.circle` : symbole `cercle`, 20 dégâts de type `Fire`, coût de mana 0.
-  Le montant et le coût sont éditables dans `prototypeCatalog()`.
+- `fire.circle` : symbole `cercle`, 30 dégâts de base de type `Fire`, coût de mana 0.
+  La base et le coût sont éditables dans `prototypeCatalog()`.
+  `CircleDamageEffect::impact` ajoute 5 dégâts par seconde de dessin valide
+  une fois par lancement, avant les résistances de chaque cible.
 - `trait` et `croix` : symboles de diagnostic, sans effet de combat associé.
 
 Le cercle de feu conserve les bornes physiques du tracé reconnu. La zone est
-ajustée à ces bornes ; le contour rouge affiché décrit la zone résolue. Le centre
+ajustée à ces bornes ; le contour orange affiché (`Indexed(208)` alternant avec
+`Indexed(214)` toutes les 125 ms) décrit la zone résolue. Le centre
 affiché d’un monstre doit être dans cette zone, bord inclus, au moment de la
 reconnaissance. Les positions utilisées sont celles du rendu et du clic, y compris
-l’espacement visuel au contact du monolithe. Les résistances au feu s’appliquent.
+l’espacement visuel au contact du monolithe. Les centres sont espacés dans les cas de contact testés ([T08](TASKS.md#revue)). Les résistances au feu s’appliquent.
 Aucune sélection préalable n’est requise. Le monolithe est également touché si
 son centre affiché est dans la zone, avec ses propres résistances. Le lanceur
 traite des `Destructible`, aussi bien monstres que monolithe, en filtrant les
-cibles de la scène et en évitant les doublons. Les dégâts sont instantanés, une
-seule fois par cible, sans brûlure périodique. Si le monolithe est détruit, la
-partie se termine et aucune nouvelle vague ne démarre.
+cibles de la scène et en évitant les doublons. Le compteur ne retient que
+les touches directes. `CircleDamageEffect::makeSpell` prépare un seul impact
+par lancement. Seul un effet de feu avec `ignites` peut déclencher une brûlure.
+
+## Brûlure et chronologie
+
+Chaque survivant non immunisé, monolithe compris, reçoit 2 dégâts de feu
+à +1, +2 et +3 secondes de simulation. La résistance est relue à chaque
+pulsation. Un nouveau cercle replace les trois échéances sans cumul et
+conserve le droit de transmettre uniquement s’il restait à la source.
+À la première pulsation, même létale, un monstre embrasé directement
+transmet la brûlure aux monstres vivants non brûlés à distance euclidienne
+≤ 2 entre centres simulés à cet instant. Les positions sont continues,
+indépendantes des cellules affichées. Un voisin commun reçoit une seule
+brûlure, sans impact initial ni diffusion secondaire. Le monolithe est exclu
+de la propagation.
+
+`Game::onUpdate` avance jusqu’au prochain contact, à la prochaine pulsation
+ou à la prochaine vague, puis consomme le temps restant. Le contact compte
+si la source meurt au même instant. Une mort plus tôt empêche le contact.
+La défaite prime sur la fin de vague et annule les statuts. La brûlure
+du monolithe survit au décompte tant qu’il reste en vie. Recommencer
+efface les statuts. Aucun minuteur n’est sauvegardé.
 
 ## Contrôles
 

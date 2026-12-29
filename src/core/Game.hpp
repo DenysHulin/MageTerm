@@ -6,6 +6,8 @@
 
 #include <memory>
 #include <span>
+#include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace Core
@@ -15,19 +17,23 @@ namespace Core
     class Game
     {
         public:
-            Game();
+            explicit Game(float initialMana = 0.f);
             Game(const Game&) = delete;
             Game& operator=(const Game&) = delete;
             Game(Game&&) = delete;
             Game& operator=(Game&&) = delete;
 
             void reset();
+            [[nodiscard]] std::size_t getCastAttempts() const { return m_castAttempts; }
             void onUpdate(float deltaTime);
-            Monster& spawnMonster(Position position);
+            Monster& spawnMonster(Position position, const std::string& encounter = {});
+            [[nodiscard]] bool hasDefeatedBoss(const std::string& encounter) const;
+            [[nodiscard]] bool tracksBoss(const std::string& encounter) const { return m_bosses.contains(encounter); }
             void selectMonster(Monster* monster);
             [[nodiscard]] bool castBasicSpell();
             [[nodiscard]] std::size_t castAreaSpell(const Spell& spell, std::span<Destructible* const> targets);
             [[nodiscard]] bool isWaveCleared() const;
+            [[nodiscard]] std::size_t getLastClearedWave() const { return m_lastClearedWave; }
             [[nodiscard]] std::size_t getWaveNumber() const { return m_waveNumber; }
             [[nodiscard]] std::size_t getAliveMonsterCount() const;
             [[nodiscard]] float getNextWaveIn() const { return m_nextWaveIn; }
@@ -42,12 +48,19 @@ namespace Core
         private:
             void startNextWave();
             void beginIntermission();
+            void resolveBurns(double elapsed);
+            void finishCombatStep();
             Monolithe m_monolithe;
             std::vector<std::unique_ptr<Monster>> m_monsters;
+            // A null pointer records a victory after simultaneous damage, across waves.
+            std::unordered_map<std::string, const Monster*> m_bosses;
+            float m_initialMana;
             Player m_player;
+            std::size_t m_castAttempts = 0;
             Monster* m_selectedMonster = nullptr;
             std::size_t m_waveNumber = 0;
-            float m_nextWaveIn = 0.f;
+            std::size_t m_lastClearedWave = 0;
+            double m_nextWaveIn = 0.f;
             bool m_waitingForWave = false;
     };
 }

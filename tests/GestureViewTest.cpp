@@ -35,12 +35,12 @@ TEST(GestureView, DrawingAtSelectedEnemyDoesNotCauseBasicDamage)
     mouse(view, p, true, 0);
     mouse(view, {p.x + 6, p.y}, true, 10);
     mouse(view, {p.x + 6, p.y}, false, 20);
-    EXPECT_FLOAT_EQ(target->getLife(), 60);
+    EXPECT_FLOAT_EQ(target->getLife(), 20);
     view.onUpdate(0.1f, start + 520ms);
     ASSERT_TRUE(view.getLastRecognition());
     ASSERT_TRUE(view.getLastRecognition()->match);
     EXPECT_EQ(view.getLastRecognition()->match->name, "trait");
-    EXPECT_FLOAT_EQ(target->getLife(), 60);
+    EXPECT_FLOAT_EQ(target->getLife(), 20);
 }
 
 TEST(GestureView, PhysicalAspectAndTwoStrokesRecognizeCrossAndShowFeedback)
@@ -69,7 +69,7 @@ TEST(GestureView, PhysicalAspectAndTwoStrokesRecognizeCrossAndShowFeedback)
     view.render(output);
     EXPECT_NE(output.ToString().find("Symbole reconnu : croix"), std::string::npos);
     for (const auto& monster : game.getMonsters())
-        EXPECT_FLOAT_EQ(monster->getLife(), 60);
+        EXPECT_FLOAT_EQ(monster->getLife(), 20);
 }
 
 TEST(GestureView, RightClickCancelsWithoutLateCastOrRecognition)
@@ -102,12 +102,12 @@ TEST(GestureView, FocusLossCancelsAndNextRealClickStillWorks)
     view.setFocused(false);
     mouse(view, p, false, 10);
     view.onUpdate(0.1f, start + 1s);
-    EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 60);
+    EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 20);
     EXPECT_FALSE(view.getLastRecognition());
     view.setFocused(true);
     mouse(view, p, true, 1010);
     mouse(view, p, false, 1020);
-    EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 40);
+    EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 0);
 }
 
 TEST(GestureView, LeavingArenaCancelsAndUnknownDrawingShowsFailure)
@@ -132,6 +132,30 @@ TEST(GestureView, LeavingArenaCancelsAndUnknownDrawingShowsFailure)
     EXPECT_NE(output.ToString().find("Symbole non reconnu"), std::string::npos);
 }
 
+TEST(GestureView, CancelledHoldAndRejectedDrawingDoNotBoostNextClick)
+{
+    Core::Game game;
+    auto& enemy = game.spawnMonster({60, 35});
+    Terminal::GameView view{game};
+    auto output = screen();
+    view.render(output);
+    mouse(view, {32, 9}, true, 0);
+    mouse(view, {44, 15}, false, 2000);
+    view.onUpdate(.1f, start + 2500ms);
+    ASSERT_TRUE(view.getLastRecognition());
+    EXPECT_FALSE(view.getLastRecognition()->match);
+    const auto p = view.monsterToScreen(enemy.getPosition());
+    mouse(view, p, true, 2600);
+    view.onUpdate(.1f, start + 2900ms);
+    ASSERT_TRUE(view.cancelGesture());
+    mouse(view, p, false, 2900);
+    EXPECT_EQ(game.getCastAttempts(), 0u);
+    mouse(view, p, true, 3000);
+    mouse(view, p, false, 3100);
+    EXPECT_EQ(game.getCastAttempts(), 1u);
+    EXPECT_FLOAT_EQ(enemy.getLife(), 40);
+}
+
 TEST(GestureView, RestartWhileHeldDiscardsOldPress)
 {
     Core::Game game;
@@ -143,8 +167,8 @@ TEST(GestureView, RestartWhileHeldDiscardsOldPress)
     view.restart();
     mouse(view, p, true, 10);
     mouse(view, p, false, 20);
-    EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 60);
+    EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 20);
     mouse(view, p, true, 30);
     mouse(view, p, false, 40);
-    EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 40);
+    EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 0);
 }

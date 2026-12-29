@@ -1,8 +1,11 @@
+#include "Game.hpp"
 #include "progression/Progression.hpp"
 #include <gtest/gtest.h>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <string>
+#include <unordered_set>
 #include <cstdlib>
 #include <fcntl.h>
 #include <sys/file.h>
@@ -252,4 +255,242 @@ TEST_F(ProgressionTest, UnknownGrantsCannotModifyRunOrFile)
     EXPECT_TRUE(progression.runSpells().contains("a"));
     EXPECT_FALSE(progression.runSpells().contains("b"));
     EXPECT_EQ(read(), original);
+}
+
+static void clearFirstWave(Core::Game& game)
+{
+    for (const auto& monster : game.getMonsters())
+    {
+        game.selectMonster(monster.get());
+        ASSERT_TRUE(game.castBasicSpell());
+    }
+    ASSERT_TRUE(game.isWaveCleared());
+}
+
+TEST_F(ProgressionTest, UnknownRewardsLeaveRunAndSaveUntouched)
+{
+    Core::Game game;
+    ASSERT_NO_FATAL_FAILURE(clearFirstWave(game));
+    for (bool wave : {true, false})
+    {
+        Core::SpellRewards rewards;
+        if (wave)
+            rewards.firstWave = "missing";
+        else
+            rewards.bosses.emplace("boss", "missing");
+        std::filesystem::remove(file);
+        Core::Progression progress(catalog, file, rewards);
+        EXPECT_TRUE(progress.rejectedRewards().contains("missing"));
+        EXPECT_FALSE(std::filesystem::exists(file));
+        progress.beginRun({});
+        const auto before = read();
+        auto claim = [&] {
+            return wave ? progress.onWaveCleared(game) : progress.onBossDefeated(game, "boss");
+        };
+        EXPECT_FALSE(claim());
+        EXPECT_FALSE(std::filesystem::exists(file));
+        EXPECT_TRUE(progress.runSpells().spells().empty());
+        EXPECT_TRUE(progress.discoveries().spells().empty());
+        EXPECT_FALSE(progress.hasUnsavedChanges());
+        EXPECT_EQ(read(), before);
+        progress.configureRewards({"a", {{"boss", "a"}}});
+        EXPECT_TRUE(progress.rejectedRewards().empty());
+        EXPECT_TRUE(claim());
+        EXPECT_TRUE(progress.runSpells().contains("a"));
+        const auto saved = read();
+        EXPECT_FALSE(claim());
+        progress.configureRewards({"b", {{"boss", "b"}}});
+        EXPECT_FALSE(claim());
+        EXPECT_FALSE(progress.discoveries().knowsSpell("b"));
+        EXPECT_EQ(read(), saved);
+    }
+}
+
+TEST_F(ProgressionTest, MixedRewardsKeepClaimsIndependentInEitherOrder)
+{
+    Core::Game game;
+    ASSERT_NO_FATAL_FAILURE(clearFirstWave(game));
+    using Spells = std::unordered_set<Core::SpellId>;
+    struct Pair { std::string valid, other; };
+    // An empty encounter denotes the first wave.
+    for (const auto& pair : {Pair{"boss", ""}, Pair{"", "boss"}, Pair{"first", "boss"}})
+    for (bool invalidFirst : {true, false})
+    {
+        SCOPED_TRACE(testing::Message() << "valid=" << pair.valid << ", other=" << pair.other
+                                        << ", invalidFirst=" << invalidFirst);
+        std::filesystem::remove(file);
+        Core::Progression progress(catalog, file);
+        auto configure = [&](const char* valid, const char* other) {
+            Core::SpellRewards rewards;
+            auto set = [&](const std::string& encounter, const char* spell) {
+                if (encounter.empty())
+                    rewards.firstWave = spell;
+                else
+                    rewards.bosses.emplace(encounter, spell);
+            };
+            set(pair.valid, valid);
+            set(pair.other, other);
+            progress.configureRewards(rewards);
+        };
+        ASSERT_NO_THROW(configure("a", "missing"));
+        EXPECT_EQ(progress.rejectedRewards(), Spells{"missing"});
+        progress.beginRun({});
+        auto claim = [&](const std::string& encounter) {
+            return encounter.empty() ? progress.onWaveCleared(game)
+                                     : progress.onBossDefeated(game, encounter);
+        };
+        auto check = [&](const Spells& expected) {
+            EXPECT_EQ(progress.runSpells().spells(), expected);
+            EXPECT_EQ(progress.discoveries().spells(), expected);
+            EXPECT_TRUE(progress.discoveries().recipes().empty());
+            EXPECT_FALSE(progress.hasUnsavedChanges());
+            EXPECT_EQ(std::filesystem::exists(file), !expected.empty());
+            Core::Progression reloaded(catalog, file);
+            EXPECT_EQ(reloaded.discoveries().spells(), expected);
+            EXPECT_TRUE(reloaded.discoveries().recipes().empty());
+        };
+        auto reject = [&] {
+            const auto before = read();
+            EXPECT_FALSE(claim(pair.other));
+            EXPECT_EQ(read(), before);
+        };
+        if (invalidFirst)
+        {
+            ASSERT_NO_THROW(reject());
+            check({});
+        }
+        EXPECT_TRUE(claim(pair.valid));
+        check({"a"});
+        ASSERT_NO_THROW(reject());
+        check({"a"});
+
+        // A different spell exposes a rearmed milestone even if grants deduplicate.
+        configure("ab", "b");
+        EXPECT_TRUE(progress.rejectedRewards().empty());
+        EXPECT_FALSE(claim(pair.valid));
+        EXPECT_TRUE(claim(pair.other));
+        check({"a", "b"});
+        const auto saved = read();
+        EXPECT_FALSE(claim(pair.other));
+        configure("ab", "ab");
+        EXPECT_FALSE(claim(pair.other));
+        EXPECT_FALSE(claim(pair.valid));
+        check({"a", "b"});
+        EXPECT_EQ(read(), saved);
+    }
+}
+
+TEST_F(ProgressionTest, FirstWaveRewardDependsOnSurvivalAtClearEvenWhenDefeatEndsTheFrame)
+{
+    const auto& prototype = Core::prototypeCatalog();
+    const auto& fire = *prototype.findSpell("fire.circle")->circleDamage;
+    for (int frames : {1, 2, 20})
+    for (int life : {34, 32})
+    {
+        SCOPED_TRACE(testing::Message() << "frames=" << frames << ", monolith=" << life);
+        std::filesystem::remove(file);
+        Core::Progression progress(prototype, file, {"basic", {}});
+        progress.beginRun({});
+        Core::Game game;
+        for (const auto& enemy : game.getMonsters())
+            enemy->onTakingDamage({100, Core::Damage::Normal});
+        auto& last = game.spawnMonster({60, 30});
+        last.onTakingDamage({28, Core::Damage::Normal});
+        auto& monolith = game.getMonolithe();
+        monolith.onTakingDamage({100.f - life, Core::Damage::Normal});
+        Core::Destructible* targets[]{&last, &monolith};
+        ASSERT_EQ(game.castAreaSpell(fire.makeSpell({}), targets), 2u);
+        const bool earned = life == 34;
+        for (int frame = 1; frame <= frames; ++frame)
+        {
+            game.onUpdate(2.f / frames);
+            const bool cleared = 2 * frame >= frames;
+            EXPECT_EQ(last.isAlive(), !cleared);
+            EXPECT_EQ(game.isLost(), earned ? frame == frames : cleared);
+            EXPECT_EQ(progress.onWaveCleared(game), earned && frame == (frames + 1) / 2);
+            EXPECT_FALSE(progress.onWaveCleared(game));
+            EXPECT_EQ(game.getLastClearedWave(), earned && cleared ? 1u : 0u);
+            EXPECT_EQ(progress.runSpells().contains("basic"), earned && cleared);
+            EXPECT_EQ(progress.discoveries().knowsSpell("basic"), earned && cleared);
+        }
+        EXPECT_TRUE(game.isLost());
+        EXPECT_FALSE(game.isWaveCleared());
+        EXPECT_EQ(progress.runSpells().contains("basic"), earned);
+        Core::Progression reloaded(prototype, file);
+        EXPECT_EQ(reloaded.discoveries().knowsSpell("basic"), earned);
+        EXPECT_EQ(std::filesystem::exists(file), earned);
+
+        game.reset();
+        progress.beginRun({});
+        EXPECT_FALSE(progress.onWaveCleared(game));
+        EXPECT_FALSE(progress.runSpells().contains("basic"));
+        EXPECT_EQ(progress.discoveries().knowsSpell("basic"), earned);
+        ASSERT_NO_FATAL_FAILURE(clearFirstWave(game));
+        EXPECT_TRUE(progress.onWaveCleared(game));
+        EXPECT_FALSE(progress.onWaveCleared(game));
+    }
+}
+
+TEST_F(ProgressionTest, BossRewardSurvivesLateDeliveryWithoutClearingWave)
+{
+    const auto& prototype = Core::prototypeCatalog();
+    const auto& fire = *prototype.findSpell("fire.circle")->circleDamage;
+    for (int frames : {1, 2, 20})
+    for (int life : {34, 32})
+    {
+        SCOPED_TRACE(testing::Message() << "frames=" << frames << ", monolith=" << life);
+        std::filesystem::remove(file);
+        Core::Progression progress(prototype, file, {std::nullopt, {{"boss", "basic"}}});
+        progress.beginRun({});
+        Core::Game game;
+        auto& boss = game.spawnMonster({60, 30}, "boss");
+        EXPECT_FALSE(progress.onBossDefeated(game, "boss"));
+        boss.onTakingDamage({28, Core::Damage::Normal});
+        auto& monolith = game.getMonolithe();
+        monolith.onTakingDamage({100.f - life, Core::Damage::Normal});
+        Core::Destructible* targets[]{&boss, &monolith};
+        ASSERT_EQ(game.castAreaSpell(fire.makeSpell({}), targets), 2u);
+        for (int frame = 1; frame <= frames; ++frame)
+        {
+            game.onUpdate(2.f / frames);
+            EXPECT_EQ(boss.isAlive(), 2 * frame < frames);
+            EXPECT_EQ(game.hasDefeatedBoss("boss"), life == 34 && 2 * frame >= frames);
+            EXPECT_EQ(game.isLost(), life == 34 ? frame == frames : 2 * frame >= frames);
+        }
+        ASSERT_TRUE(game.isLost());
+        ASSERT_EQ(game.getLastClearedWave(), 0u);
+        const bool earned = life == 34;
+        EXPECT_EQ(progress.onBossDefeated(game, "boss"), earned);
+        EXPECT_FALSE(progress.onBossDefeated(game, "boss"));
+        EXPECT_EQ(progress.runSpells().contains("basic"), earned);
+        EXPECT_EQ(progress.discoveries().knowsSpell("basic"), earned);
+        Core::Progression reloaded(prototype, file);
+        EXPECT_EQ(reloaded.discoveries().knowsSpell("basic"), earned);
+        EXPECT_EQ(std::filesystem::exists(file), earned);
+        game.reset();
+        EXPECT_FALSE(game.tracksBoss("boss"));
+    }
+}
+
+TEST_F(ProgressionTest, WaterIsRediscoveredOnlyOnceButMustBeEarnedEachRun)
+{
+    const auto& prototype = Core::prototypeCatalog();
+    for (bool known : {false, true})
+    {
+        Core::Game game;
+        Core::Progression progress(prototype, file, {"water.triangle", {}});
+        progress.beginRun(std::vector<Core::SpellId>{"basic", "fire.circle"});
+        EXPECT_EQ(progress.discoveries().knowsSpell("water.triangle"), known);
+        EXPECT_FALSE(progress.onWaveCleared(game));
+        EXPECT_FALSE(progress.runSpells().contains("water.triangle"));
+        ASSERT_NO_FATAL_FAILURE(clearFirstWave(game));
+        EXPECT_TRUE(progress.onWaveCleared(game));
+        EXPECT_FALSE(progress.onWaveCleared(game));
+        EXPECT_TRUE(progress.runSpells().contains("water.triangle"));
+        EXPECT_EQ(progress.discoveries().spells().size(), 3u);
+        game.reset();
+        progress.beginRun({});
+        EXPECT_FALSE(progress.runSpells().contains("water.triangle"));
+        EXPECT_TRUE(progress.discoveries().knowsSpell("water.triangle"));
+    }
 }

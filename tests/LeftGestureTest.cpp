@@ -23,8 +23,8 @@ TEST(LeftGesture, MovingQuicklyIsDrawingAndNeverClickEvenWhenReturningToStart)
 {
     LeftGestureInput input;
     EXPECT_FALSE(input.pointerDown({0, 0}, start));
-    input.pointerMove({10, 0});
-    input.pointerMove({0, 0});
+    input.pointerMove({10, 0}, start + 4ms);
+    input.pointerMove({0, 0}, start + 8ms);
     EXPECT_TRUE(input.hasGesture());
     EXPECT_FALSE(input.pointerUp({0, 0}, start + 10ms));
     auto action = input.update(start + 510ms);
@@ -51,10 +51,10 @@ TEST(LeftGesture, MultipleStrokesWaitForLastReleaseAndRecognizeTogether)
     LeftGestureInput input;
     input.addSymbol("cross", {{{0, 5}, {10, 5}}, {{5, 0}, {5, 10}}});
     EXPECT_FALSE(input.pointerDown({0, 5}, start));
-    input.pointerMove({10, 5});
+    input.pointerMove({10, 5}, start + 40ms);
     EXPECT_FALSE(input.pointerUp({10, 5}, start + 50ms));
     EXPECT_FALSE(input.pointerDown({5, 0}, start + 100ms));
-    input.pointerMove({5, 10});
+    input.pointerMove({5, 10}, start + 145ms);
     EXPECT_FALSE(input.pointerUp({5, 10}, start + 150ms));
     EXPECT_FALSE(input.update(start + 649ms));
     auto action = input.update(start + 650ms);
@@ -64,13 +64,14 @@ TEST(LeftGesture, MultipleStrokesWaitForLastReleaseAndRecognizeTogether)
     ASSERT_TRUE(symbol->match);
     EXPECT_EQ(symbol->match->name, "cross");
     EXPECT_EQ(symbol->drawing.size(), 2u);
+    EXPECT_EQ(symbol->drawingDuration, 145ms);
 }
 
 TEST(LeftGesture, ShortSecondStrokeDuringGestureCannotCast)
 {
     LeftGestureInput input;
     EXPECT_FALSE(input.pointerDown({0, 0}, start));
-    input.pointerMove({10, 0});
+    input.pointerMove({10, 0}, start + 8ms);
     EXPECT_FALSE(input.pointerUp({10, 0}, start + 10ms));
     EXPECT_FALSE(input.pointerDown({5, 5}, start + 100ms));
     EXPECT_FALSE(input.pointerUp({5, 5}, start + 120ms));
@@ -83,7 +84,7 @@ TEST(LeftGesture, PressAfterTimeoutFinishesPreviousDrawingAndKeepsNewClick)
 {
     LeftGestureInput input;
     EXPECT_FALSE(input.pointerDown({0, 0}, start));
-    input.pointerMove({10, 0});
+    input.pointerMove({10, 0}, start + 8ms);
     EXPECT_FALSE(input.pointerUp({10, 0}, start + 10ms));
     auto previous = input.pointerDown({20, 20}, start + 510ms);
     ASSERT_TRUE(previous);
@@ -97,7 +98,7 @@ TEST(LeftGesture, CancelBlocksDragUntilReleaseAndResetAllowsNewPress)
 {
     LeftGestureInput input;
     EXPECT_FALSE(input.pointerDown({0, 0}, start));
-    input.pointerMove({10, 0});
+    input.pointerMove({10, 0}, start + 8ms);
     EXPECT_TRUE(input.cancel());
     EXPECT_FALSE(input.pointerDown({10, 0}, start + 20ms));
     EXPECT_FALSE(input.pointerUp({10, 0}, start + 30ms));

@@ -1,4 +1,5 @@
 #include "SymbolInputHelper.hpp"
+#include "TriangleArea.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -126,20 +127,38 @@ namespace Input
         references_.push_back({std::move(name), std::move(points)});
     }
 
+    void SymbolInputHelper::setInputCell(Point cell)
+    {
+        if (!std::isfinite(cell.x) || !std::isfinite(cell.y) || cell.x < 0 || cell.y < 0)
+            throw std::invalid_argument("Invalid input cell");
+        inputCell_ = cell;
+    }
+
     std::optional<SymbolMatch> SymbolInputHelper::recognize(const Drawing& drawing) const
     {
         const auto points = normalize(drawing);
         if (points.empty())
             return std::nullopt;
-        std::optional<SymbolMatch> best;
+        std::optional<SymbolMatch> best, triangle;
         for (const auto& reference : references_)
         {
             // Require coverage in both directions: averaging would let a
             // partial symbol pass when all its ink lies on the reference.
             const float score = float(std::max(nearestMean(points, reference.points),
                                                nearestMean(reference.points, points)));
+            if (reference.name == "triangle" && (!triangle || score < triangle->distance))
+                triangle = SymbolMatch{reference.name, score};
             if (score <= maxDistance_ && (!best || score < best->distance))
                 best = SymbolMatch{reference.name, score};
+        }
+        // A shallow closed triangle can score closer to a horizontal line.
+        // Resolve only that ambiguity geometrically, before checking availability.
+        if (triangle && (!best || best->name == "triangle" || best->name == "trait"))
+        {
+            if (TriangleArea::fromDrawing(drawing, inputCell_))
+                return triangle;
+            if (best && best->name == "triangle")
+                return std::nullopt;
         }
         return best;
     }
@@ -151,26 +170,33 @@ namespace Input
             return std::nullopt;
         auto previous = update(now);
         drawing_.push_back({position});
+        strokeStart_ = now;
         pressed_ = true;
         releasedAt_.reset();
         return previous;
     }
 
-    void SymbolInputHelper::pointerMove(Point position)
+    void SymbolInputHelper::pointerMove(Point position, TimePoint now)
     {
         validate(position);
         if (!pressed_)
             return;
         const auto last = drawing_.back().back();
         if (last.x != position.x || last.y != position.y)
+        {
             drawing_.back().push_back(position);
+            // A lone press has no ink and is ignored by normalization.
+            if (!firstPoint_)
+                firstPoint_ = strokeStart_;
+            lastPoint_ = now;
+        }
     }
 
     void SymbolInputHelper::pointerUp(Point position, TimePoint now)
     {
         if (!pressed_)
             return;
-        pointerMove(position);
+        pointerMove(position, now);
         pressed_ = false;
         releasedAt_ = now;
     }
@@ -181,6 +207,8 @@ namespace Input
             return std::nullopt;
         auto match = recognize(drawing_);
         SymbolResult result{std::move(drawing_), std::move(match)};
+        if (firstPoint_ && lastPoint_ > *firstPoint_)
+            result.drawingDuration = lastPoint_ - *firstPoint_;
         cancel();
         return result;
     }
@@ -188,6 +216,7 @@ namespace Input
     void SymbolInputHelper::cancel()
     {
         drawing_.clear();
+        firstPoint_.reset();
         pressed_ = false;
         releasedAt_.reset();
     }

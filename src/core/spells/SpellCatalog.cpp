@@ -72,6 +72,7 @@ namespace Core
             {
                 const auto& effect = *spell.circleDamage;
                 if (!std::isfinite(effect.damage.amount) || effect.damage.amount <= 0.f ||
+                    (effect.ignites && effect.damage.type != Damage::Fire) ||
                     !std::isfinite(effect.manaCost) || effect.manaCost < 0.f ||
                     effect.damage.type < Damage::Normal || effect.damage.type > Damage::Ground)
                     errors.push_back("Invalid circle damage effect in spell '" + spell.id + "'");
@@ -137,10 +138,12 @@ namespace Core
             {
                 {"trait", "trait", {{{{0, 0}, {10, 0}}}}},
                 {"croix", "croix", {{{{0, 5}, {10, 5}}, {{5, 0}, {5, 10}}}}},
-                {"cercle", "cercle", {circle}}
+                {"cercle", "cercle", {circle}},
+                {"triangle", "triangle ferme", {{{{5, 0}, {10, 10}, {0, 10}, {5, 0}}}}}
             },
             {{"basic", "Sort de base", std::nullopt, std::nullopt},
-             {"fire.circle", "Cercle de feu", "cercle", CircleDamageEffect{{20.f, Damage::Fire}, 0.f}}},
+             {"fire.circle", "Cercle de feu", "cercle", CircleDamageEffect{{30.f, Damage::Fire}, 0.f, true}},
+             {"water.triangle", "Soutien Eau", "triangle", std::nullopt}},
             {}
         }};
         return catalog;

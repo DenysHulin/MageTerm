@@ -6,6 +6,7 @@
 #include "ArenaViewport.hpp"
 #include "../input/LeftGestureInput.hpp"
 #include "../input/CircleArea.hpp"
+#include <ftxui/screen/color.hpp>
 #include <optional>
 #include <string>
 #include <unordered_map>
@@ -26,6 +27,7 @@ namespace Terminal
             void render(ftxui::Screen& screen);
             bool onMouse(const ftxui::Mouse& mouse, Input::LeftGestureInput::TimePoint now = Input::LeftGestureInput::Clock::now());
             void onUpdate(float deltaTime, Input::LeftGestureInput::TimePoint now = Input::LeftGestureInput::Clock::now());
+            [[nodiscard]] bool hasHeldInput() const { return m_input.isPressed() || m_pressedButton.has_value(); }
             bool cancelGesture();
             void setFocused(bool focused);
             [[nodiscard]] const auto& getLastRecognition() const { return m_lastRecognition; }
@@ -43,9 +45,15 @@ namespace Terminal
             [[nodiscard]] Position toScreen(Position world) const;
             [[nodiscard]] Position monsterToScreen(Position world) const;
             [[nodiscard]] Rect getArenaBounds() const { return m_viewport.bounds(); }
-            void setCellAspect(float value) { m_cellAspect = value; }
+            void setCellAspect(float value);
 
         private:
+            void layoutMonsters();
+            [[nodiscard]] Position projectMonster(Position world) const;
+            [[nodiscard]] Position displayedCenter(const Core::Monster& monster) const;
+            struct Placement { Position origin; Position center; };
+            std::unordered_map<const Core::Monster*, Placement> m_centers;
+            std::size_t m_layoutWave = 0;
             [[nodiscard]] Rect monsterBounds(Position position) const;
             void click(Position position);
             void process(std::optional<Input::LeftInputAction> action);
@@ -72,18 +80,46 @@ namespace Terminal
             bool m_ready = false;
             Input::LeftGestureInput m_input;
             std::unordered_map<Core::SymbolId, std::string> m_symbolLabels;
-            std::unordered_map<Core::SymbolId, Core::CircleDamageEffect> m_circleEffects;
-            std::optional<Input::CircleArea> m_fireArea;
+            std::unordered_map<Core::SymbolId, const Core::SpellDefinition*> m_circleSpells;
             bool m_focused = true;
             float m_layoutAspect = 2.f;
             std::optional<Input::SymbolResult> m_lastRecognition;
-            float m_traceTime = 0.f;
+            // Outcome of the last attempt drawn in the arena: glyph until fadeAt, then a GrayDark dot.
+            struct Trace
+            {
+                Input::Drawing drawing;
+                char glyph;
+                ftxui::Color color;
+                float fadeAt;
+                float duration;
+                float age = 0.f;
+                std::optional<Input::CircleArea> embers; // Area filled while the outline lasts.
+                // Outline colour alternates with this one every flickerPeriod (fire success).
+                std::optional<ftxui::Color> flicker;
+            };
+            std::optional<Trace> m_trace;
+            void report(std::string message, ftxui::Color color = ftxui::Color::White);
+            void fail(Input::Drawing drawing, std::string message);
             std::string m_message = "Clique sur le monstre pour lancer le sort de base.";
-            std::optional<Position> m_spellTarget;
-            float m_spellTime = 0.f;
+            ftxui::Color m_messageColor = ftxui::Color::White;
+            // Display-only feedback on an entity hit by a spell.
+            struct Hit
+            {
+                const Core::Destructible* target;
+                Position position;
+                int amount;
+                bool killed;
+                bool sparks;
+                float age = 0.f;
+            };
+            std::vector<Hit> m_hits;
+            void addHit(const Core::Destructible& target, Position position, float lifeBefore, bool sparks);
+            void renderHits(ftxui::Screen& screen, bool numbers);
+            [[nodiscard]] bool isFlashing(const Core::Destructible& target) const;
             struct Button { MenuCommand command; std::string label; Rect bounds; bool enabled; };
             std::vector<Button> m_buttons;
             std::optional<MenuCommand> m_pressedButton;
+            Position m_buttonOrigin{};
             bool m_buttonBlocked = false;
             bool m_wantsQuit = false;
             bool m_summaryVisible = false;

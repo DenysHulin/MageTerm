@@ -87,8 +87,11 @@ namespace Terminal
             }
             if (spell.circleDamage)
             {
-                textAt(9, "Degats de zone : " + std::to_string(int(spell.circleDamage->damage.amount)));
+                textAt(9, "Degats de zone : " + std::to_string(int(spell.circleDamage->damage.amount)) +
+                    " + " + std::to_string(int(spell.circleDamage->damagePerSecond)) + "/s de dessin");
                 textAt(10, "Mana : " + std::to_string(int(spell.circleDamage->manaCost)));
+                if (spell.circleDamage->ignites)
+                    textAt(11, "Brulure : 3 x 2, propagation a 2 unites au 1er tic.");
                 textAt(12, "Le monolithe peut aussi etre touche.");
             }
         }

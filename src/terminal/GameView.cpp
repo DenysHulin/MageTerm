@@ -1,4 +1,5 @@
 #include "GameView.hpp"
+#include "../input/TriangleArea.hpp"
 #include "../rendering/RenderHelper.hpp"
 
 #include <ftxui/component/mouse.hpp>
@@ -6,6 +7,7 @@
 #include <array>
 #include <cmath>
 #include <numbers>
+#include <limits>
 #include <string_view>
 #include <utility>
 
@@ -19,10 +21,20 @@ namespace Terminal
         constexpr std::array<std::string_view, 3> monolitheSprite{
             R"( /\ )", "[##]", "[##]"
         };
+        constexpr float flashDuration = 0.1f;
+        constexpr float hitDuration = 0.7f;
+        // Owner decision: a successful fire circle is orange so it never reads as a red failure.
+        // docs/VISUALS.md: Indexed(208) orange, flickering with Indexed(214) every 125 ms.
+        // FTXUI 5 spells Indexed(n) as Palette256(n). On a 16-colour terminal FTXUI
+        // maps both to bright yellow (11): no visible flicker, still distinct from red.
+        constexpr auto fireColor = ftxui::Color::Palette256(208);
+        constexpr auto fireFlicker = ftxui::Color::Palette256(214);
+        constexpr float flickerPeriod = 0.125f;
 
         std::string health(const Core::Destructible& entity)
         {
-            return std::to_string(int(entity.getLife())) + "/" +
+            const int displayed = entity.isAlive() ? std::max(1, int(entity.getLife())) : 0;
+            return std::to_string(displayed) + "/" +
                    std::to_string(int(entity.getMaxLife()));
         }
     }
@@ -32,21 +44,34 @@ namespace Terminal
           m_progression(progression ? *progression : m_localProgression),
           m_reportPersistence(progression != nullptr)
     {
+        if (!progression && catalog.findSpell("water.triangle"))
+            m_localProgression.configureRewards({"water.triangle", {}});
         catalog.registerSymbols(m_input);
+        setCellAspect(m_cellAspect);
         for (const auto& symbol : catalog.symbols())
             m_symbolLabels.emplace(symbol.id, symbol.label);
-        for (const auto& spell : catalog.spells())
+        for (const auto& spell : m_catalog.spells())
         {
             if (spell.symbol && spell.circleDamage)
-                m_circleEffects.emplace(*spell.symbol, *spell.circleDamage);
-            if (spell.id == "basic" || spell.circleDamage)
-                m_startingSpells.push_back(spell.id);
+                m_circleSpells.emplace(*spell.symbol, &spell);
         }
+        for (const auto* id : {"basic", "fire.circle"})
+            if (catalog.findSpell(id))
+                m_startingSpells.emplace_back(id);
         m_titleOpen = start == StartScreen::MainMenu;
         if (m_titleOpen)
             m_progression.beginRun({});
         else
             beginRun();
+    }
+
+    void GameView::setCellAspect(float value)
+    {
+        m_cellAspect = value;
+        // One terminal cell in physical units: a triangle that ends in a
+        // neighbouring cell still looks closed on screen.
+        if (std::isfinite(value) && value > 0.f)
+            m_input.setInputCell({1.f, value});
     }
 
     void GameView::beginRun()
@@ -60,6 +85,88 @@ namespace Terminal
     }
 
     Position GameView::monsterToScreen(Position world) const
+    {
+        for (const auto& monster : m_game.getMonsters())
+        {
+            const auto p = monster->getPosition();
+            if (monster->isAlive() && p.x == world.x && p.y == world.y)
+                return displayedCenter(*monster);
+        }
+        return projectMonster(world);
+    }
+
+    Position GameView::displayedCenter(const Core::Monster& monster) const
+    {
+        const auto it = m_centers.find(&monster);
+        return it == m_centers.end() ? projectMonster(monster.getPosition()) : it->second.center;
+    }
+
+    void GameView::layoutMonsters()
+    {
+        // Reserve stationary targets before placing newcomers or moving enemies.
+        // A death must not pull a survivor into the vacated cell.
+        decltype(m_centers) previous;
+        previous.swap(m_centers);
+        for (const auto& monster : m_game.getMonsters())
+        {
+            const auto it = previous.find(monster.get());
+            if (!monster->isAlive() || it == previous.end())
+                continue;
+            const auto origin = projectMonster(monster->getPosition());
+            if (origin.x == it->second.origin.x && origin.y == it->second.origin.y)
+                m_centers.emplace(*it);
+        }
+        const auto arena = m_viewport.bounds();
+        const auto center = toScreen(m_game.getMonolithe().getPosition());
+        const auto available = [&](Position p)
+        {
+            if (std::abs(p.x - center.x) < (m_compact ? 4 : 6) &&
+                std::abs(p.y - center.y) < (m_compact ? 2 : 6))
+                return false;
+            for (const auto& [monster, other] : m_centers)
+                if (std::abs(p.x - other.center.x) < (m_compact ? 2 : 6) &&
+                    std::abs(p.y - other.center.y) < (m_compact ? 1 : 5))
+                    return false;
+            return true;
+        };
+        for (const auto& monster : m_game.getMonsters())
+        {
+            if (!monster->isAlive() || m_centers.contains(monster.get()))
+                continue;
+            const auto origin = projectMonster(monster->getPosition());
+            auto best = origin;
+            if (!available(origin))
+            {
+                float distance = std::numeric_limits<float>::max();
+                const int margin = m_compact ? 2 : 4;
+                for (int y = arena.position.y + margin; y < arena.position.y + arena.size.height - margin; ++y)
+                {
+                    for (int x = arena.position.x + margin; x < arena.position.x + arena.size.width - margin; ++x)
+                    {
+                        const float dx = x - origin.x;
+                        const float dy = (y - origin.y) * m_cellAspect;
+                        const float d = dx * dx + dy * dy;
+                        if (d < distance && available({x, y}))
+                        {
+                            distance = d;
+                            best = {x, y};
+                        }
+                    }
+                }
+                // A crowded frame may not fit all full-size sprites.
+                if (!m_compact && distance == std::numeric_limits<float>::max())
+                {
+                    m_centers.clear();
+                    m_compact = true;
+                    layoutMonsters();
+                    return;
+                }
+            }
+            m_centers.emplace(monster.get(), Placement{origin, best});
+        }
+    }
+
+    Position GameView::projectMonster(Position world) const
     {
         const auto monolithe = m_game.getMonolithe().getPosition();
         const auto center = toScreen(monolithe);
@@ -111,10 +218,32 @@ namespace Terminal
             {
                 const auto entries = grimoireEntries();
                 m_grimoirePage = entries.empty() ? 0 : std::min(m_grimoirePage, entries.size() - 1);
-                add(MenuCommand::Back, "[ Retour ]", 1);
-                add(MenuCommand::Previous, "[ Precedent ]", 14, m_grimoirePage > 0);
-                add(MenuCommand::Next, "[ Suivant ]", 30, m_grimoirePage + 1 < entries.size());
-                add(MenuCommand::Quit, "[ Quitter ]", 44);
+                if (size.width < 55)
+                {
+                    add(MenuCommand::Back, "[Retour]", 0);
+                    add(MenuCommand::Previous, "[<]", 10, m_grimoirePage > 0);
+                    add(MenuCommand::Next, "[>]", 15, m_grimoirePage + 1 < entries.size());
+                    add(MenuCommand::Quit, "[Quitter]", 20);
+                }
+                else
+                {
+                    add(MenuCommand::Back, "[ Retour ]", 1);
+                    add(MenuCommand::Previous, "[ Precedent ]", 14, m_grimoirePage > 0);
+                    add(MenuCommand::Next, "[ Suivant ]", 30, m_grimoirePage + 1 < entries.size());
+                    add(MenuCommand::Quit, "[ Quitter ]", 44);
+                }
+            }
+            else if (m_titleOpen && size.width < 41)
+            {
+                add(MenuCommand::Restart, "[Jouer]", 0);
+                add(MenuCommand::Grimoire, "[Grimoire]", 9);
+                add(MenuCommand::Quit, "[Quitter]", 21);
+            }
+            else if (!m_titleOpen && m_game.isLost() && size.width < 45)
+            {
+                add(MenuCommand::Restart, "[Rejouer]", 0);
+                add(MenuCommand::Quit, "[Quitter]", 10);
+                add(MenuCommand::Grimoire, "[Grimoire]", 20);
             }
             else if (m_titleOpen)
             {
@@ -254,6 +383,9 @@ namespace Terminal
             previous.size.height != current.size.height || m_layoutAspect != m_cellAspect))
         {
             cancelGesture();
+            m_centers.clear();
+            m_hits.clear();
+            m_trace.reset();
             m_lastRecognition.reset();
         }
         m_layoutAspect = m_cellAspect;
@@ -274,7 +406,13 @@ namespace Terminal
             return;
         }
         const auto arena = m_viewport.bounds();
-        m_compact = arena.size.height < 23 || arena.size.width < 33;
+        if (m_layoutWave != m_game.getWaveNumber() || m_centers.empty())
+        {
+            m_centers.clear();
+            m_layoutWave = m_game.getWaveNumber();
+            m_compact = arena.size.height < 23 || arena.size.width < 33;
+        }
+        layoutMonsters();
         const auto textAt = [&](int row, const std::string& value, Color color = Color::White)
         {
             drawText(screen, {1, row}, value, color);
@@ -292,11 +430,29 @@ namespace Terminal
             textAt(3, "Progression non enregistree ; fichier existant conserve.", Color::Yellow);
 
         drawRect(screen, arena);
+        if (m_trace && m_trace->embers && !m_compact && !m_input.hasGesture())
+        {
+            // Fixed embers below the entities: positions depend on the cell only, 8 at most.
+            const auto& area = *m_trace->embers;
+            int embers = 0;
+            const int top = int(std::floor((area.center().y - area.radiusY()) / m_cellAspect));
+            const int bottom = int(std::ceil((area.center().y + area.radiusY()) / m_cellAspect));
+            const int left = int(std::floor(area.center().x - area.radiusX()));
+            const int right = int(std::ceil(area.center().x + area.radiusX()));
+            for (int y = top + 1; y < bottom && embers < 8; ++y)
+                for (int x = left + 1; x < right && embers < 8; ++x)
+                    if ((3 * x + 5 * y) % 11 == 0 && area.contains({float(x), float(y) * m_cellAspect}) &&
+                        Render::contains({{arena.position.x + 1, arena.position.y + 1},
+                                          {arena.size.width - 2, arena.size.height - 2}}, {x, y}))
+                    {
+                        drawChar(screen, {x, y}, embers % 2 ? '.' : '*', fireColor);
+                        ++embers;
+                    }
+        }
         const auto monolithePosition = toScreen(monolithe.getPosition());
-        if (m_spellTarget)
-            drawLine(screen, monolithePosition, monsterToScreen(*m_spellTarget), '*', Color::Yellow);
-        drawSprite(screen, {monolithePosition.x - 2, monolithePosition.y - 1},
-                   monolitheSprite, monolithe.isAlive() ? Color::Cyan : Color::GrayDark);
+        renderHits(screen, false);
+        drawSprite(screen, {monolithePosition.x - 2, monolithePosition.y - 1}, monolitheSprite,
+                   !monolithe.isAlive() ? Color::GrayDark : isFlashing(monolithe) ? Color::White : Color::Cyan);
         if (!m_compact)
             drawText(screen, {monolithePosition.x - 4, monolithePosition.y + 2}, "MONOLITHE");
 
@@ -304,11 +460,12 @@ namespace Terminal
         {
             if (!monster->isAlive())
                 continue;
-            const auto position = monsterToScreen(monster->getPosition());
+            const auto position = displayedCenter(*monster);
             const bool selected = monster.get() == m_game.getSelectedMonster();
+            const auto color = isFlashing(*monster) ? Color::White : selected ? Color::Yellow : Color::Red;
             if (m_compact)
             {
-                drawChar(screen, position, 'm', selected ? Color::Yellow : Color::Red);
+                drawChar(screen, position, 'm', color);
                 if (selected)
                 {
                     drawChar(screen, {position.x - 1, position.y}, '[', Color::Yellow);
@@ -321,12 +478,12 @@ namespace Terminal
                     drawRect(screen, monsterBounds(position), Color::Yellow);
                 drawProgressBar(screen, {position.x - 2, position.y - 3}, 5,
                                 monster->getLife() / monster->getMaxLife(), Color::Green);
-                drawSprite(screen, {position.x - 2, position.y - 1}, monsterSprite,
-                           selected ? Color::Yellow : Color::Red);
+                drawSprite(screen, {position.x - 2, position.y - 1}, monsterSprite, color);
             }
         }
+        renderHits(screen, true);
 
-        const auto drawTrace = [&](const Input::Drawing& drawing, Color color)
+        const auto drawTrace = [&](const Input::Drawing& drawing, char glyph, Color color)
         {
             for (const auto& stroke : drawing)
             {
@@ -335,46 +492,44 @@ namespace Terminal
                     const Position point{int(std::lround(stroke[i].x)),
                                          int(std::lround(stroke[i].y / m_cellAspect))};
                     if (i == 0)
-                        drawChar(screen, point, '*', color);
+                        drawChar(screen, point, glyph, color);
                     else
                         drawLine(screen,
                             {int(std::lround(stroke[i - 1].x)),
-                             int(std::lround(stroke[i - 1].y / m_cellAspect))}, point, '*', color);
+                             int(std::lround(stroke[i - 1].y / m_cellAspect))}, point, glyph, color);
                 }
             }
         };
         if (m_input.hasGesture())
-            drawTrace(m_input.drawing(), Color::Cyan);
-        else if (m_lastRecognition && m_traceTime > 0.f)
+            drawTrace(m_input.drawing(), '*', Color::Cyan);
+        else if (m_trace)
         {
-            if (m_fireArea)
-            {
-                Input::Stroke ring;
-                const auto center = m_fireArea->center();
-                for (int i = 0; i <= 64; ++i)
-                {
-                    const float angle = 2.f * std::numbers::pi_v<float> * i / 64.f;
-                    ring.push_back({center.x + m_fireArea->radiusX() * std::cos(angle),
-                                    center.y + m_fireArea->radiusY() * std::sin(angle)});
-                }
-                drawTrace({ring}, Color::Red);
-            }
-            else
-                drawTrace(m_lastRecognition->drawing, m_lastRecognition->match ? Color::Green : Color::Red);
+            const bool fading = m_trace->age >= m_trace->fadeAt;
+            const bool alternate = m_trace->flicker && int(m_trace->age / flickerPeriod) % 2 == 1;
+            drawTrace(m_trace->drawing, fading ? '.' : m_trace->glyph,
+                      fading ? Color::GrayDark : alternate ? *m_trace->flicker : m_trace->color);
         }
 
         const int statusRow = screen.dimy() - 3;
+        const auto countdown = "Vague terminee ! Prochaine dans " +
+            std::to_string(int(std::ceil(m_game.getNextWaveIn()))) + " s.";
         if (m_game.isLost())
             textAt(statusRow, "Recommencer, consulter le Grimoire ou Quitter.", Color::Red);
-        else if (m_game.isWaveCleared())
-            textAt(statusRow, "Vague terminee ! Prochaine dans " +
-                   std::to_string(int(std::ceil(m_game.getNextWaveIn()))) + " s.", Color::Green);
+        else if (m_game.isWaveCleared() && !m_trace && m_hits.empty())
+            textAt(statusRow, countdown, Color::Green);
         else if (m_input.hasGesture())
             textAt(statusRow, m_input.isPressed() ? "Dessin en cours..." : "Autre trait possible ; reconnaissance apres 500 ms.", Color::Cyan);
         else
-            textAt(statusRow, m_message);
-        textAt(statusRow + 1, m_game.isLost() ? "Choisir un bouton avec le clic gauche." :
-               "Gauche : clic = sort ; maintenir/deplacer = dessin");
+            textAt(statusRow, m_message, m_messageColor);
+        // The result of the last attempt stays visible while its effect lasts, above the countdown.
+        if (m_game.isLost() || !m_game.isWaveCleared() || (!m_trace && m_hits.empty()))
+            textAt(statusRow + 1, m_game.isLost() ? "Choisir un bouton avec le clic gauche." :
+               m_game.getWaveNumber() == 1 && m_game.isWaveCleared() &&
+               m_progression.runSpells().contains("water.triangle")
+                   ? "Soutien Eau obtenu : triangle ferme."
+                   : "Gauche : clic = sort ; maintenir/deplacer = dessin");
+        else
+            textAt(statusRow + 1, countdown, Color::Green);
         if (m_grimoireOpen)
             renderGrimoire(screen);
         else if (m_summaryVisible)
@@ -384,6 +539,12 @@ namespace Terminal
 
     bool GameView::onMouse(const ftxui::Mouse& mouse, Input::LeftGestureInput::TimePoint now)
     {
+        // A release can arrive after the simulation ends but before the summary is drawn.
+        if (m_game.isLost() && !m_summaryVisible)
+        {
+            cancelGesture();
+            m_buttonBlocked |= mouse.button == ftxui::Mouse::Left && mouse.motion == ftxui::Mouse::Pressed;
+        }
         if (mouse.button == ftxui::Mouse::Right && mouse.motion == ftxui::Mouse::Pressed)
             return cancelGesture();
         if (!m_focused)
@@ -404,7 +565,8 @@ namespace Terminal
         if (m_pressedButton)
         {
             const auto command = *m_pressedButton;
-            const bool overSameButton = buttonAt({mouse.x, mouse.y}) == command;
+            const bool overSameButton = mouse.x == m_buttonOrigin.x && mouse.y == m_buttonOrigin.y &&
+                buttonAt({mouse.x, mouse.y}) == command;
             if (released)
             {
                 m_pressedButton.reset();
@@ -420,7 +582,8 @@ namespace Terminal
             }
             return true;
         }
-        if (mouse.button == ftxui::Mouse::Left && mouse.motion == ftxui::Mouse::Pressed)
+        const bool pressed = mouse.button == ftxui::Mouse::Left && mouse.motion == ftxui::Mouse::Pressed;
+        if (pressed)
         {
             if (const auto command = buttonAt({mouse.x, mouse.y}))
             {
@@ -432,6 +595,7 @@ namespace Terminal
                 else
                 {
                     cancelGesture();
+                    m_buttonOrigin = {mouse.x, mouse.y};
                     m_pressedButton = command;
                 }
                 return true;
@@ -439,6 +603,7 @@ namespace Terminal
         }
         if (m_game.isLost() || m_titleOpen)
         {
+            m_buttonBlocked |= pressed;
             if (released)
                 process(m_input.pointerUp(point, now));
             return true;
@@ -449,6 +614,8 @@ namespace Terminal
              {arena.size.width - 2, arena.size.height - 2}}, {mouse.x, mouse.y});
         if (!inside)
         {
+            // FTXUI also reports a drag as another press.
+            m_buttonBlocked |= pressed;
             if (m_input.isPressed())
                 cancelGesture();
             if (released)
@@ -463,7 +630,7 @@ namespace Terminal
         if (mouse.button != ftxui::Mouse::Left || mouse.motion != ftxui::Mouse::Pressed)
             return false;
         if (m_input.isPressed())
-            m_input.pointerMove(point);
+            m_input.pointerMove(point, now);
         else
             process(m_input.pointerDown(point, now));
         return true;
@@ -471,11 +638,17 @@ namespace Terminal
 
     void GameView::click(Position mouse)
     {
+        const Input::Drawing cell{{{float(mouse.x), float(mouse.y) * m_cellAspect}}};
+        if (!m_progression.runSpells().contains("basic"))
+        {
+            fail(cell, "Sort indisponible.");
+            return;
+        }
         Core::Monster* closest = nullptr;
         float closestDistance = 0.f;
         for (const auto& monster : m_game.getMonsters())
         {
-            const auto position = monsterToScreen(monster->getPosition());
+            const auto position = displayedCenter(*monster);
             if (!monster->isAlive() || !Render::contains(monsterBounds(position), {mouse.x, mouse.y}))
                 continue;
             const float dx = float(mouse.x - position.x);
@@ -490,75 +663,251 @@ namespace Terminal
         if (closest)
             m_game.selectMonster(closest);
         const auto* selected = m_game.getSelectedMonster();
-        const auto target = selected ? std::optional{selected->getPosition()} : std::nullopt;
+        const float lifeBefore = selected ? selected->getLife() : 0.f;
+        const auto target = selected ? displayedCenter(*selected) : Position{};
         if (m_game.castBasicSpell())
         {
-            m_spellTarget = target;
-            m_spellTime = 0.12f;
-            m_message = "Sort de base : -20 PV sur la cible.";
+            m_progression.onWaveCleared(m_game);
+            addHit(*selected, target, lifeBefore, true);
+            report("Sort de base : -20 PV sur la cible.", Render::Color::Green);
         }
         else
-            m_message = "Aucune cible vivante selectionnee.";
+            fail(cell, "Aucune cible vivante selectionnee.");
     }
 
-    void GameView::process(std::optional<Input::LeftInputAction> action)
+    void GameView::report(std::string message, Render::Color color)
     {
-        if (!action)
-            return;
-        m_fireArea.reset();
-        if (const auto* tap = std::get_if<Input::Click>(&*action))
+        m_message = std::move(message);
+        m_messageColor = color;
+    }
+
+    void GameView::fail(Input::Drawing drawing, std::string message)
+    {
+        // A refusal never takes an element color: static x, then a dark dot.
+        m_trace = Trace{std::move(drawing), 'x', Render::Color::RedLight, 0.45f, 0.6f};
+        report(std::move(message), Render::Color::Red);
+    }
+
+    void GameView::addHit(const Core::Destructible& target, Position position, float lifeBefore, bool sparks)
+    {
+        // Each hit restarts the flash and replaces the pending number on this target.
+        std::erase_if(m_hits, [&](const Hit& hit) { return hit.target == &target; });
+        const float removed = lifeBefore - target.getLife();
+        const int amount = removed > 0.f ? std::max(1, int(std::lround(removed))) : 0;
+        m_hits.push_back({&target, position, amount, !target.isAlive(), sparks});
+    }
+
+    bool GameView::isFlashing(const Core::Destructible& target) const
+    {
+        return std::any_of(m_hits.begin(), m_hits.end(),
+            [&](const Hit& hit) { return hit.target == &target && hit.age < flashDuration; });
+    }
+
+    void GameView::renderHits(ftxui::Screen& screen, bool numbers)
+    {
+        using namespace Render;
+        const auto arena = m_viewport.bounds();
+        const Rect inside{{arena.position.x + 1, arena.position.y + 1},
+                          {arena.size.width - 2, arena.size.height - 2}};
+        const auto& monolithe = m_game.getMonolithe();
+        for (auto& hit : m_hits)
         {
-            m_lastRecognition.reset();
-            click({int(std::lround(tap->position.x)), int(std::lround(tap->position.y / m_cellAspect))});
-        }
-        else
-        {
-            m_lastRecognition = std::move(std::get<Input::SymbolResult>(*action));
-            m_traceTime = 1.2f;
-            m_message = m_lastRecognition->match
-                ? "Symbole reconnu : " + m_symbolLabels.at(m_lastRecognition->match->name) + " (test, sans effet)."
-                : "Symbole non reconnu. Dessine plus grand ou recommence.";
-            if (m_lastRecognition->match)
+            // Follow a living target; a dead one keeps its last displayed position.
+            const bool isMonolithe = hit.target == &monolithe;
+            if (isMonolithe)
+                hit.position = toScreen(monolithe.getPosition());
+            for (const auto& monster : m_game.getMonsters())
+                if (monster.get() == hit.target && monster->isAlive())
+                    hit.position = displayedCenter(*monster);
+            const auto p = hit.position;
+            if (numbers)
             {
-                const auto effect = m_circleEffects.find(m_lastRecognition->match->name);
-                if (effect != m_circleEffects.end())
-                {
-                    m_fireArea = Input::CircleArea::fromDrawing(m_lastRecognition->drawing);
-                    if (!m_fireArea)
-                    {
-                        m_message = "Zone de feu invalide.";
-                        return;
-                    }
-                    std::vector<Core::Destructible*> targets;
-                    for (const auto& monster : m_game.getMonsters())
-                    {
-                        const auto position = monsterToScreen(monster->getPosition());
-                        if (monster->isAlive() && m_fireArea->contains(
-                                {float(position.x), float(position.y) * m_cellAspect}))
-                            targets.push_back(monster.get());
-                    }
-                    const auto monolithe = toScreen(m_game.getMonolithe().getPosition());
-                    if (m_fireArea->contains({float(monolithe.x), float(monolithe.y) * m_cellAspect}))
-                        targets.push_back(&m_game.getMonolithe());
-                    const Core::Spell spell{effect->second.damage, effect->second.manaCost};
-                    const auto hits = m_game.castAreaSpell(spell, targets);
-                    m_message = "Cercle de feu : " + std::to_string(hits) + " cible(s) touchee(s).";
-                }
+                if (hit.amount == 0)
+                    continue;
+                const auto text = "-" + std::to_string(hit.amount);
+                const int low = isMonolithe ? p.y - 2 : m_compact ? p.y - 1 : p.y - 4;
+                const Position start{p.x - int(text.size() - 1) / 2, hit.age < 0.35f ? low : low - 1};
+                const auto color = hit.age >= 0.6f ? Color::GrayLight : isMonolithe ? Color::RedLight : Color::White;
+                for (std::size_t i = 0; i < text.size(); ++i)
+                    if (contains(inside, {start.x + int(i), start.y}))
+                        drawChar(screen, {start.x + int(i), start.y}, text[i], color);
+                continue;
+            }
+            if (hit.killed && !isMonolithe && hit.age < 0.4f)
+            {
+                // Death at the last displayed position: flash, then x, then dot.
+                const char glyph = hit.age < flashDuration ? 0 : hit.age < 0.25f ? 'x' : '.';
+                const auto color = glyph == 0 ? Color::White : glyph == 'x' ? Color::GrayLight : Color::GrayDark;
+                if (m_compact)
+                    drawChar(screen, p, glyph ? glyph : 'm', color);
+                else
+                    for (int y = 0; y < int(monsterSprite.size()); ++y)
+                        for (int x = 0; x < int(monsterSprite[y].size()); ++x)
+                            if (monsterSprite[y][x] != ' ')
+                                drawChar(screen, {p.x - 2 + x, p.y - 1 + y}, glyph ? glyph : monsterSprite[y][x], color);
+            }
+            // Sparks sit in the blank cells beside the sprite eyes, inside the selection frame.
+            if (hit.sparks && !m_compact && !isMonolithe && hit.age < 2.f * flashDuration)
+            {
+                const bool lit = hit.age < flashDuration;
+                for (const int dx : {-2, 2})
+                    drawChar(screen, {p.x + dx, p.y}, lit ? '*' : '.', lit ? Color::White : Color::GrayDark);
             }
         }
     }
 
+    void GameView::process(std::optional<Input::LeftInputAction> action)
+    {
+        using Render::Color;
+        if (!action)
+            return;
+        m_trace.reset();
+        if (const auto* tap = std::get_if<Input::Click>(&*action))
+        {
+            m_lastRecognition.reset();
+            click({int(std::lround(tap->position.x)), int(std::lround(tap->position.y / m_cellAspect))});
+            return;
+        }
+        m_lastRecognition = std::move(std::get<Input::SymbolResult>(*action));
+        const auto& drawing = m_lastRecognition->drawing;
+        if (!m_lastRecognition->match)
+        {
+            fail(drawing, "Symbole non reconnu. Dessine plus grand ou recommence.");
+            return;
+        }
+        // Records life before an area cast so each hit target gets a flash and its real number.
+        struct Target { Core::Destructible* entity; Position position; float life; };
+        const auto showHits = [&](const std::vector<Target>& targets)
+        {
+            for (const auto& target : targets)
+                addHit(*target.entity, target.position, target.life, false);
+        };
+        if (m_lastRecognition->match->name == "triangle" && m_catalog.findSpell("water.triangle"))
+        {
+            if (!m_progression.runSpells().contains("water.triangle"))
+            {
+                fail(drawing, "Sort indisponible.");
+                return;
+            }
+            const auto area = Input::TriangleArea::fromDrawing(drawing, m_input.inputCell());
+            if (!area || m_game.isLost())
+            {
+                fail(drawing, "Zone d eau invalide.");
+                return;
+            }
+            // Project simulation centers without cell rounding or sprite separation.
+            const auto origin = toScreen(Core::Arena::center);
+            std::vector<Core::Destructible*> firstTouches;
+            std::vector<Target> hits;
+            std::vector<const Core::Monster*> frozen;
+            for (const auto& monster : m_game.getMonsters())
+            {
+                const auto x = origin.x + (monster->centerX() - Core::Arena::center.x) * m_viewport.scaleX();
+                const auto y = origin.y + (monster->centerY() - Core::Arena::center.y) * m_viewport.scaleY();
+                if (monster->isAlive() && area->contains({float(x), float(y * m_cellAspect)}))
+                {
+                    // Only a monster that is not already frozen takes the hit.
+                    if (!monster->isSlowed())
+                    {
+                        firstTouches.push_back(monster.get());
+                        hits.push_back({monster.get(), displayedCenter(*monster), monster->getLife()});
+                    }
+                    monster->applyWaterSlow();
+                    frozen.push_back(monster.get());
+                }
+            }
+            // Free water hit: 10 water damage, no burn, no mana cost.
+            const auto touched = m_game.castAreaSpell(Core::Spell{{10.f, Core::Damage::Water}}, firstTouches);
+            m_progression.onWaveCleared(m_game);
+            if (frozen.empty())
+            {
+                m_trace = Trace{drawing, '*', Color::BlueLight, 0.45f, 0.45f};
+                report("Soutien Eau : aucune cible.", Color::Yellow);
+                return;
+            }
+            if (touched > 0)
+                showHits(hits);
+            const auto frozenAlive = std::count_if(frozen.begin(), frozen.end(),
+                [](const Core::Monster* monster) { return monster->isAlive(); });
+            m_trace = Trace{drawing, '*', Color::BlueLight, 1.2f, 1.2f};
+            report("Soutien Eau : " + std::to_string(frozenAlive) + " monstre(s) gele(s), "
+                + std::to_string(touched) + " touche(s).", Color::Green);
+            return;
+        }
+        const auto effect = m_circleSpells.find(m_lastRecognition->match->name);
+        if (effect == m_circleSpells.end())
+        {
+            // Diagnostic symbol: recognised, without effect.
+            m_trace = Trace{drawing, '*', Color::GrayLight, 0.9f, 1.2f};
+            report("Symbole reconnu : " + m_symbolLabels.at(m_lastRecognition->match->name) + " (test, sans effet).");
+            return;
+        }
+        const auto& definition = *effect->second;
+        if (!m_progression.runSpells().contains(definition.id))
+        {
+            fail(drawing, "Sort indisponible.");
+            return;
+        }
+        const auto area = Input::CircleArea::fromDrawing(drawing);
+        if (!area)
+        {
+            fail(drawing, "Zone de feu invalide.");
+            return;
+        }
+        std::vector<Core::Destructible*> targets;
+        std::vector<Target> hits;
+        for (const auto& monster : m_game.getMonsters())
+        {
+            const auto position = displayedCenter(*monster);
+            if (monster->isAlive() && area->contains({float(position.x), float(position.y) * m_cellAspect}))
+            {
+                targets.push_back(monster.get());
+                hits.push_back({monster.get(), position, monster->getLife()});
+            }
+        }
+        auto& monolithe = m_game.getMonolithe();
+        const auto center = toScreen(monolithe.getPosition());
+        if (area->contains({float(center.x), float(center.y) * m_cellAspect}))
+        {
+            targets.push_back(&monolithe);
+            if (monolithe.isAlive())
+                hits.push_back({&monolithe, center, monolithe.getLife()});
+        }
+        const auto spell = definition.circleDamage->makeSpell(m_lastRecognition->drawingDuration);
+        const auto count = m_game.castAreaSpell(spell, targets);
+        m_progression.onWaveCleared(m_game);
+        Input::Stroke ring;
+        for (int i = 0; i <= 64; ++i)
+        {
+            const float angle = 2.f * std::numbers::pi_v<float> * i / 64.f;
+            ring.push_back({area->center().x + area->radiusX() * std::cos(angle),
+                            area->center().y + area->radiusY() * std::sin(angle)});
+        }
+        if (count == 0)
+        {
+            m_trace = Trace{{ring}, '*', fireColor, 0.45f, 0.45f, 0.f, std::nullopt, fireFlicker};
+            report(definition.label + " : aucune cible.", Color::Yellow);
+            return;
+        }
+        showHits(hits);
+        m_trace = Trace{{ring}, '*', fireColor, 1.2f, 1.2f, 0.f, area, fireFlicker};
+        report(definition.label + " : " + std::to_string(count) + (count == 1 ? " cible." : " cibles."), Color::Green);
+    }
+
     bool GameView::cancelGesture()
     {
-        const bool held = m_input.isPressed() || m_pressedButton.has_value();
+        const bool held = hasHeldInput();
+        auto drawing = m_input.hasGesture() ? std::optional{m_input.drawing()} : std::nullopt;
         const bool active = m_input.cancel() || m_pressedButton.has_value();
         m_pressedButton.reset();
         m_buttonBlocked |= held;
         m_lastRecognition.reset();
-        m_fireArea.reset();
-        m_traceTime = 0.f;
+        m_trace.reset();
+        // A cancelled stroke fades out without an x.
+        if (drawing)
+            m_trace = Trace{std::move(*drawing), '.', Render::Color::GrayDark, 0.f, 0.3f};
         if (active)
-            m_message = "Dessin annule.";
+            report("Geste annule.", Render::Color::GrayLight);
         return active;
     }
 
@@ -577,31 +926,31 @@ namespace Terminal
 
     void GameView::onUpdate(float deltaTime, Input::LeftGestureInput::TimePoint now)
     {
+        // Age existing feedback first: an outcome produced by this update starts at zero.
+        if (m_trace && (m_trace->age += deltaTime) >= m_trace->duration)
+            m_trace.reset();
+        for (auto& hit : m_hits)
+            hit.age += deltaTime;
+        std::erase_if(m_hits, [](const Hit& hit) { return hit.age >= hitDuration; });
         if (m_focused && !m_game.isLost() && !m_titleOpen)
             process(m_input.update(now));
-        m_traceTime = std::max(0.f, m_traceTime - deltaTime);
-        m_spellTime = std::max(0.f, m_spellTime - deltaTime);
-        if (m_spellTime == 0.f)
-            m_spellTarget.reset();
+        if (!m_titleOpen)
+            m_progression.onWaveCleared(m_game);
     }
 
     void GameView::restart()
     {
+        m_centers.clear();
         m_game.reset();
-        m_buttonBlocked |= m_pressedButton.has_value();
-        m_pressedButton.reset();
+        cancelGesture();
         m_summaryVisible = false;
         m_titleOpen = false;
         m_grimoireOpen = false;
         m_grimoirePage = 0;
         m_wantsQuit = false;
         beginRun();
-        m_input.cancel();
-        m_lastRecognition.reset();
-        m_fireArea.reset();
-        m_traceTime = 0.f;
-        m_spellTarget.reset();
-        m_spellTime = 0.f;
-        m_message = "Clique sur le monstre pour lancer le sort de base.";
+        m_hits.clear();
+        m_trace.reset();
+        report("Clique sur le monstre pour lancer le sort de base.");
     }
 }

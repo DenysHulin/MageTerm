@@ -1,14 +1,14 @@
 # Tâches de réalisation
 
-Référence : [vision du jeu](VISION.md). Les cases cochées correspondent au travail
-réalisé et vérifié dans le prototype. Les cases ouvertes restent à traiter, même
+Référence : [vision du jeu](VISION.md). Les cases cochées indiquent une décision
+validée pour les tâches C ou un travail vérifié pour les autres tâches. Les cases ouvertes restent à traiter, même
 lorsqu’une partie du besoin est déjà couverte. Les tâches ne valent pas autorisation
 de modifier le gameplay : ses décisions et son équilibrage restent du ressort de
 l’utilisateur.
 
 ## Socle existant
 
-Le README décrit une arène, un monolithe, des vagues, un sort au clic et une fin
+Le [README](../README.md) décrit une arène, un monolithe, des vagues, un sort au clic et une fin
 de partie à la destruction du monolithe. Un helper de reconnaissance de symboles
 est relié à la souris gauche dans `src/input/`, avec tracé et retour visuel.
 Les exemples `trait` et `croix` servent au diagnostic sans effet de combat. Ces éléments pourront être réutilisés ; ils ne couvrent
@@ -34,14 +34,16 @@ pas encore toute la vision. Cette liste n’est pas un audit exhaustif du code.
 - [ ] **C03 — Définir le catalogue fini.** Lister sorts de base, effets, gestes et
   recettes ; couvrir dégâts, protection, blocage, soins et contrôle.
   Validation : chaque sort est identifiable et sa place dans les fusions est définie.
-- [ ] **C04 — Définir les acquisitions et récompenses.** Préciser les sorts gagnés
-  en partie, les récompenses des boss, les découvertes et les moments de choix.
-  Validation : une découverte persistante est distinguée d’un sort disponible en partie.
+- [x] **C04 — Sources et moments des récompenses validés.** Un sort prédéfini
+  hors liste initiale après la première vague survécue, puis un autre par boss
+  vaincu si le monolithe survit. Attribution automatique une fois par palier et
+  par partie, sans menu ni cumul des doublons. Seule la découverte persiste.
+  Voir les [critères de test](SPELLS.md#paliers). Les sorts restent à choisir en C03 et les boss à définir en C05.
 - [ ] **C05 — Définir la difficulté et les boss.** Choisir le rythme temporel,
   les augmentations de vie, les attaques à distance et les trajectoires.
   Validation : progression et conditions d’apparition des boss documentées.
 - [ ] **C06 — Définir l’économie de fin de partie.** Fixer calcul et report du
-  score, apparition de la boutique, achats, prix et durée des bonus/sorts achetés.
+  score, apparition de la boutique, achats, prix et durée des bonus et modalités d’acquisition.
   Validation : exemple complet de fin de partie puis de préparation de la suivante.
 - [x] **C07 — Définir le périmètre de sauvegarde.** Lister les données persistantes,
   les données temporaires et décider de la reprise d’une partie interrompue.
@@ -79,6 +81,7 @@ pas encore toute la vision. Cette liste n’est pas un audit exhaustif du code.
 - [x] **T04 — Assurer la lisibilité du plateau carré vu du dessus.** Vérifier les
   proportions des cellules, le monolithe central, les apparitions lointaines et
   les redimensionnements du terminal.
+  T08 complète T04 pour les superpositions au contact.
   Validation : la projection et le ciblage restent cohérents sans changer la simulation.
 - [ ] **T05 — Préparer les écrans entre parties** après C04/C06.
   Prévoir bilan, grimoire, boutique lorsqu’elle apparaît et départ de la prochaine partie.
@@ -88,7 +91,7 @@ pas encore toute la vision. Cette liste n’est pas un audit exhaustif du code.
   Recommencer/Quitter disponibles à la souris, aussi pendant la partie.
   Accueil Jouer/Grimoire/Quitter avant la partie et grimoire accessible depuis
   l’accueil ou le bilan. La simulation attend Jouer. Boutique et choix de
-  préparation attendent toujours C04/C06.
+  préparation attendent toujours C06.
 - [x] **T06 — Implémenter le stockage de progression** après C07/T01.
   Prévoir format versionné, emplacement documenté, écriture atomique et récupération
   d’erreurs ; conserver les découvertes et les achats/bonus selon les règles retenues.
@@ -118,40 +121,140 @@ ni nouveau comportement de combat n’est fixé par cette liste.
   Validation : vie, attaques à distance et déplacements moins linéaires suivent
   la progression définie, avec des ennemis qui menacent le monolithe.
 - [ ] **G04 — Réaliser les boss et leurs récompenses** après C04/C05.
-  Validation : éliminer un boss donne la récompense prévue, une seule fois.
-- [ ] **G05 — Réaliser l’acquisition des sorts en partie** après C04/G01.
-  Validation : les sorts de base sont gagnés selon les règles décidées et les
-  interruptions de la défense restent limitées.
+  Validation : tester deux boss distincts, un signal de mort répété et la
+  destruction simultanée du monolithe qui interdit la récompense.
+  Avancement : `Progression::onBossDefeated` traite une récompense configurée
+  par rencontre et par partie. Les tests simulent les signaux de mort.
+  Revue validée sur `83e54e5..79978e7` pour G04 (partiel) et T07/T08.
+  Le Reviewer confirme 171/171 tests Debug, 67 tests ciblés,
+  `terminal_smoke.py` et `git diff --check` sans erreur.
+  V06 attend toujours le retour humain.
+  T13 et G04 vérifiés sur 1 × 2 s, 2 × 1 s et 20 × 0,1 s. Une rencontre
+  enregistrée garde le gain de +1 s malgré la défaite à +2 s, même traité
+  tardivement. Morts simultanées sans gain. Sort fictif disponible une fois,
+  découverte seule persistante. Les signaux non enregistrés restent synchrones.
+  Restent les boss et leurs événements en combat (C05), puis les sorts réels (C03).
+- [ ] **G05 — Réaliser l’acquisition des sorts en partie** selon C04/C08, avec G01 pour les nouveaux sorts.
+  Validation : tester la première vague survécue, la défaite simultanée,
+  les vagues ordinaires suivantes et les doublons. Aucun menu ni lancement
+  automatique. Vérifier la disponibilité dès la saisie suivante.
+  Le Reviewer a levé les deux réserves sur `3c91347` après vérification
+  de `92dee62` et du bloc Prototype de `bacda16`. Le README et SPELLS.md
+  décrivaient alors le gain et le geste encore diagnostique.
+  Sur `dae069d`, seul le découpage en 200 pas laissait environ 45 ns.
+  Avec la tolérance de la simulation, le ralentissement reste actif à
+  1,999999 s et expire à 2 s en 1, 20 ou 200 pas. La revue indépendante
+  confirme 78/78 tests ciblés, 175/175 tests Debug, `terminal_smoke.py`
+  et `git diff --check` sans erreur.
+  Le jeu accorde `water.triangle` après la première vague survécue.
+  Seule la découverte persiste. Rechargement, réacquisition, ralentissement
+  de marche de 30 % pendant 2 s, renouvellement sans cumul, expiration
+  en cours de pas et cadence des attaques vérifiés.
+  Soutien Eau relié au combat. Le triangle en un trait
+  admet un écart initial-final de 10 % du plus grand côté au maximum.
+  Le lancement gratuit cible une fois les centres simulés, sans arrondi,
+  côtés et sommets inclus. Les sorties conservent le ralentissement et
+  les entrées tardives attendent une relance. Vérifié à 0 et 12 mana,
+  avec fermeture à 10 et refus à 10,1 pour un côté de 100.
+  **Réserve sur le triangle plat levée.** En isolation avec le catalogue
+  complet, le Reviewer confirme que (0,0) → (100,0) → (50,20) → (0,0)
+  passe de trait sur `116e1b7` et `3191c03` à triangle sur `a27f621` et
+  `980101c`. Dans `SymbolInputHelper.cpp` (147–156), un triangle valide
+  prime sur un trait ambigu sans coordonnées spéciales.
+  **Contre-revue G05 conforme.** MageReviewer ne confirme aucun défaut
+  fonctionnel sur `4a1338a..06e1f00` et la fiche `cc4cc40`. La fiche,
+  le README et ce suivi distinguent règles, réglages et couverture.
+  Sur `4a1338a`, le retour bruité (0,0) → (100,0) → (50,1) → (1,0)
+  donnait un triangle. Après arbitrage, `TriangleArea.cpp` (42–61)
+  impose `10 × |cross| ≥ L²`, soit une hauteur minimale de 10 % du plus
+  grand côté L, borne incluse. Ce seuil, la fermeture maximale de 10 %
+  et la tolérance latérale de 8 % sont indépendants. MageReviewer a
+  vérifié chaque limite à la borne et juste au-delà.
+  Avec le catalogue complet, 1 % et 9 % donnent des traits, 10 %, 16 %
+  et 20 % des triangles. Le trait simple, le retour colinéaire, la croix
+  et le cercle Feu restent reconnus. Le clic simple ne produit aucun symbole.
+  **Couverture permanente en combat conforme, sans réserve bloquante.**
+  MageReviewer a examiné en lecture seule `ca389ce..f68b29e` et le
+  complément `c51fc1e`. Le suivi (`TASKS.md`, 173–191 à cette révision)
+  concorde avec `SPELLS.md` (154–162). Dans `WaveTest.cpp` (330–383),
+  huit parties avec le catalogue complet testent chaque geste avant et
+  après acquisition d’Eau. La cible se trouve sur la base à 1 % et dans
+  la zone aux autres hauteurs. Le retour bruité à 1 % et le tracé fermé
+  à 9 % restent des traits sans ralentissement. À 10 % inclus et à 20 %,
+  le triangle affiche « Sort indisponible. » avant acquisition, sans
+  substitution, changement de sélection, découverte, dépense de mana
+  ni dégâts. Après acquisition, il ralentit la cible.
+  Les lignes 497–519 vérifient la reconnaissance des cinq hauteurs et
+  le tracé exact (0,0) → (100,0) → (50,20) → (0,0). Seul le cas à 16 %
+  reste à couvrir en combat dans la suite permanente.
+  `f68b29e` ne modifie que `WaveTest.cpp` et `TASKS.md`. Le code de jeu,
+  les seuils, les travaux tiers et le patch ignoré sont préservés.
+  En isolation, MageReviewer confirme 8/8 tests ciblés, 179/179 en Debug,
+  `terminal_smoke.py` et deux `git diff --check` réussis. Aucun test
+  supplémentaire pour le complément de fiche.
+  La contre-revue précédente avait confirmé que deux tests de
+  régression Eau échouaient avec l’ancien `TriangleArea`.
+  Reste à évaluer en jeu le maintien du ralentissement par relances
+  gratuites. V06 attend le retour humain. Autres récompenses selon G04.
+  **Branche publiée.** Le propriétaire a autorisé la publication de
+  `feat/spell-progression` le 27 décembre 2026. La branche est poussée
+  sur `origin` à `0ef9c0d`, avec ce seul ajout de suivi, sans fusion
+  avec `main` ni demande de fusion. Les modifications de documentation
+  encore non commises localement n’en font pas partie.
+  **Dégâts et gel du triangle Eau (choix du propriétaire du 27 décembre).**
+  Le triangle inflige 10 dégâts d’eau avant résistances à chaque cible qui
+  n’est pas encore gelée, puis la gèle : marche à 50 % pendant 2 s, sans
+  conduction ni effet sur le feu, sans changement de cadence d’attaque. Une
+  relance renouvelle les 2 s sans cumul ni nouveaux dégâts tant que le gel
+  est actif. Le monolithe n’est pas touché et le sort reste gratuit.
+  `WaveTest.cpp` vérifie la première touche, la relance, l’expiration, la
+  résistance à l’eau et la fin de vague par l’eau ; `terminal_smoke.py`
+  attend le nouveau message. 181/181 tests Debug, `terminal_smoke.py` et
+  `git diff --check` réussis.
+  **Revue du 27 décembre : approuvée avec une suggestion.** Sur
+  `5c9596d..4642428` et la fiche `d61c085`, MageReviewer ne relève aucun
+  défaut bloquant ni majeur et relance 181/181 tests CTest et le smoke test
+  terminal. La suggestion est appliquée : le README et ce suivi précisent
+  désormais « 10 dégâts d’eau avant résistances ». Restent le risque de gel
+  permanent par relances gratuites et le cas à 16 % couvert en reconnaissance
+  seulement.
+  **Publication du 27 décembre.** Le propriétaire a autorisé la publication
+  des trois commits `4642428`, `d61c085` et `874dd1a` : la branche est
+  poussée sur `origin`, sans fusion avec `main`. Ce suivi est publié avec
+  eux.
 - [ ] **G06 — Réaliser score, boutique et bonus** après C06/T05.
   Validation : le score finance les achats autorisés ; leurs effets et leur durée
   correspondent aux règles ; un achat n’est pas appliqué deux fois.
 
 ## 4. Grimoire et continuité entre parties
 
-- [x] **P01 — Enregistrer les découvertes** après T01/T06/G02/G04/G05.
+- [x] **P01 — Enregistrer les découvertes** pour le prototype, puis relier G02/G04/G05.
   Validation : une nouvelle découverte est inscrite une fois et conservée après relance.
   Réalisé pour les sorts disponibles et l’API de recettes : inscription idempotente
-  et persistante. Les futurs événements de fusion/récompense utiliseront cette API.
-- [x] **P02 — Réaliser le grimoire entre parties** après T05/P01.
+  et persistante. Les récompenses configurées utilisent cette API. Les fusions restent à relier.
+- [x] **P02 — Réaliser le grimoire entre parties** sur les écrans disponibles de T05 avec P01.
   Validation : seuls les sorts et fusions découverts apparaissent ; leurs gestes
   et les informations de recette prévues sont consultables à la souris.
   Réalisé : pages des seules entrées connues, prévisualisation des gestes,
   navigation Précédent/Suivant/Retour. Les longues recettes connues sont paginées.
   Le catalogue du prototype ne contient encore aucune fusion jouable.
-- [ ] **P03 — Préparer correctement chaque nouvelle partie** après T06/G06/P01.
-  Validation : conserver les connaissances, attribuer les achats/bonus et remettre
+- [ ] **P03 — Préparer correctement chaque nouvelle partie** selon C04/C08, avec T06/P01 et G06 pour les achats.
+  Validation : réinitialiser les paliers et vérifier la réacquisition des sorts
+  connus après Recommencer et après relance. Conserver les connaissances et remettre
   à zéro les données temporaires selon C04/C06/C07 ; la connaissance d’une recette
-  n’accorde pas automatiquement ses composants.
-  Avancement : l’accueil conserve la connaissance sans rendre de sort disponible ;
-  Jouer prépare une scène neuve et attribue les sorts du prototype. Les achats
-  et bonus attendent toujours C06/G06.
+  n’accorde pas automatiquement ses composants. Vérifier les achats et bonus
+  selon les règles qui seront retenues en C06.
+  Avancement : aucun sort à l’accueil. Jouer et Recommencer réinitialisent
+  les paliers et n’accordent que `basic` et `fire.circle`. Après redémarrage
+  ou relance, le sort fictif reste connu et doit être regagné. Les achats
+  et bonus restent à définir et à appliquer (C06/G06).
 
 ## 5. Validation d’ensemble
 
 - [ ] **V01 — Jouer un parcours complet.** Défendre le monolithe, gagner des sorts,
   réaliser une fusion inconnue, éliminer un boss, terminer la partie, consulter le
   grimoire, acheter lorsqu’une boutique apparaît, relancer le jeu puis une partie.
-  Validation : la progression et les acquisitions attendues sont conservées et
+  Validation : les découvertes persistent, les paliers sont réinitialisés et
   toutes les actions de jeu sont réalisables à la souris.
 - [ ] **V02 — Vérifier l’attention demandée pendant la défense.** Observer une partie
   et relever les interruptions, menus et décisions annexes.
@@ -160,13 +263,49 @@ ni nouveau comportement de combat n’est fixé par cette liste.
 - [x] **V03 — Actualiser la documentation du prototype.** Décrire uniquement les
   commandes et fonctionnalités effectivement disponibles, puis mettre à jour
   les cases de ce plan à mesure des réalisations validées.
+  Voir T07–T09 et V05 pour la revue des commandes décrites dans le README.
 
 
+<a id="revue"></a>
 ## 6. Suivi de la revue du 25 décembre 2026
+
+**Suivi de la branche locale `feat/spell-progression`.**
+Les [interactions](VISION.md), la [sauvegarde](SAVE.md), la
+[disponibilité C08](SPELLS.md#disponibilite) et les [paliers C04](SPELLS.md#paliers)
+intègrent les décisions de conception et les critères de revue.
+
+- **`d0a4afa` et `2d9277f` — T11 puis T10 corrigées localement.**
+  Régressions reproduites avant correction dans [ProgressionTest](../tests/ProgressionTest.cpp)
+  et [ViewportTest](../tests/ViewportTest.cpp). Compilation Debug, 142 tests et
+  trois lancements en pseudo-terminal à 80 × 24 réussis. Le Reviewer a validé T10 et T11.
+- **Complément T10 après revue de `c7d00b7`.** Deux tests vérifient que le trait
+  visible disparaît dès la trame suivante, sans avancer le temps de jeu, après
+  passage de 80 × 24 à 96 × 24 ou changement du rapport de 2 à 2,01 à dimensions
+  d’arène constantes. Les deux échouent sans effacement du trait. Compilation
+  Debug réussie, 14 tests Viewport et 144 tests au total réussis.
+- **`9157d4c` — T07, T08, T09 et V04 réalisées et prêtes à relire localement.**
+  Compilation Debug réussie, 135 tests réussis et scénario en
+  [pseudo-terminal](../tests/terminal_smoke.py) réussi. Les cas de
+  [navigation](../tests/MenuTest.cpp), de [ciblage](../tests/ViewportTest.cpp)
+  et de [zone de feu](../tests/FireCircleTest.cpp) sont détaillés ci-dessous.
+- **`eff9570` — G05, P03 et G04 partielles, à relire localement.**
+  Compilation Debug réussie, 140 tests réussis et même scénario en
+  pseudo-terminal réussi. Les cinq tests `SpellInput` de
+  [FireCircleTest.cpp](../tests/FireCircleTest.cpp) vérifient les refus,
+  la réacquisition, les doublons, le dernier clic et la défaite simultanée.
+  Voir [GameView](../src/terminal/GameView.cpp) et
+  [Progression](../src/core/progression/Progression.cpp) pour le partage
+  entre saisie et attribution. Les récompenses fictives restent limitées aux tests.
 
 ### Priorité haute — commandes et ciblage
 
-- [ ] **T07 — Ignorer les glissements commencés hors des commandes et du plateau.**
+- [x] **T07 — Ignorer les glissements commencés hors des commandes et du plateau.**
+  Complément vérifié sur 83e54e5 puis corrigé. Un glissement entre cellules
+  du même bouton annule aussi le clic, même avec retour au départ.
+  Le Reviewer a levé la réserve documentaire T07 sur `dae069d` après
+  vérification statique du README et de VISION.md, sans relancer les tests.
+  Règle vérifiée contre `GameView::onMouse` et
+  `Menu.DragWithinButtonCancelsEvenWhenReturningToStart`.
   Dans `GameView::onMouse`, conserver l’origine de l’appui jusqu’au relâchement.
   FTXUI transmet aussi les déplacements bouton enfoncé comme des appuis.
   Validation dans `MenuTest.cpp` et `ViewportTest.cpp` — partir du fond de
@@ -174,46 +313,52 @@ ni nouveau comportement de combat n’est fixé par cette liste.
   Depuis une marge en partie, essayer Recommencer, Quitter et une cible.
   Aucun changement d’écran, redémarrage, départ de sort ou arrêt du jeu.
   Le clic suivant sur chaque commande fonctionne une seule fois.
-- [ ] **T08 — Garder chaque monstre ciblable au contact (complément de T04).**
+- [x] **T08 — Garder chaque monstre ciblable au contact (complément de T04).**
+  Complément vérifié sur 83e54e5 puis corrigé. La mort du voisin laisse
+  sa case au survivant dont la projection reste fixe. 171 tests Debug et
+  terminal_smoke.py passent pour G04, T07 et T08. V06 reste ouvert.
   Dans `GameView`, résoudre les superpositions de centres et partager les
   positions obtenues entre affichage, clic et cercle de feu.
   Validation dans `ViewportTest.cpp` — à 80 × 24 avec un rapport de 2,
   placer deux monstres aux décalages (−3, 2) et (−4, 1) du monolithe.
-  Les deux se projettent actuellement en (−4, 1). Vérifier que chacun est
+  Avant correction, les deux se projetaient en (−4, 1). Vérifier que chacun est
   visible et qu’un clic sur son centre ne touche que lui. Répéter avec
   12 ennemis et après redimensionnement, sans déplacer les entités simulées.
   Vérifier dans `FireCircleTest.cpp` que la zone suit les centres affichés.
 
 ### Priorité moyenne — interface, sauvegarde et préparation des parties
 
-- [ ] **T09 — Conserver les commandes souris dès 32 × 3 (complément de T05).**
+- [x] **T09 — Conserver les commandes souris dès 32 × 3 (complément de T05).**
   Adapter les libellés et les zones cliquables de `GameView::configureButtons`.
-  À l’accueil, Quitter exige actuellement 41 colonnes.
+  À l’accueil, Quitter exigeait auparavant 41 colonnes.
   Validation dans `MenuTest.cpp` — à 32 × 3, 40 × 10 et 64 × 22, vérifier
   que les commandes applicables à l’accueil, en partie, au bilan et dans le
   grimoire sont entières, distinctes et utilisables à la souris. Tester Quitter
   depuis chaque écran et le retour à une taille jouable sans perte de partie.
-- [ ] **V04 — Provoquer une tentative de sauvegarde sur une version future.**
+- [x] **V04 — Provoquer une tentative de sauvegarde sur une version future.**
   Dans le troisième lancement de `tests/terminal_smoke.py`, revenir du
   grimoire à l’accueil, vider la sortie capturée et cliquer sur Jouer.
   Validation — observer la vague 1 et l’avertissement en partie, vérifier
   les découvertes de session après la défaite et quitter à la souris.
   Comparer les octets du fichier de version 90 avant Jouer, après le départ
   et après la sortie. Ils doivent rester identiques.
-- [ ] **C08 — Faire préciser les sorts de départ et le contrôle de disponibilité**
-  avec C04, avant G05/P03. Actuellement, `GameView` accorde et découvre
-  tout sort doté de `circleDamage` et lance les sorts sans consulter
-  `runSpells()`. Faire valider par l’utilisateur la liste de départ, le
-  traitement d’un geste indisponible et le contrôle du sort au clic.
-  Validation — consigner les résultats attendus pour `basic`, `fire.circle`
-  et un cercle fictif hors liste, inconnu puis connu du grimoire.
-  Prévoir pour G05/P03 des tests avant attribution, après `grantSpell()`
-  et à la partie suivante. Vérifier séparément disponibilité, découverte
-  et dégâts, sans ajouter de contenu jouable pour cette décision.
+- [x] **C08 — Décision validée avec C04 sur la disponibilité.** Seuls
+  `basic` et `fire.circle` sont accordés au départ. Refuser tout clic ou geste
+  indisponible en conservant la sélection, sans lancement, substitution,
+  coût, dégâts ni découverte. Une acquisition rend le sort utilisable dès
+  la saisie suivante sans lancement automatique. La connaissance persiste,
+  mais chaque autre sort doit être acquis à nouveau à chaque partie.
+
+  **G05/P03 restent ouverts.** La liste explicite remplace le critère
+  `circleDamage`. Les contrôles de `runSpells()` et les paliers sont testés
+  sur données fictives. Rejouer la [matrice](SPELLS.md#disponibilite) avec
+  les récompenses réelles dès leur définition.
 
 ### Priorité basse — cohérence du plan
 
-- [ ] **V05 — Réviser l’ordre conseillé et les bilans T04/V03.**
+- [x] **V05 — Réviser l’ordre conseillé et les bilans T04/V03.**
+  Le README concorde avec les tests de glissement (T07), de centres affichés
+  (T08/T10) et de navigation dès 32 × 3 (T09). L’arène exige au moins 64 × 22.
   Distinguer les validations historiques du périmètre actuel. Tenir compte
   de C07, T06, P01 et P02 déjà réalisés pour le prototype et du report
   volontaire des recettes. Relier T04 à T08 et V03 à T07–T09.
@@ -221,6 +366,104 @@ ni nouveau comportement de combat n’est fixé par cette liste.
   README aux résultats des tests de glissement, de ciblage et de taille
   minimale. Aucun lot terminé ne doit être présenté comme restant à démarrer,
   ni aucune limitation ouverte comme déjà corrigée. Conserver les bilans datés.
+
+### Priorité basse — anomalies reproduites sur `eff9570`
+
+- [x] **T10 — Diriger le trait du sort de base vers le monstre touché.**
+  Vérifié à 64 × 22 et 80 × 24. Un changement de projection efface
+  le trait temporaire pour éviter de tracer vers une ancienne cellule.
+  Dans `GameView`, conserver la cible affichée du tir au lieu de rechercher
+  le premier monstre aux mêmes coordonnées de simulation.
+  Test dans `ViewportTest.cpp` — à 64 × 22, rapport 2, ajouter huit monstres
+  au décalage (−4, 0) du monolithe. Cliquer en (25, 9) puis afficher aussitôt
+  la trame suivante. Vérifier que le trait part de (31, 11) vers (25, 9)
+  et ne vise pas le premier centre (27, 11). Seul le monstre sélectionné
+  passe de 60 à 40 PV.
+- [x] **T11 — Valider les identifiants de récompense avant la partie.**
+  Vérifié pour les deux paliers. `rejectedRewards()` expose les refus avant
+  Jouer. `configureRewards()` permet de corriger un palier sans le réarmer.
+  Dans `Progression`, contrôler dans le catalogue chaque sort configuré pour
+  la première vague ou un boss. Signaler toute référence inconnue dès la
+  configuration, avant de consommer un palier ou de modifier le grimoire.
+  Test dans `ProgressionTest.cpp` — fournir séparément `missing` pour la
+  vague puis pour un boss. Vérifier le rejet explicite avant `beginRun()`
+  et la sauvegarde inchangée. Avec une configuration valide, vérifier
+  qu’un signal répété ne donne qu’une attribution par palier.
+
+  Vérification complémentaire dans [ProgressionTest.cpp](../tests/ProgressionTest.cpp)
+  — six scénarios sur données fictives, vague inconnue et boss valide, inverse,
+  puis deux boss distincts, chaque paire dans les deux ordres. Aucun refus
+  ne provoque d’exception, ne consomme le palier ni ne modifie les découvertes
+  ou la sauvegarde. La correction en cours de partie conserve le gain valide
+  et accorde le second une seule fois, même après reconfiguration des deux
+  paliers. Aucun bug reproduit. Debug, 17/17 tests de progression et 145/145
+  tests au total. G04, G05 et P03 restent ouverts.
+
+### Retours visuels des sorts — issues #9 et #10 (approuvées le 29 décembre 2026)
+
+- [x] **T20 — Montrer l’issue de chaque tentative de sort.** Réussite :
+  effet du sort, éclair et chiffre réel sur chaque cible, statut vert ;
+  zone vide : contour seul 450 ms, statut jaune ; refus : `x` `RedLight`
+  450 ms puis `.` `GrayDark` 150 ms sur le tracé ou la cellule cliquée,
+  statut rouge ; annulation : `.` `GrayDark` 300 ms, « Geste annule. » ;
+  diagnostic en `GrayLight` puis `GrayDark`. Triangle d’eau acquis en
+  `BlueLight`. Tests à instants fixes dans `OutcomeTest.cpp`.
+- [x] **T21 — Remplacer le trait du sort de base par l’effet d’impact.**
+  Plus de trait depuis le monolithe : éclair 100 ms, étincelles en mode
+  sprites, chiffre réel 700 ms, mort en trois temps, clics non limités.
+  Tests à instants fixes dans `ImpactTest.cpp` ; T10 est remplacée.
+  Seul le minimum de T14 et T16 nécessaire est réalisé.
+- **Revue T20/T21.** MageReviewer a demandé des corrections sur `a660ded`,
+  `59c7be8` et `235ec4d`. Deux défauts majeurs : le cercle en mode sprites
+  n’avait pas d’effet intérieur, et un coup mortel n’affichait pas les
+  étincelles. Un défaut mineur : le décompte de vague masquait le résultat
+  du cercle. Les corrections de `63847cb` ont été approuvées avec une
+  suggestion, appliquée dans `0b2eb57` (non revu). 197/197 tests CTest Debug,
+  `terminal_smoke.py` et `git diff --check` réussis. L’essai en jeu par le
+  propriétaire reste à faire.
+- [x] **Retour du propriétaire du 29 décembre 2026 — triangle refusé.** Un
+  triangle qui paraît fermé échouait s’il se terminait dans une cellule
+  voisine du départ : à 2:1, une ligne vaut 2 unités, plus que les 10 %
+  (fermeture) d’un triangle de 12 cellules. Antérieur à `a660ded`. La
+  fermeture accepte désormais une cellule voisine, diagonale comprise (deux
+  colonnes d’écart restent ouvertes) ; les côtés tolèrent une demi-diagonale
+  de cellule, l’escalier d’un trait droit, sans absorber un quatrième côté.
+  Un triangle d’une seule ligne de haut reste un aller-retour. Revue de
+  PR #12 : refus ajoutés pour un tracé ouvert de deux colonnes et une forme
+  fermée à quatre côtés. Une base qui passe d’une ligne sous ses sommets
+  reste refusée (limite connue).
+  Test : `Water.TerminalTriangleClosedWithinOneCellIsRecognized`.
+- [x] **Décision du propriétaire du 29 décembre 2026 — cercle de feu orange.**
+  Le contour et les braises d’un cercle de feu réussi passent en orange
+  256 couleurs (`DarkOrange`, index 208), par exception à la règle des
+  16 couleurs ; le refus reste rouge. En 16 couleurs, FTXUI le rend en jaune
+  vif (`YellowLight`, 11), distinct du rouge. `docs/VISUALS.md` et
+  `docs/EFFECTS.md` restent à mettre à jour par l’ArtDirector.
+- **Revue de la PR #12.** MageReviewer a demandé des corrections sur
+  `8160fbb` : marges du triangle trop larges (tracé ouvert de deux colonnes
+  et forme à quatre côtés acceptés) et marqueurs T20/T21 en double. Corrigé
+  dans `a77e821` et `0a541bd`, puis approuvé. Restent l’essai en jeu par le
+  propriétaire et la fusion.
+- [x] **Scintillement du cercle de feu (approuvé par le propriétaire).** Après
+  la fusion de `main` (#11), le contour d’un cercle de feu réussi alterne
+  `Indexed(208)` et `Indexed(214)` toutes les 125 ms, avec ou sans cible ;
+  les braises restent en 208. FTXUI 5 les écrit `Palette256(208/214)`. En
+  16 couleurs, les deux deviennent jaune vif (11) : pas de scintillement
+  visible, mais toujours distinct du rouge. Écarts restants avec
+  `docs/EFFECTS.md` §3 : contour `*` (et non `^`) sur 1,2 s, sans allumage
+  `White` 0–150 ms ni extinction `.`/`,` (208 puis `GrayDark`) après 900 ms ;
+  marque de brûlure `^` absente (T18). `docs/CATALOG.md` corrigé.
+
+## Lecture des bilans datés
+
+Les résultats ci-dessous décrivent les scénarios exécutés à leur date.
+Les mentions historiques de C04 encore ouverte précèdent la validation des paliers.
+Le [README](../README.md) décrit le relâchement sur le même bouton, les
+marges inactives, le ciblage au contact et les commandes dès 32 × 3.
+T07–T09 couvrent désormais les cas limites de la revue. V04 complète le
+troisième lancement historique par une tentative d’écriture et la comparaison
+des octets après Jouer et après la sortie. Le Reviewer a terminé la relecture V05
+du README, des résultats des tests et du plan sur `c7d00b7`.
 
 ## Avancement du 7 décembre 2026
 
@@ -231,7 +474,7 @@ ni nouveau comportement de combat n’est fixé par cette liste.
   nécessaire et les monstres au contact gardent un emplacement visible et
   cliquable. La projection et le ciblage partagent les mêmes coordonnées ; les
   entités, leurs PV et les vagues ne sont pas modifiés par un redimensionnement.
-- **V03 actualisée pour le prototype courant.** Le README décrit les commandes,
+- **V03 actualisée pour le prototype courant.** Le [README](../README.md) décrit les commandes,
   les vagues et la projection effectivement disponibles. Cette documentation et
   les cases du plan devront être actualisées à chaque nouveau lot réalisé.
 - **Validation :** compilation Debug et 40 tests réussis, dont 8 tests dédiés
@@ -387,14 +630,77 @@ la première recette et les autres règles de fusion restent à définir.
 C02/C03/G02 restent ouverts pour le contenu et le branchement que l’utilisateur
 complétera plus tard. T05 reste ouverte pour la boutique et P03 pour les achats/bonus.
 
+### V02 — Contrôle technique du 25 décembre 2026
+
+Sur le binaire Debug dans un pseudo-terminal 80 × 24 avec sauvegarde isolée,
+des événements souris injectés ont permis de lancer la partie et de tuer les
+quatre ennemis au clic (cible puis deux clics à vide par ennemi). La vague 2
+a démarré avec cinq ennemis après le décompte, sans menu ni choix obligatoire.
+Recommencer et Quitter restent accessibles pendant la défense. Le trait a produit
+un message de reconnaissance, le clic droit et la perte de focus un message
+d’annulation. Cinq cercles centrés ont retiré chacun 20 PV au monolithe,
+puis le bilan a permis de recommencer. Le grimoire est accessible à l’accueil
+et au bilan.
+
+Défaut reproduit avant correction sur le binaire et dans le test
+`Menu.RestartWhileDrawingBlocksDragOntoQuitUntilRelease` : maintenir un dessin,
+appuyer sur `R`, glisser sur Quitter et relâcher fermait le jeu. Depuis
+`5d1e447`, le glissement est ignoré jusqu’au relâchement et le prochain clic
+fonctionne. Vérifications réussies sur le binaire corrigé, avec les 146 tests
+CTest et avec `python3 tests/terminal_smoke.py`.
+
+**Suite du contrôle (`6e89afc`).** Deux défauts reproduits puis corrigés :
+
+- Sur le binaire, après perte et retour du focus, poursuivre un dessin sur
+  Quitter puis relâcher fermait le jeu. Le terminal distingue désormais le
+  déplacement SGR sans appui actif d’un nouveau clic.
+- Dans la vue, relâcher Quitter après destruction du monolithe mais avant le
+  premier rendu du bilan activait encore le bouton. Cet appui est annulé dès
+  réception de l’événement. Le prochain clic fonctionne sur le bilan.
+
+Les 27 tests de menus et gestes et les 147 tests de la suite passent.
+Deux exécutions consécutives de `python3 tests/terminal_smoke.py` en sauvegarde
+temporaire ont vérifié le passage à la vague 2, l’annulation au clic droit,
+le trait reconnu et l’annulation au changement de focus. Après glissement
+sur Quitter, le premier clic sur Recommencer relance la vague 1. Si le
+relâchement est perdu hors du terminal, le premier clic sur une cible lance
+le sort de base.
+
+**Essai propriétaire** depuis la racine après compilation Debug, dans un terminal
+avec souris de 64 × 22 minimum. Cette commande vérifiée crée un dossier de
+sauvegarde distinct sous `build/` à chaque essai.
+
+```sh
+d=$(mktemp -d "$PWD/build/v02.XXXXXX") && XDG_DATA_HOME="$d" ./build/debug/MageTerm
+```
+
+1. Cliquer sur Jouer, cibler un monstre puis cliquer deux fois à vide dans
+   l’arène. Répéter jusqu’au changement de vague.
+2. Tracer un trait, attendre le retour, essayer un zigzag puis annuler un
+   dessin au clic droit. Dessiner un cercle autour d’un groupe et observer
+   la zone et le compteur après 500 ms.
+3. Au bilan, ouvrir le grimoire, revenir et recommencer. Relever les moments
+   où il a fallu quitter le monolithe des yeux, chercher un retour ou prendre
+   une décision annexe. Préciser les changements souhaités.
+
+V02 reste ouverte pour cette observation humaine et l’approbation des ajustements.
+T02/T03 restent partielles en attendant les décisions C01/C02/C03 et le
+branchement des fusions. Refaire l’essai avec les acquisitions et fusions.
+
 ## Ordre conseillé
 
-Commencer par C01–C04 et C07, puis le catalogue de données, l’entrée gestuelle et
-une première fusion jouable. Construire ensuite sauvegarde et grimoire pour
-valider la continuité entre les parties. Les décisions C05/C06 ouvrent les tâches
-sur la difficulté, les boss et la boutique. Terminer par le parcours complet V01
-et la vérification de la charge de décisions V02. Cet ordre ne fixe pas le contenu
-du gameplay et peut être adapté par l’utilisateur.
+1. Poursuivre V02 avec le propriétaire sur le prototype jouable avec les commandes et retours
+   actuels de T02/T03. Observer une défense à la souris et relever les
+   interruptions et décisions annexes. Cette observation ne dépend pas des
+   futurs sorts. Tout ajustement demande la validation de l’utilisateur.
+2. Conserver les contrôles C04/C08 de G05/P03 lors de l’intégration des
+   récompenses réelles. Réutiliser C07, T06, P01 et P02 pour les découvertes.
+3. Compléter C01/C03 pour les nouveaux sorts, C05 pour G03 et, avec C04,
+   G04. Définir C06 avant la boutique, les achats et leur persistance.
+4. Quand l’utilisateur fournira les recettes, compléter C02/C03 puis intégrer
+   le squelette G02 au combat et aux retours T01–T03. Ce report volontaire
+   ne bloque pas les corrections ni le grimoire existant.
+5. Vérifier le parcours complet V01 et reprendre V02 avec les mécaniques intégrées.
 
 ## Effets visuels — 27 décembre 2026
 
@@ -408,7 +714,7 @@ Propositions de l’ArtDirector, à valider. Documents de référence : `docs/VI
 - [ ] **T19 — Ajouter l’option « mouvements réduits ».** Appliquer `docs/VISUALS.md` §7 : avec `MAGETERM_FX=reduced`, pas de scintillement ni de pulsation (couleur la plus claire, fixe), chiffres immobiles. Après T14. Validation : tests — avec l’option active, un effet de 1,2 s a la même couleur à toutes les images ; sans l’option, le comportement est inchangé. Avancement : —
 - [ ] **V08 — Vérifier les effets dans un vrai terminal.** Étendre le scénario en pseudo-terminal du dépôt (`tests/terminal_smoke.py` sur `main`, `tests/terminal_v06.py` sur `feat/spell-progression`) pour rejouer chaque effet et vérifier ses glyphes dans la sortie, en 64 × 22 et 80 × 24. Compléter par la recette manuelle de `docs/VISUALS.md` §8 en 64 × 30 et 120 × 40. Après T16, T17, T18, T19, T20 et T21. Validation : le script passe ; la recette manuelle est faite et ses observations sont consignées ici. Avancement : —
 
-- [ ] **T20 — Montrer l’issue de chaque tentative de sort.** Décision du Game Director du 28 décembre 2026 : toute tentative de sort se termine par une issue visible dans l’arène (réussite, réussite sans effet, échec, annulation), jamais par la couleur seule. Appliquer le tableau des issues de `docs/EFFECTS.md` §1, avec `docs/VISUALS.md` §4.1 et §6 ; aucune nouvelle entité. Refus : `x` `RedLight` 450 ms puis `.` `GrayDark` 150 ms, jamais le tracé vert. Annulation : `.` `GrayDark` 300 ms, sans `x`. Clic sans cible vivante : `x` sur la cellule cliquée, 600 ms, aucun trait. Diagnostic : `*` `GrayLight` puis `.` `GrayDark`, sans vert. Après T14. Validation : (1) triangle avant acquisition : `x` `RedLight` 450 ms puis `.` `GrayDark` 150 ms, plus jamais de tracé vert ; (2) symbole non reconnu : `x` (et non `*`), 600 ms au total ; (3) cercle valide sans cible : contour seul 450 ms, sans intérieur, sans flash ni chiffre, « Cercle de feu : aucune cible. » ; (4) cercle valide avec cibles : contour, intérieur, flash et chiffre par cible, « Cercle de feu : N cibles. » ; (5) annulation : `.` `GrayDark` 300 ms, sans `x` ; (6) clic sans cible vivante : `x` sur la cellule cliquée, 600 ms, aucun trait ; (7) diagnostic : `*` `GrayLight` puis `.` `GrayDark`, sans vert ; (8) sans couleur, réussite et échec restent distincts (glyphes et mouvement) ; (9) tests à instants fixes dans un `ftxui::Screen` en mémoire, la suite existante passe. Avancement : —
-- [ ] **T21 — Remplacer le trait du sort de base par l’effet d’impact.** Décision du Game Director du 28 décembre 2026 : pas de mage sur le plateau, le sort de base ne part d’aucune direction ; le trait parti du monolithe est supprimé et le sort se manifeste par un petit effet sur le monstre touché. Appliquer `docs/EFFECTS.md` §2 : au relâchement du clic, éclair de 100 ms (cible dessinée en `White` ; en mode sprites, deux étincelles `*` `White` bordent le sprite à mi-hauteur), étincelles éteintes en `.` `GrayDark` pendant 100 ms, chiffre du montant réel pendant 700 ms (350 ms en position basse, 250 ms en position haute, 100 ms en `GrayLight`). Un clic sur une case vide avec une cible sélectionnée vivante produit l’effet sur cette cible. Aucun trait, aucune direction, aucune entité de mage ; `Magenta` reste réservé aux Ténèbres ; la simulation est inchangée. S’appuie sur T16 pour l’éclair, le chiffre et la mort. Après T14 et T16. Validation : (1) après un clic valide, aucune cellule n’est modifiée hors de la cible, de ses étincelles et de son chiffre : plus aucun trait ; (2) en mode sprites, deux étincelles `*` `White` bordent la cible pendant 100 ms, puis `.` `GrayDark` pendant 100 ms ; (3) les clics du joueur ne sont pas limités : chaque coup relance l’éclair et remplace le chiffre en cours ; (4) un clic sur une case vide avec cible sélectionnée vivante produit l’effet sur cette cible ; (5) la simulation est inchangée, la suite de tests passe, hors tests du trait à adapter. Avancement : —
+- **T20 — Montrer l’issue de chaque tentative de sort.** Décision du Game Director du 28 décembre 2026 : toute tentative de sort se termine par une issue visible dans l’arène (réussite, réussite sans effet, échec, annulation), jamais par la couleur seule. Appliquer le tableau des issues de `docs/EFFECTS.md` §1, avec `docs/VISUALS.md` §4.1 et §6 ; aucune nouvelle entité. Refus : `x` `RedLight` 450 ms puis `.` `GrayDark` 150 ms, jamais le tracé vert. Annulation : `.` `GrayDark` 300 ms, sans `x`. Clic sans cible vivante : `x` sur la cellule cliquée, 600 ms, aucun trait. Diagnostic : `*` `GrayLight` puis `.` `GrayDark`, sans vert. Après T14. Validation : (1) triangle avant acquisition : `x` `RedLight` 450 ms puis `.` `GrayDark` 150 ms, plus jamais de tracé vert ; (2) symbole non reconnu : `x` (et non `*`), 600 ms au total ; (3) cercle valide sans cible : contour seul 450 ms, sans intérieur, sans flash ni chiffre, « Cercle de feu : aucune cible. » ; (4) cercle valide avec cibles : contour, intérieur, flash et chiffre par cible, « Cercle de feu : N cibles. » ; (5) annulation : `.` `GrayDark` 300 ms, sans `x` ; (6) clic sans cible vivante : `x` sur la cellule cliquée, 600 ms, aucun trait ; (7) diagnostic : `*` `GrayLight` puis `.` `GrayDark`, sans vert ; (8) sans couleur, réussite et échec restent distincts (glyphes et mouvement) ; (9) tests à instants fixes dans un `ftxui::Screen` en mémoire, la suite existante passe. Avancement : réalisé ; case cochée dans « Retours visuels des sorts — issues #9 et #10 ».
+- **T21 — Remplacer le trait du sort de base par l’effet d’impact.** Décision du Game Director du 28 décembre 2026 : pas de mage sur le plateau, le sort de base ne part d’aucune direction ; le trait parti du monolithe est supprimé et le sort se manifeste par un petit effet sur le monstre touché. Appliquer `docs/EFFECTS.md` §2 : au relâchement du clic, éclair de 100 ms (cible dessinée en `White` ; en mode sprites, deux étincelles `*` `White` bordent le sprite à mi-hauteur), étincelles éteintes en `.` `GrayDark` pendant 100 ms, chiffre du montant réel pendant 700 ms (350 ms en position basse, 250 ms en position haute, 100 ms en `GrayLight`). Un clic sur une case vide avec une cible sélectionnée vivante produit l’effet sur cette cible. Aucun trait, aucune direction, aucune entité de mage ; `Magenta` reste réservé aux Ténèbres ; la simulation est inchangée. S’appuie sur T16 pour l’éclair, le chiffre et la mort. Après T14 et T16. Validation : (1) après un clic valide, aucune cellule n’est modifiée hors de la cible, de ses étincelles et de son chiffre : plus aucun trait ; (2) en mode sprites, deux étincelles `*` `White` bordent la cible pendant 100 ms, puis `.` `GrayDark` pendant 100 ms ; (3) les clics du joueur ne sont pas limités : chaque coup relance l’éclair et remplace le chiffre en cours ; (4) un clic sur une case vide avec cible sélectionnée vivante produit l’effet sur cette cible ; (5) la simulation est inchangée, la suite de tests passe, hors tests du trait à adapter. Avancement : réalisé ; case cochée dans « Retours visuels des sorts — issues #9 et #10 ».
 
 Ordre conseillé : T15, T14, T16, T17, T18, T19, T20, T21, V08.

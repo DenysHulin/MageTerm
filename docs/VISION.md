@@ -1,8 +1,9 @@
 # Vision de MageTerm
 
-Ce document formalise la vision exprimée le 6 décembre 2026. Il décrit le jeu
-visé ; il ne signifie pas que les fonctionnalités sont déjà implémentées.
-Le [plan de tâches](TASKS.md) décline cette vision en travail à réaliser.
+La vision du 6 décembre 2026 fixe la direction du jeu. Les décisions datées
+précisent les règles validées. Les valeurs du prototype restent provisoires.
+Les propositions attendent un arbitrage de l’utilisateur. Le [plan](TASKS.md)
+suit séparément les réalisations et les écarts relevés en revue.
 
 ## Intention
 
@@ -16,18 +17,37 @@ et la protection du monolithe. Les actions et les décisions annexes doivent
 rester limitées. La réflexion sur les découvertes, les achats et la préparation
 se concentre entre les parties.
 
+## Une partie du prototype
+
+1. **Accueil.** Le grimoire montre les découvertes chargées. Le consulter ne
+   lance aucune vague et ne confère aucun sort. Retour ramène à l’écran d’origine.
+2. **Jouer.** La première vague commence avec quatre monstres, un monolithe à
+   100 PV et les [deux sorts actuels](SPELLS.md). Leur attribution les révèle.
+3. **Défense.** Sélectionner une cible au clic ou tracer un cercle au risque de
+   toucher le monolithe. Si celui-ci survit, la mort du dernier ennemi déclenche
+   quatre secondes d’attente. La vague suivante ajoute un ennemi jusqu’à douze.
+   Le monolithe conserve ses PV.
+4. **Défaite.** Même si le dernier ennemi meurt en même temps que le monolithe,
+   la partie s’arrête. Le bilan indique la vague et les survivants. Aucun sort
+   ne part depuis cet écran. Le grimoire y reste accessible.
+5. **Recommencer ou quitter.** Recommencer, même en pleine défense, recrée la
+   scène de départ et conserve les découvertes. Après fermeture, seules les
+   découvertes enregistrées reviennent à l’accueil. Voir la [sauvegarde](SAVE.md).
+
 ## Boucle de jeu visée
 
 1. Entre les parties, consulter le grimoire et préparer la prochaine tentative.
-2. Commencer une partie et y gagner des sorts de base.
+2. Recevoir uniquement `basic` et `fire.circle` au départ (C08).
 3. Défendre le monolithe à la souris contre des ennemis de plus en plus forts.
-4. Affronter des boss, obtenir de nouveaux sorts et découvrir des fusions.
+4. Recevoir automatiquement un sort prédéfini hors liste initiale après la
+   première vague survécue, puis un autre par boss vaincu si le monolithe
+   survit. Les [paliers C04](SPELLS.md#paliers) sont attribués une fois chacun
+   par partie, sans menu ni cumul des doublons. Découvrir aussi des fusions.
 5. En fin de partie, utiliser le score dans une boutique lorsqu’elle apparaît,
    pour acheter des sorts ou des bonus destinés à la prochaine partie.
 6. Conserver la progression prévue par la sauvegarde, puis recommencer.
 
-L’articulation précise entre récompenses de boss, acquisition des sorts de base,
-fusions et achats reste à définir. La destruction du monolithe termine déjà la
+Les sorts attribués, les recettes et les offres restent à définir. La destruction du monolithe termine déjà la
 partie dans le prototype ; les autres conditions de fin éventuelles restent ouvertes.
 
 ## Plateau, ennemis et difficulté
@@ -68,7 +88,34 @@ notamment lorsqu’il se trouve dans la zone du cercle. Le prototype
 utilise provisoirement 20 dégâts de feu et un coût de mana nul ; ces valeurs ne
 fixent pas l’équilibrage définitif. Le trait et la croix restent des diagnostics.
 
+### Interactions vérifiées lors de la revue du 25 décembre
+
+Ces règles servent de critères de correction pour le Dev. Les scénarios et les
+dimensions de test figurent dans la [revue](TASKS.md#revue).
+
+- **T07.** L’origine de l’appui détermine l’action possible. Pour activer un bouton,
+  l’appui et le relâchement doivent avoir lieu dans la même cellule, sans
+  déplacement intermédiaire. Changer de cellule annule le clic, même en
+  revenant au point de départ. Un tracé ne valide aucune commande.
+  Un appui sur le fond ou dans une marge doit rester inactif jusqu’au relâchement,
+  même si le pointeur rejoint ensuite une cible ou une commande. Le clic droit annule une saisie.
+- **T08.** Chaque monstre doit avoir un centre affiché distinct, commun au
+  rendu, au clic et au cercle, même au contact et après redimensionnement.
+  La simulation conserve ses positions. Le tir vise le centre affiché au clic (T10).
+  Un clic sur un monstre le sélectionne et le frappe seul. Un clic court sur
+  le plateau vide réutilise la sélection. Le cercle ignore la sélection et
+  inclut les centres sur son bord à la reconnaissance, une fois par cible.
+- **T09.** Dès 32 × 3, chaque écran doit garder ses commandes entières et
+  accessibles à la souris.
+  L’arène demande au moins 64 × 22, parfois davantage selon les proportions.
+  Revenir à une taille jouable doit préserver la partie.
+
 ## Catalogue et fusions
+
+Les [fiches des sorts](SPELLS.md) distinguent les deux effets jouables des
+pistes élémentaires et de leurs confirmations partielles. Le [catalogue](CATALOG.md)
+décrit les données exécutées. Les [fiches de fusion](FUSIONS.md) séparent les
+paramètres à décider du fonctionnement du squelette.
 
 Le nombre de sorts et de fusions est fini et défini à l’avance. La fusion de
 plusieurs sorts crée un autre sort. Le joueur doit réaliser les gestes ou symboles
@@ -97,8 +144,7 @@ Le grimoire est consultable entre les parties. Les sorts et les fusions encore
 inconnus n’y apparaissent pas ; une fois découverts, ils y sont inscrits.
 Décision validée le 8 décembre 2026 : un sort est découvert dès qu’il devient
 disponible pendant une partie. Le prototype rend les deux sorts actuels disponibles
-au départ, donc les inscrit immédiatement ; les conditions des futures acquisitions
-et récompenses restent à définir.
+au départ, donc les inscrit immédiatement. Les récompenses C04 restent limitées aux tests.
 
 Il faut distinguer :
 
@@ -107,8 +153,13 @@ Il faut distinguer :
 - les achats et les bonus applicables à la prochaine partie.
 
 Découvrir une recette ne décide donc pas, à lui seul, de la disponibilité de ses
-composants au début d’une nouvelle partie. Les sorts de base doivent être gagnés
-pendant la partie ; la portée exacte des achats de sorts reste à préciser.
+composants au début d’une nouvelle partie. La catégorie « sort de base » ne détermine
+pas le moment de son acquisition. Les [règles C04/C08 validées](SPELLS.md#disponibilite)
+sont testées avec des récompenses fictives. Seuls `basic` et `fire.circle` sont accordés
+au départ. Tout autre sort doit être acquis à chaque partie, même si sa
+découverte persiste. Il devient utilisable dès la saisie suivante sans lancement
+automatique. Un clic ou geste indisponible conserve la sélection et ne produit
+ni lancement, ni substitution, ni coût, ni dégâts, ni découverte.
 
 ## Fin de partie et boutique
 
@@ -118,7 +169,7 @@ Cette étape accueille les décisions de préparation afin de préserver la simp
 des actions pendant la défense.
 
 La fréquence de la boutique, les offres, les prix, le calcul du score, son éventuel
-report entre les parties et la durée de possession des sorts achetés ne sont pas
+report entre les parties et les modalités d’acquisition liées aux achats ne sont pas
 encore décidés.
 
 ## Sauvegarde
@@ -135,18 +186,14 @@ sorts et de recettes. Les achats/bonus seront ajoutés lorsque leurs règles et
 leurs données existeront. Le format versionné doit éviter qu’une écriture
 interrompue ou un fichier incompatible ne détruise la progression précédente.
 
-## Points de conception à trancher
+## Arbitrages avant la reprise hors bugs
 
-- Le mage est-il une présence fixe, une entité déplaçable ou seulement le rôle du joueur ?
-- Quels gestes et modes de ciblage correspondent aux autres sorts, le dessin utilisant le bouton gauche ?
-- Comment enchaîner et valider les composants d’une fusion, dont les sorts simples ?
-- Quelles recettes existent, notamment pour les sorts déjà issus d’une fusion ?
-- Comment gagner les sorts de base, et que donnent précisément les boss ?
-- Quand les récompenses sont-elles choisies sans alourdir la défense ?
-- Comment évoluent la difficulté et les boss au fil du temps ?
-- Que vend la boutique, quand apparaît-elle et que reste-t-il après une partie ?
-- Comment est calculé et dépensé le score, et est-il reporté ?
-- Quelles données d’achats et de bonus ajouter à la progression, sans reprise de partie ?
+| Décision attendue de l’utilisateur | Travail concerné |
+| --- | --- |
+| C03. Quel sort prédéfinir pour chaque palier validé en C04 ? | Contenu des acquisitions G05 et des récompenses G04. |
+| C01/C03. Le mage est-il un rôle, une présence fixe ou une entité mobile ? Quels gestes, cibles, coûts et interactions entre statuts retenir ? | T01–T03 et G01 pour les nouveaux sorts. |
+| C02/C03. Comment saisir un composant simple ou déjà fusionné, différer son effet et résoudre une combinaison absente ou ambiguë ? Quelle première recette et quand inscrire sa découverte ? | G02 et son affichage, volontairement différés. |
+| C05. Comment faire évoluer les ennemis, déclencher un boss et éventuellement finir autrement que par la défaite ? | G03 et G04 avec C04 pour les récompenses. |
+| C06. Comment calculer, dépenser et reporter le score ? Quand ouvrir la boutique, à quels prix et pour quelle durée de bonus ? | T05, G06, P03 et extension de la sauvegarde aux droits retenus. |
 
-Ces points relèvent des décisions de gameplay de l’utilisateur. Le présent travail
-ajoute de la documentation et des tâches ; il ne modifie ni règles ni équilibrage.
+Ces arbitrages ne conditionnent pas les corrections T07–T09 ni le test V04.

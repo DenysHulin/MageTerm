@@ -126,6 +126,24 @@ TEST(Menu, DraggingInkOntoQuitCannotExit)
     EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 100);
 }
 
+TEST(Menu, RestartWhileDrawingBlocksDragOntoQuitUntilRelease)
+{
+    Core::Game game;
+    Terminal::GameView view{game};
+    auto output = screen();
+    view.render(output);
+    mouse(view, {32, 12}, true);
+    mouse(view, {44, 12}, true);
+    view.restart();
+    view.render(output);
+    const auto quit = view.getButtonBounds(Command::Quit).position;
+    mouse(view, quit, true);
+    mouse(view, quit, false);
+    EXPECT_FALSE(view.wantsToQuit());
+    click(view, Command::Quit);
+    EXPECT_TRUE(view.wantsToQuit());
+}
+
 TEST(Menu, FocusLossCancelsArmedButtonAndAllowsNextClick)
 {
     Core::Game game;
@@ -172,6 +190,22 @@ TEST(Menu, MouseQuitRemainsAvailableWhenTerminalIsTooSmallForArena)
     EXPECT_TRUE(view.wantsToQuit());
 }
 
+TEST(Menu, DefeatBeforeNextRenderDisarmsQuit)
+{
+    Core::Game game;
+    Terminal::GameView view{game};
+    auto output = screen();
+    view.render(output);
+    const auto quit = view.getButtonBounds(Command::Quit).position;
+    mouse(view, quit, true);
+    destroyMonolithe(game);
+    mouse(view, quit, false);
+    EXPECT_FALSE(view.wantsToQuit());
+    view.render(output);
+    click(view, Command::Quit);
+    EXPECT_TRUE(view.wantsToQuit());
+}
+
 TEST(Menu, DefeatCancelsHeldInputAndCannotTurnReleaseIntoRestart)
 {
     Core::Game game;
@@ -203,7 +237,7 @@ TEST(Menu, SummaryBackgroundDoesNotCaptureGesturesOrDamageEnemies)
     view.onUpdate(1.f);
     EXPECT_FALSE(view.getLastRecognition());
     EXPECT_EQ(game.getWaveNumber(), 1u);
-    EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 60);
+    EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 20);
 }
 
 TEST(MainMenu, WaitsForPlayWithoutDiscoveringSpellsOrAdvancingGame)
@@ -321,4 +355,115 @@ TEST(MainMenu, SmallViewportKeepsGamePausedEvenAfterPlay)
     EXPECT_FALSE(view.isPlaying());
     auto large = screen(); view.render(large);
     EXPECT_TRUE(view.isPlaying());
+}
+
+TEST(Menu, DragFromBackgroundNeverActivatesCommand)
+{
+    using Start = Terminal::GameView::StartScreen;
+    for (int state : {0, 1, 2})
+    for (auto command : {Command::Restart, Command::Quit})
+    {
+        Core::Game game;
+        Terminal::GameView view(game, Core::prototypeCatalog(), nullptr,
+                                state == 0 ? Start::MainMenu : Start::Playing);
+        if (state == 2)
+            destroyMonolithe(game);
+        else if (state == 1)
+            game.getMonolithe().onTakingDamage({20, Core::Damage::Normal});
+        auto output = screen();
+        view.render(output);
+        const auto life = game.getMonolithe().getLife();
+        mouse(view, {0, 5}, true);
+        click(view, command);
+        EXPECT_FALSE(view.wantsToQuit());
+        EXPECT_EQ(view.isMainMenuOpen(), state == 0);
+        EXPECT_EQ(game.getMonolithe().getLife(), life);
+        click(view, command);
+        EXPECT_EQ(view.wantsToQuit(), command == Command::Quit);
+        if (command == Command::Restart)
+            EXPECT_TRUE(view.isPlaying());
+    }
+}
+
+TEST(Menu, SmallWindowsKeepMouseNavigation)
+{
+    for (auto size : {Size{32, 3}, Size{40, 10}, Size{64, 22}})
+    for (int quitAt : {0, 1, 2, 3})
+    {
+        Core::Game game;
+        Terminal::GameView view(game, Core::prototypeCatalog(), nullptr,
+                                Terminal::GameView::StartScreen::MainMenu);
+        auto output = screen(size.width, size.height);
+        auto check = [&](std::initializer_list<Command> commands)
+        {
+            output.Clear();
+            view.render(output);
+            int end = 0;
+            for (auto command : commands)
+            {
+                auto bounds = view.getButtonBounds(command);
+                ASSERT_GT(bounds.size.width, 0);
+                EXPECT_GE(bounds.position.x, end);
+                end = bounds.position.x + bounds.size.width;
+                ASSERT_LE(end, size.width);
+                EXPECT_EQ(output.PixelAt(bounds.position.x, size.height - 1).character, "[");
+                EXPECT_EQ(output.PixelAt(end - 1, size.height - 1).character, "]");
+            }
+        };
+        check({Command::Restart, Command::Grimoire, Command::Quit});
+        if (quitAt >= 1)
+        {
+            click(view, Command::Restart);
+            ASSERT_FALSE(view.isMainMenuOpen());
+            game.getMonolithe().onTakingDamage({20, Core::Damage::Normal});
+            check({Command::Restart, Command::Quit});
+            auto large = screen();
+            view.render(large);
+            EXPECT_TRUE(view.isPlaying());
+            EXPECT_EQ(game.getMonolithe().getLife(), 80);
+            check({Command::Restart, Command::Quit});
+        }
+        if (quitAt >= 2)
+        {
+            destroyMonolithe(game);
+            check({Command::Restart, Command::Quit, Command::Grimoire});
+        }
+        if (quitAt == 3)
+        {
+            click(view, Command::Grimoire);
+            ASSERT_TRUE(view.isGrimoireOpen());
+            check({Command::Back, Command::Next, Command::Quit});
+            click(view, Command::Next);
+            check({Command::Back, Command::Previous, Command::Quit});
+            click(view, Command::Previous);
+            check({Command::Back, Command::Next, Command::Quit});
+            click(view, Command::Back);
+            ASSERT_FALSE(view.isGrimoireOpen());
+            view.render(output);
+            click(view, Command::Grimoire);
+            view.render(output);
+        }
+        click(view, Command::Quit);
+        EXPECT_TRUE(view.wantsToQuit());
+    }
+}
+
+TEST(Menu, DragWithinButtonCancelsEvenWhenReturningToStart)
+{
+    for (bool returnToStart : {false, true})
+    {
+        Core::Game game;
+        Terminal::GameView view{game};
+        auto output = screen();
+        view.render(output);
+        const auto start = view.getButtonBounds(Command::Quit).position;
+        const Position adjacent{start.x + 1, start.y};
+        mouse(view, start, true);
+        if (returnToStart)
+            mouse(view, adjacent, true);
+        mouse(view, returnToStart ? start : adjacent, false);
+        EXPECT_FALSE(view.wantsToQuit());
+        click(view, Command::Quit);
+        EXPECT_TRUE(view.wantsToQuit());
+    }
 }

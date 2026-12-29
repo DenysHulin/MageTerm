@@ -2,19 +2,24 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <numbers>
+#include <stdexcept>
 
 namespace Core
 {
-    Game::Game() { reset(); }
+    Game::Game(float initialMana) : m_initialMana(initialMana) { reset(); }
 
     void Game::reset()
     {
         m_selectedMonster = nullptr;
         m_monsters.clear();
+        m_bosses.clear();
         m_monolithe = Monolithe{};
-        m_player = Player{};
+        m_player = Player{m_initialMana};
+        m_castAttempts = 0;
         m_waveNumber = 0;
+        m_lastClearedWave = 0;
         m_nextWaveIn = 0.f;
         m_waitingForWave = false;
         startNextWave();
@@ -28,48 +33,148 @@ namespace Core
         m_nextWaveIn = 0.f;
         ++m_waveNumber;
         const auto count = std::min<std::size_t>(3 + m_waveNumber, 12);
+        const float life = 20.f + 5.f * float(m_waveNumber - 1);
+        constexpr float speed = 2.7f;
         constexpr float pi = std::numbers::pi_v<float>;
         const float offset = -pi / 2.f + float((m_waveNumber - 1) % 16) * pi / 8.f;
         for (std::size_t i = 0; i < count; ++i)
         {
             const float angle = offset + 2.f * pi * float(i) / float(count);
-            spawnMonster({Arena::center.x + int(std::lround(Arena::spawnRadius * std::cos(angle))),
-                          Arena::center.y + int(std::lround(Arena::spawnRadius * std::sin(angle)))});
+            const Position position{Arena::center.x + int(std::lround(Arena::spawnRadius * std::cos(angle))),
+                                    Arena::center.y + int(std::lround(Arena::spawnRadius * std::sin(angle)))};
+            m_monsters.push_back(std::make_unique<Monster>(m_monolithe, position, life, speed));
         }
     }
 
     void Game::beginIntermission()
     {
         m_selectedMonster = nullptr;
+        // All damage at this instant has resolved and the monolith survived.
+        // Later pulses in the same frame cannot revoke this milestone.
+        m_lastClearedWave = m_waveNumber;
         m_waitingForWave = true;
         m_nextWaveIn = waveDelay;
     }
 
-    Monster& Game::spawnMonster(Position position)
+    Monster& Game::spawnMonster(Position position, const std::string& encounter)
     {
+        if (!encounter.empty() && tracksBoss(encounter))
+            throw std::invalid_argument("Duplicate boss encounter");
         m_waitingForWave = false;
         m_nextWaveIn = 0.f;
         m_monsters.push_back(std::make_unique<Monster>(m_monolithe, position));
+        if (!encounter.empty())
+            m_bosses.emplace(encounter, m_monsters.back().get());
         return *m_monsters.back();
+    }
+
+    bool Game::hasDefeatedBoss(const std::string& encounter) const
+    {
+        const auto it = m_bosses.find(encounter);
+        return it != m_bosses.end() && !it->second;
     }
 
     void Game::onUpdate(float deltaTime)
     {
-        if (isLost() || !std::isfinite(deltaTime) || deltaTime <= 0.f)
+        if (!std::isfinite(deltaTime) || deltaTime <= 0.f)
             return;
-        if (m_waitingForWave)
+        if (isLost())
         {
-            m_nextWaveIn = std::max(0.f, m_nextWaveIn - deltaTime);
-            if (m_nextWaveIn == 0.f)
-                startNextWave();
+            finishCombatStep();
             return;
         }
-        m_monolithe.onUpdate(deltaTime);
+
+        double remaining = deltaTime;
+        while (remaining > 0. && !isLost())
+        {
+            double nextEvent = m_waitingForWave ? m_nextWaveIn : std::numeric_limits<double>::infinity();
+            if (m_monolithe.isBurning())
+                nextEvent = std::min(nextEvent, m_monolithe.m_burn.next);
+            for (const auto& monster : m_monsters)
+            {
+                if (monster->isAlive())
+                    nextEvent = std::min(nextEvent, monster->timeToAttack());
+                if (monster->isBurning())
+                    nextEvent = std::min(nextEvent, monster->m_burn.next);
+            }
+
+            // Input deltas are floats. Snap only at the frame boundary so
+            // 100 x 0.01f reaches the same instant as 1.f, including motion.
+            const double step = nextEvent <= remaining + std::numeric_limits<float>::epsilon()
+                ? nextEvent : remaining;
+            // Contact at this boundary belongs to every monster alive on
+            // entry, even if a simultaneous pulse kills it or the monolith.
+            const bool intermission = m_waitingForWave;
+            if (intermission)
+                m_nextWaveIn -= step;
+            else
+            {
+                m_monolithe.onUpdate(float(step));
+                for (auto& monster : m_monsters)
+                    if (monster->isAlive())
+                        monster->advance(step);
+            }
+            resolveBurns(step);
+            finishCombatStep();
+            if (intermission && !isLost() && m_nextWaveIn <= 1e-9)
+                startNextWave();
+            remaining -= step;
+        }
+    }
+
+    void Game::resolveBurns(double elapsed)
+    {
+        std::vector<Destructible*> due;
+        const auto advance = [&](Destructible& target) {
+            if (!target.isBurning())
+                return;
+            target.m_burn.next -= elapsed;
+            if (target.m_burn.next <= 1e-9)
+                due.push_back(&target);
+        };
+        advance(m_monolithe);
         for (auto& monster : m_monsters)
-            monster->onUpdate(deltaTime);
+            advance(*monster);
+
+        // Spread before removing lethal sources. Newly ignited neighbors
+        // cannot be due now, and other sources skip them in this same pass.
+        for (const auto& source : m_monsters)
+        {
+            if (!source->m_burn.canSpread || source->m_burn.next > 1e-9)
+                continue;
+            for (auto& neighbor : m_monsters)
+                if (neighbor->isAlive() && !neighbor->isBurning() &&
+                    source->distanceTo(*neighbor) <= 2. + 1e-9)
+                    neighbor->ignite(false);
+        }
+        for (auto* target : due)
+        {
+            auto& burn = target->m_burn;
+            burn.canSpread = false;
+            --burn.remaining;
+            burn.next = 1.;
+            target->onTakingDamage({2.f, Damage::Fire});
+        }
+    }
+
+    void Game::finishCombatStep()
+    {
+        if (isLost())
+        {
+            m_monolithe.m_burn = {};
+            for (auto& monster : m_monsters)
+                monster->m_burn = {};
+            m_selectedMonster = nullptr;
+            m_waitingForWave = false;
+            m_nextWaveIn = 0.;
+            return;
+        }
+        for (auto& [encounter, boss] : m_bosses)
+            if (boss && !boss->isAlive())
+                boss = nullptr;
         if (m_selectedMonster && !m_selectedMonster->isAlive())
             m_selectedMonster = nullptr;
-        if (isWaveCleared())
+        if (!m_waitingForWave && isWaveCleared())
             beginIntermission();
     }
 
@@ -82,18 +187,17 @@ namespace Core
 
     bool Game::castBasicSpell()
     {
+        ++m_castAttempts;
         if (isLost() || !m_selectedMonster)
             return false;
         const bool cast = m_player.castBasicSpell(*m_selectedMonster);
-        if (!m_selectedMonster->isAlive())
-            m_selectedMonster = nullptr;
-        if (isWaveCleared() && !m_waitingForWave)
-            beginIntermission();
+        finishCombatStep();
         return cast;
     }
 
     std::size_t Game::castAreaSpell(const Spell& spell, std::span<Destructible* const> targets)
     {
+        ++m_castAttempts;
         if (isLost())
             return 0;
         std::vector<Destructible*> ownedTargets;
@@ -103,17 +207,7 @@ namespace Core
         if (m_monolithe.isAlive() && std::find(targets.begin(), targets.end(), &m_monolithe) != targets.end())
             ownedTargets.push_back(&m_monolithe);
         const auto count = m_player.castSpell(spell, ownedTargets);
-        if (isLost())
-        {
-            m_selectedMonster = nullptr;
-            m_waitingForWave = false;
-            m_nextWaveIn = 0.f;
-            return count;
-        }
-        if (m_selectedMonster && !m_selectedMonster->isAlive())
-            m_selectedMonster = nullptr;
-        if (isWaveCleared() && !m_waitingForWave)
-            beginIntermission();
+        finishCombatStep();
         return count;
     }
 

@@ -109,7 +109,7 @@ TEST(Gameplay, BasicSpellDamagesOnlySelectedMonsterAndUsesResistance)
     second.setResistance(Core::Damage::Normal, 50);
     game.selectMonster(&second);
     EXPECT_TRUE(game.castBasicSpell());
-    EXPECT_FLOAT_EQ(first.getLife(), 60);
+    EXPECT_FLOAT_EQ(first.getLife(), 20);
     EXPECT_FLOAT_EQ(second.getLife(), 50);
     EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 100);
     EXPECT_FLOAT_EQ(game.getPlayer().getMana(), 0);
@@ -119,8 +119,7 @@ TEST(Gameplay, DeadSelectionClearsAndSceneCanRestart)
 {
     Core::Game game;
     game.selectMonster(game.getMonsters().front().get());
-    for (int i = 0; i < 3; ++i)
-        EXPECT_TRUE(game.castBasicSpell());
+    EXPECT_TRUE(game.castBasicSpell());
     EXPECT_EQ(game.getSelectedMonster(), nullptr);
     EXPECT_FALSE(game.isWaveCleared()); // Three other monsters are still alive.
     EXPECT_FALSE(game.castBasicSpell());
@@ -128,7 +127,7 @@ TEST(Gameplay, DeadSelectionClearsAndSceneCanRestart)
     EXPECT_FALSE(game.isWaveCleared());
     EXPECT_FALSE(game.isLost());
     EXPECT_EQ(game.getSelectedMonster(), nullptr);
-    EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 60);
+    EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 20);
     EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 100);
 }
 
@@ -163,14 +162,16 @@ TEST(GameView, ClickCastsOnReleaseAndTinyJitterDoesNotDuplicateDamage)
     Terminal::GameView view{game};
     auto screen = ftxui::Screen::Create(ftxui::Dimension::Fixed(80), ftxui::Dimension::Fixed(24));
     view.render(screen);
-    const auto target = view.monsterToScreen(game.getMonsters().front()->getPosition());
+    auto& enemy = game.spawnMonster({60, 35});
+    const auto target = view.monsterToScreen(enemy.getPosition());
     EXPECT_TRUE(view.onMouse(mouse(ftxui::Mouse::Left, ftxui::Mouse::Pressed, target.x, target.y)));
     EXPECT_EQ(game.getSelectedMonster(), nullptr);
-    EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 60);
+    EXPECT_FLOAT_EQ(enemy.getLife(), 60);
     view.onMouse(mouse(ftxui::Mouse::Left, ftxui::Mouse::Pressed, target.x + 1, target.y));
     view.onMouse(mouse(ftxui::Mouse::Left, ftxui::Mouse::Released, target.x, target.y));
     ASSERT_NE(game.getSelectedMonster(), nullptr);
     EXPECT_FLOAT_EQ(game.getSelectedMonster()->getLife(), 40);
+    EXPECT_FALSE(view.getLastRecognition());
     const auto empty = view.toScreen({0, 0});
     view.onMouse(mouse(ftxui::Mouse::Left, ftxui::Mouse::Pressed, empty.x, empty.y));
     view.onMouse(mouse(ftxui::Mouse::Left, ftxui::Mouse::Released, empty.x, empty.y));
@@ -186,7 +187,7 @@ TEST(GameView, RightButtonWheelAndClicksWithoutTargetDoNoDamage)
     view.onMouse(mouse(ftxui::Mouse::Right, ftxui::Mouse::Pressed));
     view.onMouse(mouse(ftxui::Mouse::WheelUp, ftxui::Mouse::Pressed));
     view.onMouse(mouse(ftxui::Mouse::Left, ftxui::Mouse::Pressed, view.toScreen({0, 0}).x, view.toScreen({0, 0}).y));
-    EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 60);
+    EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 20);
     EXPECT_EQ(game.getSelectedMonster(), nullptr);
 }
 
@@ -198,11 +199,16 @@ TEST(GameView, SmallTerminalBlocksClicksAndRenderingShowsCurrentHealth)
     view.render(small);
     EXPECT_FALSE(view.isReady());
     view.onMouse(mouse(ftxui::Mouse::Left, ftxui::Mouse::Pressed));
-    EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 60);
+    EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 20);
     view.restart();
     auto screen = ftxui::Screen::Create(ftxui::Dimension::Fixed(80), ftxui::Dimension::Fixed(24));
     view.render(screen);
-    const auto target = view.monsterToScreen(game.getMonsters().front()->getPosition());
+    auto& enemy = game.spawnMonster({60, 35});
+    const auto target = view.monsterToScreen(enemy.getPosition());
+    view.onMouse(mouse(ftxui::Mouse::Left, ftxui::Mouse::Pressed, target.x, target.y));
+    view.onMouse(mouse(ftxui::Mouse::Left, ftxui::Mouse::Released, target.x, target.y));
+    // The press on the small window was still held across the restart.
+    EXPECT_FLOAT_EQ(enemy.getLife(), 60);
     view.onMouse(mouse(ftxui::Mouse::Left, ftxui::Mouse::Pressed, target.x, target.y));
     view.onMouse(mouse(ftxui::Mouse::Left, ftxui::Mouse::Released, target.x, target.y));
     screen.Clear();

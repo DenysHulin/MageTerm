@@ -49,6 +49,8 @@ TEST(Grimoire, MouseNavigationShowsAvailableSpellsAndGesturePreview)
     click(view, Command::Next);
     output.Clear(); view.render(output);
     EXPECT_NE(output.ToString().find("Cercle de feu"), std::string::npos);
+    EXPECT_NE(output.ToString().find("Brulure : 3 x 2"), std::string::npos);
+    EXPECT_NE(output.ToString().find("30 + 5/s de dessin"), std::string::npos);
     EXPECT_NE(output.ToString().find("Symbole : cercle"), std::string::npos);
     EXPECT_NE(output.ToString().find("*"), std::string::npos);
     EXPECT_EQ(view.getButtonBounds(Command::Next).size.width, 0);
@@ -122,7 +124,7 @@ TEST(Grimoire, IsBetweenRunsAndDoesNotAdvanceTheGame)
     view.onUpdate(10.f);
     EXPECT_TRUE(game.isLost());
     EXPECT_EQ(game.getWaveNumber(), 1u);
-    EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 60);
+    EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 20);
 }
 
 TEST(Grimoire, EmptyBookDoesNotRevealCatalogAndReturnStillWorks)

@@ -1,13 +1,16 @@
 #include "Progression.hpp"
+#include "../Game.hpp"
 
 #include <stdexcept>
 #include <utility>
 
 namespace Core
 {
-    Progression::Progression(const SpellCatalog& catalog, std::optional<std::filesystem::path> path)
+    Progression::Progression(const SpellCatalog& catalog, std::optional<std::filesystem::path> path,
+                             SpellRewards rewards)
         : m_catalog(catalog)
     {
+        configureRewards(std::move(rewards));
         if (path)
         {
             m_store.emplace(std::move(*path), catalog);
@@ -18,11 +21,28 @@ namespace Core
         }
     }
 
+    void Progression::configureRewards(SpellRewards rewards)
+    {
+        m_rejectedRewards.clear();
+        const auto unknown = [this](const SpellId& id) {
+            if (m_catalog.findSpell(id))
+                return false;
+            m_rejectedRewards.insert(id);
+            return true;
+        };
+        if (rewards.firstWave && unknown(*rewards.firstWave))
+            rewards.firstWave.reset();
+        std::erase_if(rewards.bosses, [&](const auto& entry) { return unknown(entry.second); });
+        m_rewards = std::move(rewards);
+    }
+
     void Progression::beginRun(std::span<const SpellId> available)
     {
         for (const auto& id : available)
             if (!m_catalog.findSpell(id))
                 throw std::invalid_argument("Unknown starting spell '" + id + "'");
+        m_firstWaveClaimed = false;
+        m_claimedBosses.clear();
         m_run.clear();
         for (const auto& id : available)
         {
@@ -31,6 +51,24 @@ namespace Core
         }
         if (m_dirty)
             (void)flush();
+    }
+
+    bool Progression::onWaveCleared(const Game& game)
+    {
+        if (!m_rewards.firstWave || m_firstWaveClaimed || game.getLastClearedWave() == 0)
+            return false;
+        m_firstWaveClaimed = true;
+        return grantSpell(*m_rewards.firstWave);
+    }
+
+    bool Progression::onBossDefeated(const Game& game, const std::string& encounter)
+    {
+        const auto reward = m_rewards.bosses.find(encounter);
+        // Untracked encounters are synchronous signals from the caller.
+        const bool earned = game.tracksBoss(encounter) ? game.hasDefeatedBoss(encounter) : !game.isLost();
+        if (!earned || reward == m_rewards.bosses.end() || !m_claimedBosses.insert(encounter).second)
+            return false;
+        return grantSpell(reward->second);
     }
 
     bool Progression::grantSpell(SpellId id)

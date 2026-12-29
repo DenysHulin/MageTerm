@@ -28,6 +28,8 @@ namespace Input
         Drawing drawing;
         // Empty when no reference is sufficiently similar, including clicks.
         std::optional<SymbolMatch> match;
+        // First to last point of non-degenerate strokes, including internal pauses.
+        std::chrono::steady_clock::duration drawingDuration{};
     };
 
     class SymbolInputHelper
@@ -46,13 +48,18 @@ namespace Input
 
         [[nodiscard]] std::optional<SymbolMatch> recognize(const Drawing& drawing) const;
 
+        // Physical size of one input cell (terminal: 1 x cell aspect), used
+        // for the triangle closure and side tolerances. Zero by default.
+        void setInputCell(Point cell);
+        [[nodiscard]] Point inputCell() const { return inputCell_; }
+
         // Feed only left-button presses, moves and releases. Coordinates must
         // use the same aspect ratio as references. All calls use one UI thread.
         // A new press after the deadline returns the PREVIOUS symbol's result
         // and starts the next drawing immediately, without losing the press.
         [[nodiscard]] std::optional<SymbolResult> pointerDown(
             Point position, TimePoint now = Clock::now());
-        void pointerMove(Point position);
+        void pointerMove(Point position, TimePoint now = Clock::now());
         void pointerUp(Point position, TimePoint now = Clock::now());
 
         // Call every frame/timer tick, even when there are no mouse events.
@@ -72,8 +79,12 @@ namespace Input
 
         std::chrono::milliseconds releaseTimeout_;
         float maxDistance_;
+        Point inputCell_{};
         std::vector<Reference> references_;
         Drawing drawing_;
+        TimePoint strokeStart_{};
+        std::optional<TimePoint> firstPoint_;
+        TimePoint lastPoint_{};
         std::optional<TimePoint> releasedAt_;
         bool pressed_ = false;
     };
