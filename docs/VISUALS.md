@@ -57,7 +57,7 @@ demandent rien de plus.
   environ 33 × 17 : monstres en `m`, pas de sprites ni de barres de vie).
 
 Hors socle, pour plus tard et sans besoin identifié par les effets actuels :
-glyphes Unicode (blocs, nuances), 256 couleurs. Ce sont des options, pas des
+glyphes Unicode (blocs, nuances), truecolor. Ce sont des options, pas des
 prérequis.
 
 ## 3. Règles
@@ -74,8 +74,7 @@ le jeu reste jouable.
 
 **R3 — Dans l’arène, une couleur a un seul sens.** Le cyan est au monolithe,
 le rouge aux monstres et au refus, l’orange au feu, le jaune à la sélection,
-le blanc au geste en cours. Les couleurs d’état (vert, rouge, jaune) restent
-dans les messages et les panneaux, hors de l’arène.
+le blanc au geste en cours. Le vert n’y sert qu’à la barre de vie.
 
 **R4 — Le temps est une fonction.** Un effet est une fonction pure du temps
 écoulé depuis son déclenchement et de ses paramètres. Aucun effet ne dépend
@@ -101,6 +100,8 @@ restent : ce sont des informations.
 Les noms sont ceux de `ftxui::Color` ; le suffixe `Light` désigne la variante
 claire de la couleur de base. Deux noms prêtent à confusion : `White` est le
 blanc vif et `GrayLight` le gris clair ; `GrayDark` est le gris foncé.
+`Indexed(n)` désigne une couleur de la palette 256 ; le feu utilise 208
+(orange) et 214 (orange clair).
 
 ### 4.1 Dans l’arène
 
