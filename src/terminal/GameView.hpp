@@ -45,7 +45,7 @@ namespace Terminal
             [[nodiscard]] Position toScreen(Position world) const;
             [[nodiscard]] Position monsterToScreen(Position world) const;
             [[nodiscard]] Rect getArenaBounds() const { return m_viewport.bounds(); }
-            void setCellAspect(float value) { m_cellAspect = value; }
+            void setCellAspect(float value);
 
         private:
             void layoutMonsters();

@@ -40,6 +40,7 @@ namespace Terminal
         if (!progression && catalog.findSpell("water.triangle"))
             m_localProgression.configureRewards({"water.triangle", {}});
         catalog.registerSymbols(m_input);
+        setCellAspect(m_cellAspect);
         for (const auto& symbol : catalog.symbols())
             m_symbolLabels.emplace(symbol.id, symbol.label);
         for (const auto& spell : m_catalog.spells())
@@ -55,6 +56,15 @@ namespace Terminal
             m_progression.beginRun({});
         else
             beginRun();
+    }
+
+    void GameView::setCellAspect(float value)
+    {
+        m_cellAspect = value;
+        // One terminal cell diagonal, in physical units: a triangle that ends
+        // or wobbles by one cell still looks closed on screen.
+        if (std::isfinite(value) && value > 0.f)
+            m_input.setInputStep(std::hypot(1.f, value));
     }
 
     void GameView::beginRun()
@@ -770,7 +780,7 @@ namespace Terminal
                 fail(drawing, "Sort indisponible.");
                 return;
             }
-            const auto area = Input::TriangleArea::fromDrawing(drawing);
+            const auto area = Input::TriangleArea::fromDrawing(drawing, m_input.inputStep());
             if (!area || m_game.isLost())
             {
                 fail(drawing, "Zone d eau invalide.");

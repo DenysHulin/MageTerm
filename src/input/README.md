@@ -61,6 +61,13 @@ de projection ou une sortie du plateau pendant l’appui annule la capture.
 une nouvelle capture après une perte et un retour de focus. Les références sont
 conservées lors de ces opérations.
 
+`setInputStep()` indique la distance physique entre deux positions voisines
+(la diagonale d’une cellule ; `Terminal::GameView` la règle selon le rapport
+des cellules). Un triangle qui se termine ou dévie d’une cellule reste alors
+fermé, même si une cellule dépasse 10 % de son plus grand côté pour la
+fermeture ou 8 % pour les côtés. Un triangle d’une seule cellule de haut
+reste refusé. La valeur par défaut, 0, garde les seules tolérances relatives.
+
 Les références sont des polylignes, sans segment entre deux traits. Plusieurs
 exemples peuvent partager le même nom. Le catalogue du prototype fournit
 maintenant le cercle de feu ainsi que deux références de diagnostic.

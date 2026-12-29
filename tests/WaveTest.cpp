@@ -627,3 +627,90 @@ TEST(Water, PrototypeRecognizesShallowTrianglesWithoutLosingLineDiagnostics)
         for (const auto& example : symbol.examples)
             check(example, symbol.id.c_str());
 }
+
+namespace
+{
+    // Every cell a terminal reports while the left button is held, like a real drag.
+    void dragCells(Terminal::GameView& view, Input::LeftGestureInput::TimePoint& now,
+                   std::initializer_list<Position> corners)
+    {
+        using namespace std::chrono_literals;
+        ftxui::Mouse mouse;
+        mouse.button = ftxui::Mouse::Left;
+        mouse.motion = ftxui::Mouse::Pressed;
+        std::vector<Position> cells;
+        for (auto corner = corners.begin(); corner + 1 != corners.end(); ++corner)
+        {
+            Position p = corner[0];
+            const Position end = corner[1];
+            const int dx = std::abs(end.x - p.x), dy = -std::abs(end.y - p.y);
+            const int sx = p.x < end.x ? 1 : -1, sy = p.y < end.y ? 1 : -1;
+            for (int error = dx + dy;;)
+            {
+                if (cells.empty() || cells.back().x != p.x || cells.back().y != p.y)
+                    cells.push_back(p);
+                if (p.x == end.x && p.y == end.y)
+                    break;
+                const int twice = 2 * error;
+                if (twice >= dy) { error += dy; p.x += sx; }
+                if (twice <= dx) { error += dx; p.y += sy; }
+            }
+        }
+        for (const auto cell : cells)
+        {
+            mouse.x = cell.x;
+            mouse.y = cell.y;
+            view.onMouse(mouse, now);
+            now += 10ms;
+        }
+        mouse.motion = ftxui::Mouse::Released;
+        view.onMouse(mouse, now);
+        now += 500ms;
+        view.onUpdate(0.f, now);
+    }
+}
+
+TEST(Water, TerminalTriangleClosedWithinOneCellIsRecognized)
+{
+    // 80x24, cell aspect 2: one row is two physical units, more than 10% of a
+    // 12-cell triangle side. A hand-drawn triangle that ends or wobbles by one
+    // cell still looks closed and must be accepted.
+    struct Case { const char* name; std::initializer_list<Position> corners; bool triangle; };
+    const std::initializer_list<Case> cases{
+        {"exact", {{48, 9}, {42, 15}, {54, 15}, {48, 9}}, true},
+        {"ends one row below the start", {{48, 9}, {42, 15}, {54, 15}, {48, 10}}, true},
+        {"ends one cell diagonally off", {{48, 9}, {42, 15}, {54, 15}, {49, 10}}, true},
+        {"overshoots one cell past the start", {{48, 9}, {42, 15}, {54, 15}, {48, 9}, {47, 10}}, true},
+        {"base wobbles up by one row", {{48, 9}, {42, 15}, {46, 15}, {47, 14}, {50, 14}, {51, 15}, {54, 15}, {48, 9}}, true},
+        {"side wobbles by one cell", {{48, 9}, {45, 12}, {44, 12}, {42, 15}, {54, 15}, {48, 9}}, true},
+        {"line out and back two rows apart closes nothing", {{40, 12}, {54, 12}, {40, 14}}, false},
+        {"open by two rows", {{48, 9}, {42, 15}, {54, 15}, {49, 11}}, false},
+        {"line out and back", {{40, 12}, {54, 12}, {40, 13}}, false},
+    };
+    for (const auto& test : cases)
+    {
+        SCOPED_TRACE(test.name);
+        Core::Game game;
+        const auto& catalog = Core::prototypeCatalog();
+        Core::Progression progress{catalog, std::nullopt, {"water.triangle", {}}};
+        Terminal::GameView view{game, catalog, &progress};
+        view.setCellAspect(2.f);
+        auto output = ftxui::Screen::Create(ftxui::Dimension::Fixed(80), ftxui::Dimension::Fixed(24));
+        view.render(output);
+        auto now = Input::LeftGestureInput::TimePoint{};
+        clearWave(game);
+        view.onUpdate(0.f, now);
+        game.onUpdate(Core::Game::waveDelay);
+        ASSERT_TRUE(progress.runSpells().contains("water.triangle"));
+        output.Clear();
+        view.render(output);
+        dragCells(view, now, test.corners);
+        ASSERT_TRUE(view.getLastRecognition());
+        ASSERT_EQ(view.getLastRecognition()->drawing.size(), 1u);
+        const auto& match = view.getLastRecognition()->match;
+        EXPECT_EQ(match && match->name == "triangle", test.triangle);
+        output.Clear();
+        view.render(output);
+        EXPECT_EQ(output.ToString().find("Soutien Eau") != std::string::npos, test.triangle);
+    }
+}

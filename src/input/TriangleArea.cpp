@@ -21,7 +21,7 @@ namespace Input
         }
     }
 
-    std::optional<TriangleArea> TriangleArea::fromDrawing(const Drawing& drawing)
+    std::optional<TriangleArea> TriangleArea::fromDrawing(const Drawing& drawing, float inputStep)
     {
         if (drawing.size() != 1 || drawing.front().size() < 4)
             return std::nullopt;
@@ -43,7 +43,14 @@ namespace Input
         // |cross| = base * height. Require height >= 10% of the longest side.
         if (longest == 0 || 10. * std::abs(cross(*a, *b, *c)) < longest)
             return std::nullopt;
-        if (100. * squared(ink.front(), ink.back()) > longest)
+        // Positions are quantized to cells: ending in a neighbouring cell
+        // still closes the triangle, even when one cell exceeds 10% of a side.
+        // A shape only one cell high stays a line drawn out and back.
+        const double step = double(inputStep) * inputStep;
+        const double base = squared(*a, *b);
+        if (step > 0 && cross(*a, *b, *c) * cross(*a, *b, *c) <= step * base)
+            return std::nullopt;
+        if (squared(ink.front(), ink.back()) > std::max(longest / 100., step))
             return std::nullopt;
 
         // Check the three arcs in stroke order. The closure test above uses
@@ -58,7 +65,7 @@ namespace Input
             for (auto it = start; it != end; )
             {
                 const double area = cross(*start, *end, *it);
-                if (area * area > edgeTolerance * edgeTolerance * longest * length)
+                if (area * area > std::max(edgeTolerance * edgeTolerance * longest, step) * length)
                     return std::nullopt;
                 if (++it == vertices.end())
                     it = vertices.begin();
