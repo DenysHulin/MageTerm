@@ -157,14 +157,15 @@ aujourd’hui. Le contour compte 65 points.
 | Temps | Contour | Intérieur |
 | --- | --- | --- |
 | 0–150 ms | `*` `White` | — |
-| 150–900 ms | `^`, alternant `RedLight` et `Red` toutes les 125 ms | braises `*` et `.` en `Red`, 8 au plus |
-| 900–1050 ms | un point sur deux, `.` et `,` en `Red` | — |
+| 150–900 ms | `^`, alternant `Indexed(208)` et `Indexed(214)` toutes les 125 ms | braises `*` et `.` en `Indexed(208)`, 8 au plus |
+| 900–1050 ms | un point sur deux, `.` et `,` en `Indexed(208)` | — |
 | 1050–1200 ms | un point sur deux, `.` et `,` en `GrayDark` | — |
 
 Les braises sont fixes : leur position dépend de la cellule, pas d’un tirage
 aléatoire renouvelé à chaque image. Chaque cible touchée reçoit un flash et
 un chiffre (§5.1, §5.2) ; le monolithe touché reçoit un chiffre `RedLight`.
-En mode compact, le contour reste, les braises disparaissent.
+En mode compact, le contour reste, les braises disparaissent. Un succès de feu
+n’est jamais rouge ; le rouge reste aux monstres et au refus.
 
 ```
 0–150 ms                        150–900 ms
@@ -314,10 +315,10 @@ En cours sur `feat/spell-progression` : trois pulsations, une par seconde,
 cumuler ; à la première pulsation, la brûlure se propage aux monstres non
 brûlés à distance 2 ou moins.
 
-- **Marque** : `^` en `RedLight`, alternant avec `Red` toutes les 250 ms,
-  pendant toute la durée.
+- **Marque** : `^` en `Indexed(208)`, alternant avec `Indexed(214)` toutes les
+  250 ms, pendant toute la durée.
 - **Pulsation** : flash de 100 ms et chiffre du montant réel (§5.2).
-- **Propagation** : une étincelle `*` `RedLight` va du monstre source à
+- **Propagation** : une étincelle `*` `Indexed(208)` va du monstre source à
   chaque monstre nouvellement embrasé, en 150 ms, puis flash sur le
   destinataire. La distance étant courte, l’étincelle ne fait qu’une ou deux
   cellules.
@@ -363,7 +364,7 @@ statuts existeront.
 ## 7. Grimoire
 
 L’aperçu d’un sort (21 × 7 en `*`) prend la couleur de son élément :
-`White` pour le sort de base, `RedLight` pour le feu, `Blue` pour
+`White` pour le sort de base, `Indexed(208)` pour le feu, `Blue` pour
 l’eau. Aujourd’hui, il est jaune pour tous les sorts, comme la sélection.
 
 ## 8. Lexique des glyphes
