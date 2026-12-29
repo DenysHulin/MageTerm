@@ -454,6 +454,18 @@ intègrent les décisions de conception et les critères de revue.
   `White` 0–150 ms ni extinction `.`/`,` (208 puis `GrayDark`) après 900 ms ;
   marque de brûlure `^` absente (T18). `docs/CATALOG.md` corrigé.
 
+### Audit du 29 décembre 2026 — issue #15 (approuvée le 29 décembre 2026)
+
+- [x] **Redimensionnement : un tracé en attente ne lance plus de sort.** La
+  boucle traitait l’échéance de 500 ms, ou un nouvel appui, avant le rendu
+  qui détecte le changement de projection. Taille du terminal et rapport de
+  cellule sont désormais synchronisés avant chaque mise à jour et chaque
+  événement souris ; une projection changée annule le geste. Tests :
+  `FireCircle.ProjectionChangeBeforeDeadlineCancelsPendingCircle`,
+  `FireCircle.UnchangedProjectionKeepsPendingCircle` et scénario
+  `resize` de `terminal_smoke.py`. 210/210 tests CTest Debug. Restent la
+  revue de la PR et l’essai en jeu par le propriétaire.
+
 ## Lecture des bilans datés
 
 Les résultats ci-dessous décrivent les scénarios exécutés à leur date.

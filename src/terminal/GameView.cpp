@@ -368,18 +368,12 @@ namespace Terminal
             textAt(14, "La partie attend ton clic sur Jouer.", Color::Cyan);
     }
 
-    void GameView::render(ftxui::Screen& screen)
+    void GameView::syncProjection(Size terminal, float cellAspect)
     {
-        using namespace Render;
-        if (!m_game.isLost() && !m_titleOpen)
-            m_grimoireOpen = false;
-        configureButtons({screen.dimx(), screen.dimy()});
-        if (m_game.isLost() && !m_summaryVisible)
-            cancelGesture();
-        m_summaryVisible = m_game.isLost() && !isDestructionPlaying();
+        setCellAspect(cellAspect);
         const auto previous = m_viewport.bounds();
         const bool wasReady = m_ready;
-        m_viewport.layout({screen.dimx(), screen.dimy()}, m_cellAspect);
+        m_viewport.layout(terminal, m_cellAspect);
         m_ready = m_viewport.isReady();
         const auto current = m_viewport.bounds();
         if (wasReady && (!m_ready || previous.position.x != current.position.x ||
@@ -393,6 +387,18 @@ namespace Terminal
             m_lastRecognition.reset();
         }
         m_layoutAspect = m_cellAspect;
+    }
+
+    void GameView::render(ftxui::Screen& screen)
+    {
+        using namespace Render;
+        if (!m_game.isLost() && !m_titleOpen)
+            m_grimoireOpen = false;
+        configureButtons({screen.dimx(), screen.dimy()});
+        if (m_game.isLost() && !m_summaryVisible)
+            cancelGesture();
+        m_summaryVisible = m_game.isLost() && !isDestructionPlaying();
+        syncProjection({screen.dimx(), screen.dimy()}, m_cellAspect);
         if (!m_ready)
         {
             drawText(screen, {0, 0}, "Agrandir le terminal : au moins 64 x 22.", Color::Yellow);
