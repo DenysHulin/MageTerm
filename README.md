@@ -113,11 +113,12 @@ réduire la fenêtre ne déplace pas les entités et ne change pas leur temps de
 trajet. Le ciblage suit leur position affichée après chaque redimensionnement.
 Sur les petites fenêtres, les monstres sont représentés par `m`, et `[m]` indique
 la sélection ; les PV de la cible restent affichés en haut. Lorsque le plateau
-est assez grand, les sprites et les barres de vie sont affichés. Un bref trait
-matérialise le sort. Un espace d’affichage autour du monolithe garde les ennemis
+est assez grand, les sprites et les barres de vie sont affichés. Le sort de base
+ne part d’aucune direction : au relâchement du clic, le monstre touché s’éclaire
+brièvement, bordé de deux étincelles en mode sprites, et affiche les PV
+réellement retirés. Un espace d’affichage autour du monolithe garde les ennemis
 au contact visibles et cliquables sans changer leur position dans la simulation.
-Le clic et le cercle utilisent les centres affichés. Le trait du tir vise le
-centre du monstre touché au moment du clic.
+Le clic et le cercle utilisent les centres affichés.
 
 Les cellules d’un terminal sont généralement plus hautes que larges. MageTerm
 utilise les dimensions en pixels fournies par le terminal lorsqu’elles sont

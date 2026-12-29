@@ -21,6 +21,8 @@ namespace Terminal
         constexpr std::array<std::string_view, 3> monolitheSprite{
             R"( /\ )", "[##]", "[##]"
         };
+        constexpr float flashDuration = 0.1f;
+        constexpr float hitDuration = 0.7f;
 
         std::string health(const Core::Destructible& entity)
         {
@@ -365,7 +367,7 @@ namespace Terminal
         {
             cancelGesture();
             m_centers.clear();
-            m_spellTarget.reset();
+            m_hits.clear();
             m_lastRecognition.reset();
         }
         m_layoutAspect = m_cellAspect;
@@ -411,10 +413,9 @@ namespace Terminal
 
         drawRect(screen, arena);
         const auto monolithePosition = toScreen(monolithe.getPosition());
-        if (m_spellTarget)
-            drawLine(screen, monolithePosition, *m_spellTarget, '*', Color::Yellow);
-        drawSprite(screen, {monolithePosition.x - 2, monolithePosition.y - 1},
-                   monolitheSprite, monolithe.isAlive() ? Color::Cyan : Color::GrayDark);
+        renderHits(screen, false);
+        drawSprite(screen, {monolithePosition.x - 2, monolithePosition.y - 1}, monolitheSprite,
+                   !monolithe.isAlive() ? Color::GrayDark : isFlashing(monolithe) ? Color::White : Color::Cyan);
         if (!m_compact)
             drawText(screen, {monolithePosition.x - 4, monolithePosition.y + 2}, "MONOLITHE");
 
@@ -424,9 +425,10 @@ namespace Terminal
                 continue;
             const auto position = displayedCenter(*monster);
             const bool selected = monster.get() == m_game.getSelectedMonster();
+            const auto color = isFlashing(*monster) ? Color::White : selected ? Color::Yellow : Color::Red;
             if (m_compact)
             {
-                drawChar(screen, position, 'm', selected ? Color::Yellow : Color::Red);
+                drawChar(screen, position, 'm', color);
                 if (selected)
                 {
                     drawChar(screen, {position.x - 1, position.y}, '[', Color::Yellow);
@@ -439,10 +441,10 @@ namespace Terminal
                     drawRect(screen, monsterBounds(position), Color::Yellow);
                 drawProgressBar(screen, {position.x - 2, position.y - 3}, 5,
                                 monster->getLife() / monster->getMaxLife(), Color::Green);
-                drawSprite(screen, {position.x - 2, position.y - 1}, monsterSprite,
-                           selected ? Color::Yellow : Color::Red);
+                drawSprite(screen, {position.x - 2, position.y - 1}, monsterSprite, color);
             }
         }
+        renderHits(screen, true);
 
         const auto drawTrace = [&](const Input::Drawing& drawing, Color color)
         {
@@ -628,16 +630,87 @@ namespace Terminal
         if (closest)
             m_game.selectMonster(closest);
         const auto* selected = m_game.getSelectedMonster();
-        const auto target = selected ? std::optional{displayedCenter(*selected)} : std::nullopt;
+        const float lifeBefore = selected ? selected->getLife() : 0.f;
+        const auto target = selected ? displayedCenter(*selected) : Position{};
         if (m_game.castBasicSpell())
         {
             m_progression.onWaveCleared(m_game);
-            m_spellTarget = target;
-            m_spellTime = 0.12f;
+            addHit(*selected, target, lifeBefore, true);
             m_message = "Sort de base : -20 PV sur la cible.";
         }
         else
             m_message = "Aucune cible vivante selectionnee.";
+    }
+
+    void GameView::addHit(const Core::Destructible& target, Position position, float lifeBefore, bool sparks)
+    {
+        // Each hit restarts the flash and replaces the pending number on this target.
+        std::erase_if(m_hits, [&](const Hit& hit) { return hit.target == &target; });
+        const float removed = lifeBefore - target.getLife();
+        const int amount = removed > 0.f ? std::max(1, int(std::lround(removed))) : 0;
+        m_hits.push_back({&target, position, amount, !target.isAlive(), sparks});
+    }
+
+    bool GameView::isFlashing(const Core::Destructible& target) const
+    {
+        return std::any_of(m_hits.begin(), m_hits.end(),
+            [&](const Hit& hit) { return hit.target == &target && hit.age < flashDuration; });
+    }
+
+    void GameView::renderHits(ftxui::Screen& screen, bool numbers)
+    {
+        using namespace Render;
+        const auto arena = m_viewport.bounds();
+        const Rect inside{{arena.position.x + 1, arena.position.y + 1},
+                          {arena.size.width - 2, arena.size.height - 2}};
+        const auto& monolithe = m_game.getMonolithe();
+        for (auto& hit : m_hits)
+        {
+            // Follow a living target; a dead one keeps its last displayed position.
+            const bool isMonolithe = hit.target == &monolithe;
+            if (isMonolithe)
+                hit.position = toScreen(monolithe.getPosition());
+            for (const auto& monster : m_game.getMonsters())
+                if (monster.get() == hit.target && monster->isAlive())
+                    hit.position = displayedCenter(*monster);
+            const auto p = hit.position;
+            if (numbers)
+            {
+                if (hit.amount == 0)
+                    continue;
+                const auto text = "-" + std::to_string(hit.amount);
+                const int low = isMonolithe ? p.y - 2 : m_compact ? p.y - 1 : p.y - 4;
+                const Position start{p.x - int(text.size() - 1) / 2, hit.age < 0.35f ? low : low - 1};
+                const auto color = hit.age >= 0.6f ? Color::GrayLight : isMonolithe ? Color::RedLight : Color::White;
+                for (std::size_t i = 0; i < text.size(); ++i)
+                    if (contains(inside, {start.x + int(i), start.y}))
+                        drawChar(screen, {start.x + int(i), start.y}, text[i], color);
+                continue;
+            }
+            if (hit.killed && !isMonolithe)
+            {
+                // Death at the last displayed position: flash, then x, then dot.
+                if (hit.age >= 0.4f)
+                    continue;
+                const char glyph = hit.age < flashDuration ? 0 : hit.age < 0.25f ? 'x' : '.';
+                const auto color = glyph == 0 ? Color::White : glyph == 'x' ? Color::GrayLight : Color::GrayDark;
+                if (m_compact)
+                    drawChar(screen, p, glyph ? glyph : 'm', color);
+                else
+                    for (int y = 0; y < int(monsterSprite.size()); ++y)
+                        for (int x = 0; x < int(monsterSprite[y].size()); ++x)
+                            if (monsterSprite[y][x] != ' ')
+                                drawChar(screen, {p.x - 2 + x, p.y - 1 + y}, glyph ? glyph : monsterSprite[y][x], color);
+                continue;
+            }
+            // Sparks sit in the blank cells beside the sprite eyes, inside the selection frame.
+            if (hit.sparks && !m_compact && !isMonolithe && hit.age < 2.f * flashDuration)
+            {
+                const bool lit = hit.age < flashDuration;
+                for (const int dx : {-2, 2})
+                    drawChar(screen, {p.x + dx, p.y}, lit ? '*' : '.', lit ? Color::White : Color::GrayDark);
+            }
+        }
     }
 
     void GameView::process(std::optional<Input::LeftInputAction> action)
@@ -764,9 +837,9 @@ namespace Terminal
         if (!m_titleOpen)
             m_progression.onWaveCleared(m_game);
         m_traceTime = std::max(0.f, m_traceTime - deltaTime);
-        m_spellTime = std::max(0.f, m_spellTime - deltaTime);
-        if (m_spellTime == 0.f)
-            m_spellTarget.reset();
+        for (auto& hit : m_hits)
+            hit.age += deltaTime;
+        std::erase_if(m_hits, [](const Hit& hit) { return hit.age >= hitDuration; });
     }
 
     void GameView::restart()
@@ -780,8 +853,7 @@ namespace Terminal
         m_grimoirePage = 0;
         m_wantsQuit = false;
         beginRun();
-        m_spellTarget.reset();
-        m_spellTime = 0.f;
+        m_hits.clear();
         m_message = "Clique sur le monstre pour lancer le sort de base.";
     }
 }

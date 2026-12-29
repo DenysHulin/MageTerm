@@ -237,6 +237,7 @@ TEST(Viewport, CrowdedContactCentersRemainClickableAfterResize)
         auto output = screen(size);
         for (size_t i = 0; i < positions.size(); ++i)
         {
+            view.onUpdate(0.7f); // Let the previous damage number expire.
             output.Clear();
             view.render(output);
             auto& enemy = *game.getMonsters()[i + 4];
@@ -300,8 +301,16 @@ TEST(Viewport, ShotFollowsDisplayedTargetAmongCoincidentMonsters)
         ASSERT_NE(hit, game.getMonsters()[4].get());
         output.Clear();
         view.render(output);
-        EXPECT_EQ(output.PixelAt(origin.x - 3, origin.y - 1).character, "*");
-        EXPECT_NE(output.PixelAt(origin.x - 3, origin.y).character, "*");
+        // The impact flashes the displayed target only; no line leaves the monolith.
+        EXPECT_EQ(output.PixelAt(target.x, target.y).foreground_color, ftxui::Color::White);
+        const auto arena = view.getArenaBounds();
+        for (int y = arena.position.y + 1; y < arena.position.y + arena.size.height - 1; ++y)
+            for (int x = arena.position.x + 1; x < arena.position.x + arena.size.width - 1; ++x)
+            {
+                EXPECT_NE(output.PixelAt(x, y).character, "*");
+                if (output.PixelAt(x, y).character == "m" && (x != target.x || y != target.y))
+                    EXPECT_NE(output.PixelAt(x, y).foreground_color, ftxui::Color::White);
+            }
         for (size_t i = 4; i < game.getMonsters().size(); ++i)
         {
             const auto& enemy = game.getMonsters()[i];
@@ -314,11 +323,12 @@ TEST(Viewport, ShotFollowsDisplayedTargetAmongCoincidentMonsters)
 
 namespace
 {
+    // The basic spell impact shows a damage number inside the arena.
     bool hasShot(ftxui::Screen& output, Rect arena)
     {
-        for (int y = arena.position.y; y < arena.position.y + arena.size.height; ++y)
-            for (int x = arena.position.x; x < arena.position.x + arena.size.width; ++x)
-                if (output.PixelAt(x, y).character == "*")
+        for (int y = arena.position.y + 1; y < arena.position.y + arena.size.height - 1; ++y)
+            for (int x = arena.position.x + 1; x < arena.position.x + arena.size.width - 1; ++x)
+                if (output.PixelAt(x, y).character == "-")
                     return true;
         return false;
     }
@@ -399,6 +409,7 @@ TEST(Viewport, StationaryContactTargetKeepsItsCellWhenNeighborDies)
     for (int i = 0; i < 3; ++i)
         press(view, view.monsterToScreen(first));
     ASSERT_FALSE(game.getMonsters()[4]->isAlive());
+    view.onUpdate(0.7f); // Let the death effect and damage number expire.
     output.Clear();
     view.render(output);
     EXPECT_EQ(output.PixelAt(target.x, target.y).character, "m");

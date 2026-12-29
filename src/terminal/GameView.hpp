@@ -86,8 +86,20 @@ namespace Terminal
             std::optional<Input::SymbolResult> m_lastRecognition;
             float m_traceTime = 0.f;
             std::string m_message = "Clique sur le monstre pour lancer le sort de base.";
-            std::optional<Position> m_spellTarget;
-            float m_spellTime = 0.f;
+            // Display-only feedback on an entity hit by a spell.
+            struct Hit
+            {
+                const Core::Destructible* target;
+                Position position;
+                int amount;
+                bool killed;
+                bool sparks;
+                float age = 0.f;
+            };
+            std::vector<Hit> m_hits;
+            void addHit(const Core::Destructible& target, Position position, float lifeBefore, bool sparks);
+            void renderHits(ftxui::Screen& screen, bool numbers);
+            [[nodiscard]] bool isFlashing(const Core::Destructible& target) const;
             struct Button { MenuCommand command; std::string label; Rect bounds; bool enabled; };
             std::vector<Button> m_buttons;
             std::optional<MenuCommand> m_pressedButton;
