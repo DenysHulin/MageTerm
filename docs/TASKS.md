@@ -444,6 +444,15 @@ intègrent les décisions de conception et les critères de revue.
   et forme à quatre côtés acceptés) et marqueurs T20/T21 en double. Corrigé
   dans `a77e821` et `0a541bd`, puis approuvé. Restent l’essai en jeu par le
   propriétaire et la fusion.
+- [x] **Scintillement du cercle de feu (approuvé par le propriétaire).** Après
+  la fusion de `main` (#11), le contour d’un cercle de feu réussi alterne
+  `Indexed(208)` et `Indexed(214)` toutes les 125 ms, avec ou sans cible ;
+  les braises restent en 208. FTXUI 5 les écrit `Palette256(208/214)`. En
+  16 couleurs, les deux deviennent jaune vif (11) : pas de scintillement
+  visible, mais toujours distinct du rouge. Écarts restants avec
+  `docs/EFFECTS.md` §3 : contour `*` (et non `^`) sur 1,2 s, sans allumage
+  `White` 0–150 ms ni extinction `.`/`,` (208 puis `GrayDark`) après 900 ms ;
+  marque de brûlure `^` absente (T18). `docs/CATALOG.md` corrigé.
 
 ## Lecture des bilans datés
 

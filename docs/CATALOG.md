@@ -46,7 +46,8 @@ n’autorisent pas de reprendre une partie interrompue.
 - `trait` et `croix` : symboles de diagnostic, sans effet de combat associé.
 
 Le cercle de feu conserve les bornes physiques du tracé reconnu. La zone est
-ajustée à ces bornes ; le contour rouge affiché décrit la zone résolue. Le centre
+ajustée à ces bornes ; le contour orange affiché (`Indexed(208)` alternant avec
+`Indexed(214)` toutes les 125 ms) décrit la zone résolue. Le centre
 affiché d’un monstre doit être dans cette zone, bord inclus, au moment de la
 reconnaissance. Les positions utilisées sont celles du rendu et du clic, y compris
 l’espacement visuel au contact du monolithe. Les centres sont espacés dans les cas de contact testés ([T08](TASKS.md#revue)). Les résistances au feu s’appliquent.

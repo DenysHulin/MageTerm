@@ -217,7 +217,7 @@ TEST(Outcome, ValidCircleWithTargetShowsOutlineFlashAndNumber)
     view.onUpdate(0.1f); // 150 ms: flash over, outline and number remain
     output = render(view);
     EXPECT_EQ(output.PixelAt(p.x, p.y).foreground_color, ftxui::Color::Red);
-    EXPECT_GT(count(output, arena, "*", ftxui::Color::DarkOrange), 0);
+    EXPECT_GT(count(output, arena, "*", ftxui::Color::Orange1), 0); // 150 ms: flicker phase 214.
     EXPECT_EQ(output.PixelAt(p.x - 1, p.y - 1).character, "-");
     // Compact mode keeps the outline only: no ember next to the target.
     EXPECT_EQ(count(output, arena, ".", ftxui::Color::DarkOrange), 0);
@@ -443,6 +443,7 @@ TEST(Outcome, SpriteCircleFillsItsInteriorOnlyWhenItHitsTargets)
         ASSERT_TRUE(view.hasHeldInput());
         output = render(view, size);
         EXPECT_EQ(count(output, view.getArenaBounds(), "*", ftxui::Color::DarkOrange), 0);
+        EXPECT_EQ(count(output, view.getArenaBounds(), "*", ftxui::Color::Orange1), 0);
         EXPECT_EQ(embersInside(output, center, 12.f), 0);
         view.cancelGesture();
         view.onUpdate(1.f); // 1300 ms: the effect is over
@@ -481,9 +482,81 @@ TEST(Outcome, FireSuccessOrangeStaysDistinctFromRedOnSixteenColourTerminals)
 {
     const auto previous = ftxui::Terminal::ColorSupport();
     ftxui::Terminal::SetColorSupport(ftxui::Terminal::Color::Palette16);
-    const ftxui::Color fire = ftxui::Color::DarkOrange;
+    const ftxui::Color fire = ftxui::Color::Palette256(208);
+    const ftxui::Color flicker = ftxui::Color::Palette256(214);
     ftxui::Terminal::SetColorSupport(previous);
-    EXPECT_EQ(fire, ftxui::Color(ftxui::Color::YellowLight));
-    EXPECT_NE(fire, ftxui::Color(ftxui::Color::Red));
-    EXPECT_NE(fire, ftxui::Color(ftxui::Color::RedLight));
+    // Both phases become bright yellow: no visible flicker, never red.
+    for (const auto& color : {fire, flicker})
+    {
+        EXPECT_EQ(color, ftxui::Color(ftxui::Color::YellowLight));
+        EXPECT_NE(color, ftxui::Color(ftxui::Color::Red));
+        EXPECT_NE(color, ftxui::Color(ftxui::Color::RedLight));
+    }
+}
+
+TEST(Outcome, FireSuccessOutlineFlickersBetween208And214Every125Ms)
+{
+    // FTXUI degrades 256-colour indices when the terminal reports 16 colours,
+    // which would make both phases equal: test the 256-colour rendering.
+    struct ColorSupportGuard
+    {
+        ftxui::Terminal::Color previous = ftxui::Terminal::ColorSupport();
+        ~ColorSupportGuard() { ftxui::Terminal::SetColorSupport(previous); }
+    } guard;
+    ftxui::Terminal::SetColorSupport(ftxui::Terminal::Color::Palette256);
+    const ftxui::Color orange = ftxui::Color::Palette256(208);
+    const ftxui::Color light = ftxui::Color::Palette256(214);
+    {
+        // Compact 80x24: outline only, no embers.
+        Core::Game game;
+        auto& target = game.spawnMonster({35, 35});
+        Terminal::GameView view{game};
+        render(view);
+        drawCircle(view, view.monsterToScreen(target.getPosition()), 4.f);
+        ASSERT_LT(target.getLife(), 30.f);
+        const auto arena = view.getArenaBounds();
+        float elapsed = 0.f;
+        // Instants in ms and expected phase: 208 on even 125 ms slots, 214 on odd ones.
+        for (const auto& [ms, lightPhase] : std::initializer_list<std::pair<int, bool>>{
+                 {0, false}, {100, false}, {130, true}, {240, true}, {260, false},
+                 {380, true}, {600, false}, {640, true}, {760, false}, {1190, true}})
+        {
+            SCOPED_TRACE(ms);
+            view.onUpdate(ms / 1000.f - elapsed);
+            elapsed = ms / 1000.f;
+            const auto output = render(view);
+            EXPECT_GT(count(output, arena, "*", lightPhase ? light : orange), 0);
+            EXPECT_EQ(count(output, arena, "*", lightPhase ? orange : light), 0);
+            EXPECT_EQ(count(output, arena, "*", ftxui::Color::Red), 0);
+            EXPECT_EQ(count(output, arena, "*", ftxui::Color::RedLight), 0);
+        }
+        view.onUpdate(0.02f); // 1210 ms: the outline is over.
+        const auto output = render(view);
+        EXPECT_EQ(count(output, arena, "*", orange) + count(output, arena, "*", light), 0);
+    }
+    {
+        // Sprite mode: embers stay 208 while the outline is in its 214 phase.
+        const Size size{120, 40};
+        Core::Game game;
+        auto& target = game.spawnMonster({35, 35});
+        Terminal::GameView view{game};
+        render(view, size);
+        const auto center = view.monsterToScreen(target.getPosition());
+        drawCircle(view, center, 12.f);
+        view.onUpdate(0.15f);
+        const auto output = render(view, size);
+        EXPECT_GT(count(output, view.getArenaBounds(), "*", light), 0);
+        EXPECT_GT(embersInside(output, center, 12.f), 0);
+    }
+    {
+        // A valid circle without target flickers too during its 450 ms.
+        Core::Game game;
+        Terminal::GameView view{game};
+        render(view);
+        drawCircle(view, view.toScreen({35, 35}), 4.f);
+        view.onUpdate(0.15f);
+        const auto output = render(view);
+        EXPECT_GT(count(output, view.getArenaBounds(), "*", light), 0);
+        EXPECT_EQ(count(output, view.getArenaBounds(), "*", orange), 0);
+    }
 }

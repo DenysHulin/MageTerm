@@ -24,8 +24,12 @@ namespace Terminal
         constexpr float flashDuration = 0.1f;
         constexpr float hitDuration = 0.7f;
         // Owner decision: a successful fire circle is orange so it never reads as a red failure.
-        // 256-colour index 208; FTXUI maps it to bright yellow (11) on 16-colour terminals.
-        constexpr auto fireColor = ftxui::Color::DarkOrange;
+        // docs/VISUALS.md: Indexed(208) orange, flickering with Indexed(214) every 125 ms.
+        // FTXUI 5 spells Indexed(n) as Palette256(n). On a 16-colour terminal FTXUI
+        // maps both to bright yellow (11): no visible flicker, still distinct from red.
+        constexpr auto fireColor = ftxui::Color::Palette256(208);
+        constexpr auto fireFlicker = ftxui::Color::Palette256(214);
+        constexpr float flickerPeriod = 0.125f;
 
         std::string health(const Core::Destructible& entity)
         {
@@ -501,7 +505,9 @@ namespace Terminal
         else if (m_trace)
         {
             const bool fading = m_trace->age >= m_trace->fadeAt;
-            drawTrace(m_trace->drawing, fading ? '.' : m_trace->glyph, fading ? Color::GrayDark : m_trace->color);
+            const bool alternate = m_trace->flicker && int(m_trace->age / flickerPeriod) % 2 == 1;
+            drawTrace(m_trace->drawing, fading ? '.' : m_trace->glyph,
+                      fading ? Color::GrayDark : alternate ? *m_trace->flicker : m_trace->color);
         }
 
         const int statusRow = screen.dimy() - 3;
@@ -879,12 +885,12 @@ namespace Terminal
         }
         if (count == 0)
         {
-            m_trace = Trace{{ring}, '*', fireColor, 0.45f, 0.45f};
+            m_trace = Trace{{ring}, '*', fireColor, 0.45f, 0.45f, 0.f, std::nullopt, fireFlicker};
             report(definition.label + " : aucune cible.", Color::Yellow);
             return;
         }
         showHits(hits);
-        m_trace = Trace{{ring}, '*', fireColor, 1.2f, 1.2f, 0.f, area};
+        m_trace = Trace{{ring}, '*', fireColor, 1.2f, 1.2f, 0.f, area, fireFlicker};
         report(definition.label + " : " + std::to_string(count) + (count == 1 ? " cible." : " cibles."), Color::Green);
     }
 

@@ -94,6 +94,8 @@ namespace Terminal
                 float duration;
                 float age = 0.f;
                 std::optional<Input::CircleArea> embers; // Area filled while the outline lasts.
+                // Outline colour alternates with this one every flickerPeriod (fire success).
+                std::optional<ftxui::Color> flicker;
             };
             std::optional<Trace> m_trace;
             void report(std::string message, ftxui::Color color = ftxui::Color::White);
