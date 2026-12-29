@@ -413,6 +413,25 @@ namespace Terminal
             textAt(3, "Progression non enregistree ; fichier existant conserve.", Color::Yellow);
 
         drawRect(screen, arena);
+        if (m_trace && m_trace->embers && !m_compact)
+        {
+            // Fixed embers below the entities: positions depend on the cell only, 8 at most.
+            const auto& area = *m_trace->embers;
+            int embers = 0;
+            const int top = int(std::floor((area.center().y - area.radiusY()) / m_cellAspect));
+            const int bottom = int(std::ceil((area.center().y + area.radiusY()) / m_cellAspect));
+            const int left = int(std::floor(area.center().x - area.radiusX()));
+            const int right = int(std::ceil(area.center().x + area.radiusX()));
+            for (int y = top + 1; y < bottom && embers < 8; ++y)
+                for (int x = left + 1; x < right && embers < 8; ++x)
+                    if ((3 * x + 5 * y) % 11 == 0 && area.contains({float(x), float(y) * m_cellAspect}) &&
+                        Render::contains({{arena.position.x + 1, arena.position.y + 1},
+                                          {arena.size.width - 2, arena.size.height - 2}}, {x, y}))
+                    {
+                        drawChar(screen, {x, y}, embers % 2 ? '.' : '*', Color::Red);
+                        ++embers;
+                    }
+        }
         const auto monolithePosition = toScreen(monolithe.getPosition());
         renderHits(screen, false);
         drawSprite(screen, {monolithePosition.x - 2, monolithePosition.y - 1}, monolitheSprite,
@@ -473,20 +492,25 @@ namespace Terminal
         }
 
         const int statusRow = screen.dimy() - 3;
+        const auto countdown = "Vague terminee ! Prochaine dans " +
+            std::to_string(int(std::ceil(m_game.getNextWaveIn()))) + " s.";
         if (m_game.isLost())
             textAt(statusRow, "Recommencer, consulter le Grimoire ou Quitter.", Color::Red);
-        else if (m_game.isWaveCleared())
-            textAt(statusRow, "Vague terminee ! Prochaine dans " +
-                   std::to_string(int(std::ceil(m_game.getNextWaveIn()))) + " s.", Color::Green);
+        else if (m_game.isWaveCleared() && !m_trace && m_hits.empty())
+            textAt(statusRow, countdown, Color::Green);
         else if (m_input.hasGesture())
             textAt(statusRow, m_input.isPressed() ? "Dessin en cours..." : "Autre trait possible ; reconnaissance apres 500 ms.", Color::Cyan);
         else
             textAt(statusRow, m_message, m_messageColor);
-        textAt(statusRow + 1, m_game.isLost() ? "Choisir un bouton avec le clic gauche." :
+        // The result of the last attempt stays visible while its effect lasts, above the countdown.
+        if (m_game.isLost() || !m_game.isWaveCleared() || (!m_trace && m_hits.empty()))
+            textAt(statusRow + 1, m_game.isLost() ? "Choisir un bouton avec le clic gauche." :
                m_game.getWaveNumber() == 1 && m_game.isWaveCleared() &&
                m_progression.runSpells().contains("water.triangle")
                    ? "Soutien Eau obtenu : triangle ferme."
                    : "Gauche : clic = sort ; maintenir/deplacer = dessin");
+        else
+            textAt(statusRow + 1, countdown, Color::Green);
         if (m_grimoireOpen)
             renderGrimoire(screen);
         else if (m_summaryVisible)
@@ -690,11 +714,9 @@ namespace Terminal
                         drawChar(screen, {start.x + int(i), start.y}, text[i], color);
                 continue;
             }
-            if (hit.killed && !isMonolithe)
+            if (hit.killed && !isMonolithe && hit.age < 0.4f)
             {
                 // Death at the last displayed position: flash, then x, then dot.
-                if (hit.age >= 0.4f)
-                    continue;
                 const char glyph = hit.age < flashDuration ? 0 : hit.age < 0.25f ? 'x' : '.';
                 const auto color = glyph == 0 ? Color::White : glyph == 'x' ? Color::GrayLight : Color::GrayDark;
                 if (m_compact)
@@ -704,7 +726,6 @@ namespace Terminal
                         for (int x = 0; x < int(monsterSprite[y].size()); ++x)
                             if (monsterSprite[y][x] != ' ')
                                 drawChar(screen, {p.x - 2 + x, p.y - 1 + y}, glyph ? glyph : monsterSprite[y][x], color);
-                continue;
             }
             // Sparks sit in the blank cells beside the sprite eyes, inside the selection frame.
             if (hit.sparks && !m_compact && !isMonolithe && hit.age < 2.f * flashDuration)
@@ -850,7 +871,7 @@ namespace Terminal
             return;
         }
         showHits(hits);
-        m_trace = Trace{{ring}, '*', Color::Red, 1.2f, 1.2f};
+        m_trace = Trace{{ring}, '*', Color::Red, 1.2f, 1.2f, 0.f, area};
         report(definition.label + " : " + std::to_string(count) + (count == 1 ? " cible." : " cibles."), Color::Green);
     }
 

@@ -152,22 +152,37 @@ TEST(Impact, KilledTargetFlashesThenFadesAtItsLastPosition)
         ASSERT_FALSE(f.target.isAlive());
         const Position glyph = size.width == sprites.width ? Position{p.x - 2, p.y - 1} : p;
         const int numberRow = size.width == sprites.width ? p.y - 4 : p.y - 1;
+        // The basic spell sparks run in parallel with the death effect, in sprite mode only.
+        const auto expectSparks = [&](const ftxui::Screen& output, const char* glyph, ftxui::Color expected)
+        {
+            if (size.width != sprites.width)
+                return;
+            for (const int dx : {-2, 2})
+            {
+                EXPECT_EQ(output.PixelAt(p.x + dx, p.y).character, glyph);
+                if (std::string(glyph) != " ")
+                    EXPECT_EQ(color(output, {p.x + dx, p.y}), expected);
+            }
+        };
 
         f.view.onUpdate(0.05f);
         auto output = render(f.view, size);
         EXPECT_EQ(output.PixelAt(glyph.x, glyph.y).character, size.width == sprites.width ? "/" : "m");
         EXPECT_EQ(color(output, glyph), ftxui::Color::White);
         EXPECT_EQ(row(output, {p.x - 1, numberRow}, 3), "-20");
+        expectSparks(output, "*", ftxui::Color::White);
 
         f.view.onUpdate(0.1f); // 150 ms
         output = render(f.view, size);
         EXPECT_EQ(output.PixelAt(glyph.x, glyph.y).character, "x");
         EXPECT_EQ(color(output, glyph), ftxui::Color::GrayLight);
+        expectSparks(output, ".", ftxui::Color::GrayDark);
 
         f.view.onUpdate(0.15f); // 300 ms
         output = render(f.view, size);
         EXPECT_EQ(output.PixelAt(glyph.x, glyph.y).character, ".");
         EXPECT_EQ(color(output, glyph), ftxui::Color::GrayDark);
+        expectSparks(output, " ", ftxui::Color::Default);
 
         f.view.onUpdate(0.15f); // 450 ms: the number still rises, the body is gone
         output = render(f.view, size);

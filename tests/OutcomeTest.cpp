@@ -215,6 +215,9 @@ TEST(Outcome, ValidCircleWithTargetShowsOutlineFlashAndNumber)
     EXPECT_EQ(output.PixelAt(p.x, p.y).foreground_color, ftxui::Color::Red);
     EXPECT_GT(count(output, arena, "*", ftxui::Color::Red), 0);
     EXPECT_EQ(output.PixelAt(p.x - 1, p.y - 1).character, "-");
+    // Compact mode keeps the outline only: no ember next to the target.
+    EXPECT_EQ(count(output, arena, ".", ftxui::Color::Red), 0);
+    EXPECT_EQ(output.PixelAt(p.x + 2, p.y).character, " ");
 }
 
 TEST(Outcome, CancelFadesStrokeToDarkDotsWithoutX)
@@ -375,4 +378,89 @@ TEST(Outcome, AcquiredTriangleShowsWaterStrokeAndNumbersOrNoTarget)
     view.onUpdate(0.95f); // 1000 ms
     output = render(view, size);
     EXPECT_EQ(output.PixelAt(corner.x, corner.y).foreground_color, ftxui::Color::BlueLight);
+}
+
+namespace
+{
+    // Red embers strictly inside a circle drawn with drawCircle (center and radius in cells).
+    int embersInside(const ftxui::Screen& output, Position center, float radius)
+    {
+        int found = 0;
+        for (int y = center.y - int(radius); y <= center.y + int(radius); ++y)
+            for (int x = center.x - int(radius); x <= center.x + int(radius); ++x)
+            {
+                const float dx = (x - center.x) / radius;
+                const float dy = (y - center.y) / (radius / 2.f);
+                const auto& pixel = output.PixelAt(x, y);
+                if (dx * dx + dy * dy < 0.6f && (pixel.character == "*" || pixel.character == ".") &&
+                    pixel.foreground_color == ftxui::Color::Red)
+                    ++found;
+            }
+        return found;
+    }
+}
+
+TEST(Outcome, SpriteCircleFillsItsInteriorOnlyWhenItHitsTargets)
+{
+    const Size size{120, 40};
+    {
+        Core::Game game;
+        Terminal::GameView view{game};
+        render(view, size);
+        const auto center = view.toScreen({35, 35});
+        drawCircle(view, center, 12.f);
+        ASSERT_TRUE(view.getLastRecognition() && view.getLastRecognition()->match);
+        view.onUpdate(0.3f);
+        const auto output = render(view, size);
+        expectStatus(output, "Cercle de feu : aucune cible.", ftxui::Color::Yellow);
+        EXPECT_EQ(output.PixelAt(center.x, center.y).character, " ");
+        EXPECT_EQ(embersInside(output, center, 12.f), 0);
+    }
+    {
+        Core::Game game;
+        auto& target = game.spawnMonster({35, 35});
+        Terminal::GameView view{game};
+        render(view, size);
+        const auto center = view.monsterToScreen(target.getPosition());
+        drawCircle(view, center, 12.f);
+        ASSERT_TRUE(target.isAlive());
+        ASSERT_LT(target.getLife(), 60.f);
+        view.onUpdate(0.3f);
+        auto output = render(view, size);
+        expectStatus(output, "Cercle de feu : 1 cible.", ftxui::Color::Green);
+        const int embers = embersInside(output, center, 12.f);
+        EXPECT_GT(embers, 0);
+        EXPECT_LE(embers, 8);
+        // Embers stay below the entity: the sprite is drawn on top.
+        EXPECT_EQ(output.PixelAt(center.x - 2, center.y - 1).character, "/");
+        view.onUpdate(1.f); // 1300 ms: the effect is over
+        output = render(view, size);
+        EXPECT_EQ(embersInside(output, center, 12.f), 0);
+    }
+}
+
+TEST(Outcome, CircleEndingWaveKeepsItsResultAboveTheCountdown)
+{
+    Core::Game game;
+    for (const auto& monster : game.getMonsters())
+        monster->onTakingDamage({1000.f, Core::Damage::Normal});
+    auto& last = game.spawnMonster({35, 35});
+    last.onTakingDamage({40.f, Core::Damage::Normal});
+    Terminal::GameView view{game};
+    render(view);
+    drawCircle(view, view.monsterToScreen(last.getPosition()), 4.f);
+    ASSERT_FALSE(last.isAlive());
+    ASSERT_TRUE(game.isWaveCleared());
+
+    auto output = render(view);
+    expectStatus(output, "Cercle de feu : 1 cible.", ftxui::Color::Green);
+    std::string next;
+    for (int x = 1; x <= 36; ++x)
+        next += output.PixelAt(x, output.dimy() - 2).character;
+    EXPECT_EQ(next, "Vague terminee ! Prochaine dans 4 s.");
+    EXPECT_EQ(output.PixelAt(1, output.dimy() - 2).foreground_color, ftxui::Color::Green);
+
+    view.onUpdate(1.3f); // The circle effect is over: the countdown takes the status row back.
+    output = render(view);
+    expectStatus(output, "Vague terminee ! Prochaine dans 4 s.", ftxui::Color::Green);
 }
