@@ -41,9 +41,11 @@ demandent rien de plus.
   l’octet ; un caractère Unicode ou large ne peut pas être dessiné sans la
   réécrire.
 - **Couleurs** : palette 16, plus deux couleurs indexées 256 pour le feu
-  (`ftxui::Color::Indexed(208)` orange et `Indexed(214)` orange clair). Pas de
-  truecolor. Un terminal limité à 16 couleurs affiche l’approximation de son
-  terminal.
+  (`ftxui::Color::Palette256(208)` orange, nommée `DarkOrange`, et
+  `Palette256(214)` orange clair, nommée `Orange1`). Pas de truecolor. Quand
+  le terminal annonce 16 couleurs, FTXUI ramène ces deux indices à
+  `YellowLight` (jaune vif) : le feu reste distinct du rouge, mais le
+  scintillement disparaît, les deux phases deviennent égales.
 - **Attributs** : aucun attribut n’est requis. L’inverse est une option pour le
   flash d’impact, si le Game Director valide les attributs ; le gras et le dim
   ne sont pas utilisés.
@@ -100,8 +102,9 @@ restent : ce sont des informations.
 Les noms sont ceux de `ftxui::Color` ; le suffixe `Light` désigne la variante
 claire de la couleur de base. Deux noms prêtent à confusion : `White` est le
 blanc vif et `GrayLight` le gris clair ; `GrayDark` est le gris foncé.
-`Indexed(n)` désigne une couleur de la palette 256 ; le feu utilise 208
-(orange) et 214 (orange clair).
+`Indexed(n)` désigne l’index n de la palette 256 ; FTXUI 5 l’écrit
+`ftxui::Color::Palette256(n)` ; 208 se nomme `DarkOrange`, 214 `Orange1`. En
+16 couleurs, les deux deviennent `YellowLight`.
 
 ### 4.1 Dans l’arène
 
@@ -149,6 +152,9 @@ seront confirmées quand le contenu existera.
 | Nature | `GreenLight` | `%` | Poison | `%` |
 | Ténèbres | `Magenta` | `:` | Déprimé | `:` |
 | Lumière | `YellowLight` | `!` | Éclairé | `!` |
+
+Sur un terminal 16 couleurs, le feu en repli occupe `YellowLight` : la
+réservation de la Lumière est à revoir avant d’implémenter ce contenu.
 
 ### 4.4 Hors de l’arène
 

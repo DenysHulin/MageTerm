@@ -165,7 +165,8 @@ Les braises sont fixes : leur position dépend de la cellule, pas d’un tirage
 aléatoire renouvelé à chaque image. Chaque cible touchée reçoit un flash et
 un chiffre (§5.1, §5.2) ; le monolithe touché reçoit un chiffre `RedLight`.
 En mode compact, le contour reste, les braises disparaissent. Un succès de feu
-n’est jamais rouge ; le rouge reste aux monstres et au refus.
+n’est jamais rouge ; le rouge reste aux monstres et au refus. En 16 couleurs, il
+est jaune vif.
 
 ```
 0–150 ms                        150–900 ms
@@ -190,6 +191,10 @@ n’est jamais rouge ; le rouge reste aux monstres et au refus.
 |             .   .   .         |
 +-------------------------------+
 ```
+
+Sur `feat/spell-progression` (PR #12) : contour `*` en `Indexed(208)` alternant
+avec `Indexed(214)` toutes les 125 ms pendant 1,2 s, braises en `Indexed(208)` ;
+pas d’allumage ni d’extinction, qui relèvent de T17.
 
 Avec la brûlure de `feat/spell-progression`, chaque monstre touché porte en
 plus la marque de brûlure (§6.1).
@@ -315,6 +320,11 @@ En cours sur `feat/spell-progression` : trois pulsations, une par seconde,
 cumuler ; à la première pulsation, la brûlure se propage aux monstres non
 brûlés à distance 2 ou moins.
 
+Décision du Game Director du 29 décembre 2026 : l’affichage minimal est validé
+— marque sur le monstre, flash et chiffre à chaque pulsation, mort visible
+(§5.3), en orange —, à livrer dans une PR à part après la PR #12. L’étincelle
+de propagation est une option, hors minimum validé.
+
 - **Marque** : `^` en `Indexed(208)`, alternant avec `Indexed(214)` toutes les
   250 ms, pendant toute la durée.
 - **Pulsation** : flash de 100 ms et chiffre du montant réel (§5.2).
@@ -325,7 +335,12 @@ brûlés à distance 2 ou moins.
 - **Monolithe** : il peut brûler (marque `^` à droite de son sprite), mais il
   n’est ni source ni cible de propagation.
 
-Aujourd’hui, la brûlure n’a aucun affichage.
+Aujourd’hui, la brûlure est appliquée côté règles mais n’a aucun affichage : un
+monstre qui brûle a le même aspect qu’un autre, seuls sa barre de vie et la
+ligne « Cible : monstre - X/Y PV » bougent. Le gel ne l’annule pas : les deux
+marques peuvent coexister. Avec l’équilibrage actuel, les monstres des vagues 1
+à 3 meurent sur l’impact et ne brûlent jamais ; seul le monolithe brûle. Pour
+voir un monstre brûler : à partir de la vague 4.
 
 ### 6.2 Gel
 
