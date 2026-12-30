@@ -90,6 +90,12 @@ namespace Core
         double remaining = deltaTime;
         while (remaining > 0. && !isLost())
         {
+            // Float frames that sum to waveDelay may stop a few float ulps of
+            // the delay short of it, above the frame snap. Within one ulp, the
+            // frame reaches the deadline so events due then resolve first.
+            constexpr double intermissionTolerance = waveDelay * std::numeric_limits<float>::epsilon();
+            if (m_waitingForWave && m_nextWaveIn <= remaining + intermissionTolerance)
+                remaining = std::max(remaining, m_nextWaveIn);
             double nextEvent = m_waitingForWave ? m_nextWaveIn : std::numeric_limits<double>::infinity();
             if (m_monolithe.isBurning())
                 nextEvent = std::min(nextEvent, m_monolithe.m_burn.next);
@@ -119,10 +125,7 @@ namespace Core
             }
             resolveBurns(step);
             finishCombatStep();
-            // Float frames that sum to waveDelay may leave a residue of a few
-            // float ulps of the delay, above the frame snap. Close within one ulp.
-            constexpr double intermissionTolerance = waveDelay * std::numeric_limits<float>::epsilon();
-            if (intermission && !isLost() && m_nextWaveIn <= intermissionTolerance)
+            if (intermission && !isLost() && m_nextWaveIn <= 1e-9)
                 startNextWave();
             remaining -= step;
         }
