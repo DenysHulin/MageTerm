@@ -200,20 +200,20 @@ namespace Core
         return cast;
     }
 
-    std::size_t Game::castAreaSpell(const Spell& spell, std::span<Destructible* const> targets)
+    CastResult Game::castAreaSpell(const Spell& spell, std::span<Destructible* const> targets)
     {
         ++m_castAttempts;
         if (isLost())
-            return 0;
+            return {};
         std::vector<Destructible*> ownedTargets;
         for (const auto& monster : m_monsters)
             if (monster->isAlive() && std::find(targets.begin(), targets.end(), monster.get()) != targets.end())
                 ownedTargets.push_back(monster.get());
         if (m_monolithe.isAlive() && std::find(targets.begin(), targets.end(), &m_monolithe) != targets.end())
             ownedTargets.push_back(&m_monolithe);
-        const auto count = m_player.castSpell(spell, ownedTargets);
+        const auto result = m_player.castSpell(spell, ownedTargets);
         finishCombatStep();
-        return count;
+        return result;
     }
 
     Game::WaterSupport Game::castWaterSupport(std::span<const Monster* const> candidates)
@@ -237,7 +237,7 @@ namespace Core
             result.frozen.push_back(monster.get());
         }
         // Free water hit: no burn, no mana cost.
-        result.touched = m_player.castSpell(Spell{{waterSupportDamage, Damage::Water}}, firstTouches);
+        result.touched = m_player.castSpell(Spell{{waterSupportDamage, Damage::Water}}, firstTouches).touched;
         finishCombatStep();
         return result;
     }

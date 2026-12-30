@@ -509,6 +509,25 @@ intègrent les décisions de conception et les critères de revue.
   le déplacement. 219/219 tests CTest Debug, `terminal_smoke.py` et
   `git diff --check` réussis. Reste la revue de la PR.
 
+### Audit du 29 décembre 2026 — issue #19 (approuvée le 30 décembre 2026)
+
+- [x] **Un cercle de feu payant distingue le manque de mana de la zone vide.**
+  `Player::castSpell` renvoyait zéro aussi bien pour un solde insuffisant que
+  pour une zone vide. Il renvoie désormais `CastResult` (cibles touchées et
+  `insufficientMana`), transmis par `Game::castAreaSpell`. Le manque de mana
+  n’est signalé que si au moins une cible vivante aurait été touchée ; une
+  zone vide garde « Cercle de feu : aucune cible. ». Le refus suit la ligne
+  « Échec » de `docs/EFFECTS.md` §1 : `x` `RedLight` puis `.` `GrayDark`,
+  « Cercle de feu : mana insuffisant. » en rouge, sans débit ni dégâts.
+  Paiement toujours centralisé dans `Player`, coût par défaut inchangé (0).
+  Tests : `AreaSpell.InsufficientManaAndGameOverPreventDamage`,
+  `AreaSpell.EmptyAreaReportsNoTargetWhateverTheBalance`,
+  `AreaSpell.ExactBalanceResolvesEveryTargetForASingleDebit`,
+  `Outcome.PaidCircleWithTargetAndTooLittleManaIsRefusedForLackOfMana` et
+  `Outcome.PaidCircleKeepsNoTargetAndSucceedsWithTheExactBalance`.
+  223/223 tests CTest Debug, `terminal_smoke.py` et `git diff --check`
+  réussis. Reste la revue de la PR.
+
 ## Lecture des bilans datés
 
 Les résultats ci-dessous décrivent les scénarios exécutés à leur date.

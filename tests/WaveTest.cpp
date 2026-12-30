@@ -646,7 +646,7 @@ TEST(Water, EachTriangleGestureIsOneAttemptAndALostGameIsRefused)
     game.onUpdate(2.f);
     ASSERT_FALSE(target.isSlowed());
     Core::Destructible* monolithe = &game.getMonolithe();
-    ASSERT_EQ(game.castAreaSpell(Core::Spell{{100, Core::Damage::Fire}}, {&monolithe, 1}), 1u);
+    ASSERT_EQ(game.castAreaSpell(Core::Spell{{100, Core::Damage::Fire}}, {&monolithe, 1}).touched, 1u);
     ASSERT_TRUE(game.isLost());
     attempts = game.getCastAttempts();
     const auto life = target.getLife();
