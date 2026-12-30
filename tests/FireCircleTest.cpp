@@ -222,7 +222,7 @@ TEST(AreaSpell, DeduplicatesTargetsAndRejectsForeignNullAndDeadEnemies)
     auto* dead = game.getMonsters()[1].get();
     dead->onTakingDamage({1000, Core::Damage::Normal});
     const std::array<Core::Destructible*, 5> targets{first, first, &foreign, dead, nullptr};
-    EXPECT_EQ(game.castAreaSpell(Core::Spell{{20, Core::Damage::Fire}}, targets), 1u);
+    EXPECT_EQ(game.castAreaSpell(Core::Spell{{20, Core::Damage::Fire}}, targets).touched, 1u);
     EXPECT_FLOAT_EQ(first->getLife(), 40);
     EXPECT_FLOAT_EQ(foreign.getLife(), 60);
     EXPECT_FLOAT_EQ(dead->getLife(), 0);
@@ -235,7 +235,7 @@ TEST(AreaSpell, LethalCircleClearsSelectionAndStartsNextWaveCountdown)
     std::vector<Core::Destructible*> targets;
     for (const auto& monster : game.getMonsters())
         targets.push_back(monster.get());
-    EXPECT_EQ(game.castAreaSpell(Core::Spell{{100, Core::Damage::Fire}}, targets), 4u);
+    EXPECT_EQ(game.castAreaSpell(Core::Spell{{100, Core::Damage::Fire}}, targets).touched, 4u);
     EXPECT_EQ(game.getSelectedMonster(), nullptr);
     EXPECT_TRUE(game.isWaveCleared());
     EXPECT_FLOAT_EQ(game.getNextWaveIn(), Core::Game::waveDelay);
@@ -247,12 +247,51 @@ TEST(AreaSpell, InsufficientManaAndGameOverPreventDamage)
 {
     Core::Game game;
     Core::Destructible* target = game.getMonsters().front().get();
-    EXPECT_EQ(game.castAreaSpell(Core::Spell{{20, Core::Damage::Fire}, 1}, {&target, 1}), 0u);
+    const auto refused = game.castAreaSpell(Core::Spell{{20, Core::Damage::Fire}, 1}, {&target, 1});
+    EXPECT_EQ(refused.touched, 0u);
+    EXPECT_TRUE(refused.insufficientMana);
     EXPECT_FLOAT_EQ(target->getLife(), 20);
+    EXPECT_FLOAT_EQ(game.getPlayer().getMana(), 0);
     game.onUpdate(60);
     ASSERT_TRUE(game.isLost());
-    EXPECT_EQ(game.castAreaSpell(Core::Spell{{20, Core::Damage::Fire}}, {&target, 1}), 0u);
+    const auto lost = game.castAreaSpell(Core::Spell{{20, Core::Damage::Fire}}, {&target, 1});
+    EXPECT_EQ(lost.touched, 0u);
+    EXPECT_FALSE(lost.insufficientMana);
     EXPECT_FLOAT_EQ(target->getLife(), 20);
+}
+
+TEST(AreaSpell, EmptyAreaReportsNoTargetWhateverTheBalance)
+{
+    // Without a living owned target, the lack of mana is not the reason (#9 vs #19).
+    for (const float mana : {0.f, 5.f})
+    {
+        Core::Game game{mana};
+        auto* dead = game.getMonsters().front().get();
+        dead->onTakingDamage({1000, Core::Damage::Normal});
+        Core::Monolithe elsewhere;
+        Core::Monster foreign{elsewhere};
+        const std::array<Core::Destructible*, 3> targets{dead, &foreign, nullptr};
+        for (const auto area : {std::span<Core::Destructible* const>{}, std::span<Core::Destructible* const>{targets}})
+        {
+            const auto result = game.castAreaSpell(Core::Spell{{20, Core::Damage::Fire}, 1}, area);
+            EXPECT_EQ(result.touched, 0u);
+            EXPECT_FALSE(result.insufficientMana);
+            EXPECT_FLOAT_EQ(game.getPlayer().getMana(), mana);
+        }
+        EXPECT_FLOAT_EQ(foreign.getLife(), 60);
+    }
+}
+
+TEST(AreaSpell, ExactBalanceResolvesEveryTargetForASingleDebit)
+{
+    Core::Game game{2.f};
+    std::array<Core::Destructible*, 2> targets{game.getMonsters()[0].get(), game.getMonsters()[1].get()};
+    const auto result = game.castAreaSpell(Core::Spell{{5, Core::Damage::Fire}, 2}, targets);
+    EXPECT_EQ(result.touched, 2u);
+    EXPECT_FALSE(result.insufficientMana);
+    EXPECT_FLOAT_EQ(game.getPlayer().getMana(), 0);
+    for (const auto* target : targets)
+        EXPECT_FLOAT_EQ(target->getLife(), 15);
 }
 
 TEST(SpellCatalog, FireCircleHasValidDamageAndUnambiguousSymbol)
@@ -283,9 +322,9 @@ TEST(AreaSpell, MonolitheUsesTypedResistanceAndIsHitOnlyOnce)
     auto& monolithe = game.getMonolithe();
     monolithe.setResistance(Core::Damage::Fire, 50);
     const std::array<Core::Destructible*, 2> targets{&monolithe, &monolithe};
-    EXPECT_EQ(game.castAreaSpell(Core::Spell{{20, Core::Damage::Fire}}, targets), 1u);
+    EXPECT_EQ(game.castAreaSpell(Core::Spell{{20, Core::Damage::Fire}}, targets).touched, 1u);
     EXPECT_FLOAT_EQ(monolithe.getLife(), 90);
-    EXPECT_EQ(game.castAreaSpell(Core::Spell{{20, Core::Damage::Normal}}, targets), 1u);
+    EXPECT_EQ(game.castAreaSpell(Core::Spell{{20, Core::Damage::Normal}}, targets).touched, 1u);
     EXPECT_FLOAT_EQ(monolithe.getLife(), 70);
     EXPECT_FLOAT_EQ(game.getMonsters().front()->getLife(), 20);
 }
@@ -296,13 +335,13 @@ TEST(AreaSpell, DestroyingMonolitheAndLastEnemiesEndsGameWithoutNextWave)
     std::vector<Core::Destructible*> targets{&game.getMonolithe()};
     for (const auto& monster : game.getMonsters())
         targets.push_back(monster.get());
-    EXPECT_EQ(game.castAreaSpell(Core::Spell{{100, Core::Damage::Fire}}, targets), 5u);
+    EXPECT_EQ(game.castAreaSpell(Core::Spell{{100, Core::Damage::Fire}}, targets).touched, 5u);
     EXPECT_TRUE(game.isLost());
     EXPECT_FALSE(game.isWaveCleared());
     EXPECT_FLOAT_EQ(game.getNextWaveIn(), 0);
     game.onUpdate(20);
     EXPECT_EQ(game.getWaveNumber(), 1u);
-    EXPECT_EQ(game.castAreaSpell(Core::Spell{{20, Core::Damage::Fire}}, targets), 0u);
+    EXPECT_EQ(game.castAreaSpell(Core::Spell{{20, Core::Damage::Fire}}, targets).touched, 0u);
 }
 
 TEST(PlayerSpell, MonolitheCanReceiveBasicSpellDamageThroughDestructibleInterface)

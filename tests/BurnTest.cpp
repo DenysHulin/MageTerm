@@ -13,7 +13,7 @@ namespace
                 std::chrono::milliseconds duration = 0ms)
     {
         const auto& effect = *Core::prototypeCatalog().findSpell("fire.circle")->circleDamage;
-        ASSERT_EQ(game.castAreaSpell(effect.makeSpell(duration), targets), targets.size());
+        ASSERT_EQ(game.castAreaSpell(effect.makeSpell(duration), targets).touched, targets.size());
     }
 
     void removeWave(Core::Game& game)

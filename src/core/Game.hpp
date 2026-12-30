@@ -32,7 +32,7 @@ namespace Core
             [[nodiscard]] bool tracksBoss(const std::string& encounter) const { return m_bosses.contains(encounter); }
             void selectMonster(Monster* monster);
             [[nodiscard]] bool castBasicSpell();
-            [[nodiscard]] std::size_t castAreaSpell(const Spell& spell, std::span<Destructible* const> targets);
+            [[nodiscard]] CastResult castAreaSpell(const Spell& spell, std::span<Destructible* const> targets);
             // Water Support (triangle): one attempt for the whole gesture. Each owned,
             // living candidate is frozen; only those not already frozen take the free
             // water hit. Duplicates, foreign or dead monsters count once or not at all.

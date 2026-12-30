@@ -936,8 +936,14 @@ namespace Terminal
                 hits.push_back({&monolithe, center, monolithe.getLife()});
         }
         const auto spell = definition.circleDamage->makeSpell(m_lastRecognition->drawingDuration);
-        const auto count = m_game.castAreaSpell(spell, targets);
+        const auto result = m_game.castAreaSpell(spell, targets);
         m_progression.onWaveCleared(m_game);
+        if (result.insufficientMana)
+        {
+            fail(drawing, definition.label + " : mana insuffisant.");
+            return;
+        }
+        const auto count = result.touched;
         Input::Stroke ring;
         for (int i = 0; i <= 64; ++i)
         {
