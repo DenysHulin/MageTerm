@@ -509,6 +509,20 @@ intègrent les décisions de conception et les critères de revue.
   le déplacement. 219/219 tests CTest Debug, `terminal_smoke.py` et
   `git diff --check` réussis. Reste la revue de la PR.
 
+### Audit du 29 décembre 2026 — issue #20 (approuvée le 30 décembre 2026)
+
+- [x] **La fin des quatre secondes d’intermission ne dépend plus du découpage
+  du temps.** Quatre secondes en 41 appels laissaient un résidu d’environ
+  1,5 × 10⁻⁷ s, au-dessus du seuil absolu de 10⁻⁹ s : la vague 2 arrivait un
+  tour de boucle plus tard. `Game::onUpdate` clôt désormais l’intermission à
+  un ulp flottant de `waveDelay` près (environ 4,8 × 10⁻⁷ s), comme la
+  tolérance du gel. Ordre des événements de combat, décès externe et gel
+  inchangés. Test : `Waves.IntermissionEndsAtFourSecondsAcrossFloatFrameSizes`
+  (1, 41, 240 et 400 appels donnent la vague 2 et cinq monstres ; à quatre
+  secondes moins une microseconde l’intermission continue), en échec sans le
+  correctif. 220/220 tests CTest Debug, `terminal_smoke.py` et
+  `git diff --check` réussis. Reste la revue de la PR.
+
 ## Lecture des bilans datés
 
 Les résultats ci-dessous décrivent les scénarios exécutés à leur date.

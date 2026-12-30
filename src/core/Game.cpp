@@ -119,7 +119,10 @@ namespace Core
             }
             resolveBurns(step);
             finishCombatStep();
-            if (intermission && !isLost() && m_nextWaveIn <= 1e-9)
+            // Float frames that sum to waveDelay may leave a residue of a few
+            // float ulps of the delay, above the frame snap. Close within one ulp.
+            constexpr double intermissionTolerance = waveDelay * std::numeric_limits<float>::epsilon();
+            if (intermission && !isLost() && m_nextWaveIn <= intermissionTolerance)
                 startNextWave();
             remaining -= step;
         }
