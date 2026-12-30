@@ -466,6 +466,19 @@ intègrent les décisions de conception et les critères de revue.
   `resize` de `terminal_smoke.py`. 210/210 tests CTest Debug. Restent la
   revue de la PR et l’essai en jeu par le propriétaire.
 
+### Audit du 29 décembre 2026 — issue #16 (approuvée le 29 décembre 2026)
+
+- [x] **Dossiers temporaires des tests fiables.** `ProgressionTest` et
+  `SpellInput.FirstWaveUnlocksNextGestureAndOnlyKnowledgeSurvivesRestartAndReload`
+  imposaient `/tmp` à `mkdtemp` et ne contrôlaient pas l’écriture des
+  fichiers de préparation. `tests/TemporaryDirectory.hpp` crée le dossier
+  sous `std::filesystem::temp_directory_path()` (donc `TMPDIR`), le supprime
+  en sortie de portée, même après un `ASSERT`, et signale tout échec de
+  préparation avec le chemin. Aucun code du jeu modifié. 210/210 tests CTest
+  Debug, avec `/tmp` par défaut et avec un `TMPDIR` privé contenant des
+  espaces et `/tmp` en lecture seule ; aucun dossier résiduel ;
+  `terminal_smoke.py` OK. Reste la revue de la PR.
+
 ## Lecture des bilans datés
 
 Les résultats ci-dessous décrivent les scénarios exécutés à leur date.

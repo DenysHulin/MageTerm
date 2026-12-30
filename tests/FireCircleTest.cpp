@@ -1,6 +1,7 @@
 #include "Game.hpp"
 #include "../src/input/CircleArea.hpp"
 #include "../src/terminal/GameView.hpp"
+#include "TemporaryDirectory.hpp"
 
 #include <ftxui/component/mouse.hpp>
 #include <ftxui/screen/screen.hpp>
@@ -458,9 +459,8 @@ TEST(SpellInput, MissingFireDoesNotSubstituteAvailableCircle)
 
 TEST(SpellInput, FirstWaveUnlocksNextGestureAndOnlyKnowledgeSurvivesRestartAndReload)
 {
-    char pattern[] = "/tmp/mageterm-spells-XXXXXX";
-    ASSERT_NE(mkdtemp(pattern), nullptr);
-    const auto file = std::filesystem::path(pattern) / "progression.save";
+    const TestSupport::TemporaryDirectory directory("mageterm-spells-");
+    const auto file = directory.path() / "progression.save";
     const auto catalog = rewardCatalog();
     const Core::SpellRewards rewards{"extra", {{"a", "one"}, {"b", "two"}, {"duplicate", "extra"}}};
     for (int launch = 0; launch < 2; ++launch)
@@ -520,7 +520,6 @@ TEST(SpellInput, FirstWaveUnlocksNextGestureAndOnlyKnowledgeSurvivesRestartAndRe
             EXPECT_FALSE(progress.onWaveCleared(game));
         }
     }
-    std::filesystem::remove_all(pattern);
 }
 
 TEST(SpellInput, SimultaneousDefeatSuppressesWaveAndBossRewards)
