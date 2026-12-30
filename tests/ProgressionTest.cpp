@@ -1,5 +1,6 @@
 #include "Game.hpp"
 #include "progression/Progression.hpp"
+#include "TemporaryDirectory.hpp"
 #include <gtest/gtest.h>
 #include <filesystem>
 #include <fstream>
@@ -23,25 +24,12 @@ namespace
     {
         protected:
             Core::SpellCatalog catalog{definitions()};
-            std::filesystem::path directory;
-            std::filesystem::path file;
-            void SetUp() override
-            {
-                char pattern[] = "/tmp/mageterm-progress-XXXXXX";
-                const auto* path = mkdtemp(pattern);
-                ASSERT_NE(path, nullptr);
-                directory = path;
-                file = directory / "progression.save";
-            }
-            void TearDown() override
-            {
-                std::error_code ignored;
-                if (!directory.empty()) std::filesystem::remove_all(directory, ignored);
-            }
+            TestSupport::TemporaryDirectory temporary{"mageterm-progress-"};
+            std::filesystem::path directory = temporary.path();
+            std::filesystem::path file = directory / "progression.save";
             void write(const std::string& text)
             {
-                std::ofstream output(file, std::ios::binary);
-                output << text;
+                TestSupport::writeFile(file, text);
             }
             std::string read() const
             {
@@ -165,7 +153,7 @@ TEST_F(ProgressionTest, IncompleteTemporaryFileDoesNotReplaceValidSave)
     ASSERT_EQ(store.load().status, Core::StoreStatus::Missing);
     ASSERT_EQ(store.save(knownA()).status, Core::StoreStatus::Saved);
     const auto orphan = file.string() + ".tmp.abandoned";
-    { std::ofstream output(orphan); output << "partial"; }
+    TestSupport::writeFile(orphan, "partial");
     Core::ProgressionStore reloaded(file, catalog);
     EXPECT_TRUE(reloaded.load().discoveries.knowsSpell("a"));
     EXPECT_EQ(reloaded.save(knownA()).status, Core::StoreStatus::Saved);
