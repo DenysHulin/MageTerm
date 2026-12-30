@@ -596,6 +596,66 @@ TEST(Water, FirstTouchCanClearTheWave)
     EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 100.f);
 }
 
+TEST(Water, EachTriangleGestureIsOneAttemptAndALostGameIsRefused)
+{
+    Core::Game game{12.f};
+    const auto& catalog = Core::prototypeCatalog();
+    Core::Progression progress{catalog, std::nullopt, {"water.triangle", {}}};
+    Terminal::GameView view{game, catalog, &progress};
+    view.setCellAspect(1.f);
+    auto output = ftxui::Screen::Create(ftxui::Dimension::Fixed(140), ftxui::Dimension::Fixed(134));
+    view.render(output);
+    auto now = Input::LeftGestureInput::TimePoint{};
+    clearWave(game);
+    view.onUpdate(0.f, now);
+    game.onUpdate(Core::Game::waveDelay);
+    ASSERT_TRUE(progress.runSpells().contains("water.triangle"));
+    const auto draw = [&] {
+        traceGesture(view, now, {{10, 20}, {110, 20}, {60, 40}, {10, 20}});
+    };
+    const auto status = [&] {
+        output.Clear();
+        view.render(output);
+        return output.ToString();
+    };
+    auto attempts = game.getCastAttempts();
+    // A gesture without any monster inside is still one attempt.
+    draw();
+    EXPECT_EQ(game.getCastAttempts(), ++attempts);
+    EXPECT_NE(status().find("Soutien Eau : aucune cible."), std::string::npos);
+    auto& target = game.spawnMonster({60, 25});
+    auto& dying = game.spawnMonster({60, 35});
+    dying.onTakingDamage({55.f, Core::Damage::Normal});
+    view.render(output);
+    // Two monsters in the area, one attempt; the one killed is no longer counted as frozen.
+    draw();
+    EXPECT_EQ(game.getCastAttempts(), ++attempts);
+    EXPECT_FLOAT_EQ(target.getLife(), 50.f);
+    EXPECT_FALSE(dying.isAlive());
+    EXPECT_FALSE(dying.isSlowed());
+    EXPECT_NE(status().find("Soutien Eau : 1 monstre(s) gele(s), 2 touche(s)."), std::string::npos);
+    // A renewal without damage is one attempt too, and the dead monster stays untouched.
+    draw();
+    EXPECT_EQ(game.getCastAttempts(), ++attempts);
+    EXPECT_FLOAT_EQ(target.getLife(), 50.f);
+    EXPECT_FALSE(dying.isSlowed());
+    EXPECT_NE(status().find("Soutien Eau : 1 monstre(s) gele(s), 0 touche(s)."), std::string::npos);
+    EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 100.f);
+    EXPECT_FLOAT_EQ(game.getPlayer().getMana(), 12.f);
+
+    game.onUpdate(2.f);
+    ASSERT_FALSE(target.isSlowed());
+    Core::Destructible* monolithe = &game.getMonolithe();
+    ASSERT_EQ(game.castAreaSpell(Core::Spell{{100, Core::Damage::Fire}}, {&monolithe, 1}), 1u);
+    ASSERT_TRUE(game.isLost());
+    attempts = game.getCastAttempts();
+    const auto life = target.getLife();
+    draw();
+    EXPECT_EQ(game.getCastAttempts(), attempts);
+    EXPECT_FALSE(target.isSlowed());
+    EXPECT_FLOAT_EQ(target.getLife(), life);
+}
+
 TEST(Water, PrototypeRecognizesShallowTrianglesWithoutLosingLineDiagnostics)
 {
     Input::SymbolInputHelper helper;

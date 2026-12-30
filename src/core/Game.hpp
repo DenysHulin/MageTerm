@@ -33,6 +33,17 @@ namespace Core
             void selectMonster(Monster* monster);
             [[nodiscard]] bool castBasicSpell();
             [[nodiscard]] std::size_t castAreaSpell(const Spell& spell, std::span<Destructible* const> targets);
+            // Water Support (triangle): one attempt for the whole gesture. Each owned,
+            // living candidate is frozen; only those not already frozen take the free
+            // water hit. Duplicates, foreign or dead monsters count once or not at all.
+            struct WaterSupport
+            {
+                std::vector<const Monster*> frozen;       // Every monster frozen, in game order.
+                std::vector<const Monster*> firstTouches; // Those not frozen before the cast.
+                std::size_t touched = 0;                  // First touches that took the hit.
+            };
+            static constexpr float waterSupportDamage = 10.f;
+            [[nodiscard]] WaterSupport castWaterSupport(std::span<const Monster* const> candidates);
             [[nodiscard]] bool isWaveCleared() const;
             [[nodiscard]] std::size_t getLastClearedWave() const { return m_lastClearedWave; }
             [[nodiscard]] std::size_t getWaveNumber() const { return m_waveNumber; }

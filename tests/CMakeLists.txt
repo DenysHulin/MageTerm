@@ -26,3 +26,7 @@ gtest_discover_tests(progression_tests)
 add_executable(fusion_tests FusionSequenceTest.cpp)
 target_link_libraries(fusion_tests PRIVATE mageterm_core GTest::gtest_main)
 gtest_discover_tests(fusion_tests)
+
+add_executable(water_support_tests WaterSupportTest.cpp)
+target_link_libraries(water_support_tests PRIVATE mageterm_core GTest::gtest_main)
+gtest_discover_tests(water_support_tests)
