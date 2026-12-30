@@ -225,6 +225,71 @@ TEST(Outcome, ValidCircleWithTargetShowsOutlineFlashAndNumber)
     EXPECT_EQ(output.PixelAt(p.x + 2, p.y).character, "^");
 }
 
+namespace
+{
+    // Copy of the prototype catalog with a paid fire circle (#19).
+    Core::SpellCatalog paidFireCatalog(float cost)
+    {
+        const auto& prototype = Core::prototypeCatalog();
+        Core::CatalogData data;
+        data.symbols.assign(prototype.symbols().begin(), prototype.symbols().end());
+        data.spells.assign(prototype.spells().begin(), prototype.spells().end());
+        data.recipes.assign(prototype.recipes().begin(), prototype.recipes().end());
+        for (auto& spell : data.spells)
+            if (spell.id == "fire.circle")
+                spell.circleDamage->manaCost = cost;
+        return Core::SpellCatalog{std::move(data)};
+    }
+}
+
+TEST(Outcome, PaidCircleWithTargetAndTooLittleManaIsRefusedForLackOfMana)
+{
+    const auto catalog = paidFireCatalog(1.f);
+    Core::Game game;
+    auto& target = game.spawnMonster({35, 35});
+    Terminal::GameView view{game, catalog};
+    render(view);
+    const auto p = view.monsterToScreen(target.getPosition());
+    drawCircle(view, p, 4.f);
+    ASSERT_TRUE(view.getLastRecognition() && view.getLastRecognition()->match);
+    ASSERT_EQ(view.getLastRecognition()->match->name, "cercle");
+    EXPECT_FLOAT_EQ(target.getLife(), target.getMaxLife());
+    EXPECT_FLOAT_EQ(game.getPlayer().getMana(), 0.f);
+    const auto arena = view.getArenaBounds();
+
+    view.onUpdate(0.05f);
+    const auto output = render(view);
+    expectStatus(output, "Cercle de feu : mana insuffisant.", ftxui::Color::Red);
+    // A refusal: static x, no fire outline, no number.
+    EXPECT_GT(count(output, arena, "x", ftxui::Color::RedLight), 0);
+    EXPECT_EQ(count(output, arena, "*", ftxui::Color::DarkOrange), 0);
+    EXPECT_EQ(count(output, arena, "-"), 0);
+}
+
+TEST(Outcome, PaidCircleKeepsNoTargetAndSucceedsWithTheExactBalance)
+{
+    const auto catalog = paidFireCatalog(1.f);
+    {
+        Core::Game game;
+        Terminal::GameView view{game, catalog};
+        render(view);
+        drawCircle(view, view.toScreen({35, 35}), 4.f);
+        view.onUpdate(0.05f);
+        expectStatus(render(view), "Cercle de feu : aucune cible.", ftxui::Color::Yellow);
+    }
+    {
+        Core::Game game{1.f};
+        auto& target = game.spawnMonster({35, 35});
+        Terminal::GameView view{game, catalog};
+        render(view);
+        drawCircle(view, view.monsterToScreen(target.getPosition()), 4.f);
+        EXPECT_LT(target.getLife(), target.getMaxLife());
+        EXPECT_FLOAT_EQ(game.getPlayer().getMana(), 0.f);
+        view.onUpdate(0.05f);
+        expectStatus(render(view), "Cercle de feu : 1 cible.", ftxui::Color::Green);
+    }
+}
+
 TEST(Outcome, CancelFadesStrokeToDarkDotsWithoutX)
 {
     Core::Game game;

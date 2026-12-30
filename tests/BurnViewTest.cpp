@@ -75,7 +75,7 @@ namespace
         {
             const auto& effect = *Core::prototypeCatalog().findSpell("fire.circle")->circleDamage;
             Core::Destructible* targets[] = {&entity};
-            ASSERT_EQ(game.castAreaSpell(effect.makeSpell({}), targets), 1u);
+            ASSERT_EQ(game.castAreaSpell(effect.makeSpell({}), targets).touched, 1u);
             ASSERT_TRUE(entity.isBurning());
         }
 
@@ -103,7 +103,7 @@ TEST(BurnView, GameRecordsEachPulseWithTheLifeItRemoved)
     resistant.setResistance(Core::Damage::Fire, 50.f);
     const auto& effect = *Core::prototypeCatalog().findSpell("fire.circle")->circleDamage;
     Core::Destructible* targets[] = {&resistant, &game.getMonolithe()};
-    ASSERT_EQ(game.castAreaSpell(effect.makeSpell({}), targets), 2u);
+    ASSERT_EQ(game.castAreaSpell(effect.makeSpell({}), targets).touched, 2u);
     EXPECT_TRUE(game.takeBurnPulses().empty());
     EXPECT_DOUBLE_EQ(resistant.getBurnAge(), 0.);
     game.onUpdate(.5f);

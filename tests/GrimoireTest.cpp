@@ -26,7 +26,7 @@ namespace
     void lose(Core::Game& game)
     {
         Core::Destructible* monolithe = &game.getMonolithe();
-        ASSERT_EQ(game.castAreaSpell(Core::Spell{{100, Core::Damage::Fire}}, {&monolithe, 1}), 1u);
+        ASSERT_EQ(game.castAreaSpell(Core::Spell{{100, Core::Damage::Fire}}, {&monolithe, 1}).touched, 1u);
     }
 }
 

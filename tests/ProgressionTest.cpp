@@ -387,7 +387,7 @@ TEST_F(ProgressionTest, FirstWaveRewardDependsOnSurvivalAtClearEvenWhenDefeatEnd
         auto& monolith = game.getMonolithe();
         monolith.onTakingDamage({100.f - life, Core::Damage::Normal});
         Core::Destructible* targets[]{&last, &monolith};
-        ASSERT_EQ(game.castAreaSpell(fire.makeSpell({}), targets), 2u);
+        ASSERT_EQ(game.castAreaSpell(fire.makeSpell({}), targets).touched, 2u);
         const bool earned = life == 34;
         for (int frame = 1; frame <= frames; ++frame)
         {
@@ -437,7 +437,7 @@ TEST_F(ProgressionTest, BossRewardSurvivesLateDeliveryWithoutClearingWave)
         auto& monolith = game.getMonolithe();
         monolith.onTakingDamage({100.f - life, Core::Damage::Normal});
         Core::Destructible* targets[]{&boss, &monolith};
-        ASSERT_EQ(game.castAreaSpell(fire.makeSpell({}), targets), 2u);
+        ASSERT_EQ(game.castAreaSpell(fire.makeSpell({}), targets).touched, 2u);
         for (int frame = 1; frame <= frames; ++frame)
         {
             game.onUpdate(2.f / frames);
