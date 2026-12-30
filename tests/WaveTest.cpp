@@ -121,6 +121,34 @@ TEST(Waves, WaitsForEveryEnemyThenCountsDownAndSpawnsLargerWave)
                     Core::Arena::spawnRadius, 0.75f);
 }
 
+TEST(Waves, IntermissionEndsAtFourSecondsAcrossFloatFrameSizes)
+{
+    for (int frames : {1, 41, 240, 400})
+    {
+        SCOPED_TRACE(frames);
+        Core::Game game;
+        clearWave(game);
+        ASSERT_FLOAT_EQ(game.getNextWaveIn(), Core::Game::waveDelay);
+        for (int frame = 0; frame < frames; ++frame)
+        {
+            EXPECT_EQ(game.getWaveNumber(), 1u);
+            game.onUpdate(Core::Game::waveDelay / float(frames));
+        }
+        EXPECT_EQ(game.getWaveNumber(), 2u);
+        EXPECT_EQ(game.getAliveMonsterCount(), 5u);
+    }
+
+    Core::Game game;
+    clearWave(game);
+    game.onUpdate(Core::Game::waveDelay - .000001f);
+    EXPECT_EQ(game.getWaveNumber(), 1u);
+    EXPECT_EQ(game.getAliveMonsterCount(), 0u);
+    EXPECT_GT(game.getNextWaveIn(), 0.f);
+    game.onUpdate(.000001f);
+    EXPECT_EQ(game.getWaveNumber(), 2u);
+    EXPECT_EQ(game.getAliveMonsterCount(), 5u);
+}
+
 TEST(Waves, RepeatedWavesRemoveCorpsesAndCapConcurrentEnemyCount)
 {
     Core::Game game;

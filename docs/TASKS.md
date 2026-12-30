@@ -528,6 +528,26 @@ intègrent les décisions de conception et les critères de revue.
   223/223 tests CTest Debug, `terminal_smoke.py` et `git diff --check`
   réussis. Reste la revue de la PR.
 
+### Audit du 29 décembre 2026 — issue #20 (approuvée le 30 décembre 2026)
+
+- [x] **La fin des quatre secondes d’intermission ne dépend plus du découpage
+  du temps.** Quatre secondes en 41 appels laissaient un résidu d’environ
+  1,5 × 10⁻⁷ s, au-dessus du seuil absolu de 10⁻⁹ s : la vague 2 arrivait un
+  tour de boucle plus tard. Quand l’échéance tombe à moins d’un ulp flottant
+  de `waveDelay` (environ 4,8 × 10⁻⁷ s) après la fin de l’image,
+  `Game::onUpdate` prolonge désormais l’image jusqu’à elle : les événements dus
+  à cet instant, comme une pulsation de brûlure, sont résolus avant le
+  changement de vague (revue de la PR #25). Ordre des événements de combat,
+  décès externe et gel inchangés. Tests :
+  `Waves.IntermissionEndsAtFourSecondsAcrossFloatFrameSizes` (1, 41, 240 et
+  400 appels donnent la vague 2 et cinq monstres ; à quatre secondes moins une
+  microseconde l’intermission continue) et
+  `Burn.LethalPulseAtWaveDeadlineDefeatsBeforeSpawnAcrossFrameSlicings` (une
+  pulsation mortelle due à l’échéance donne la défaite en vague 1, sans
+  ennemi, en 1 s comme en 1 s − 2⁻²² s puis 2⁻²² s). 221/221 tests CTest
+  Debug, `terminal_smoke.py` et `git diff --check` réussis. Reste la revue de
+  la PR.
+
 ## Lecture des bilans datés
 
 Les résultats ci-dessous décrivent les scénarios exécutés à leur date.

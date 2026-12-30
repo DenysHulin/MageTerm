@@ -3,6 +3,7 @@
 
 #include <gtest/gtest.h>
 #include <chrono>
+#include <cmath>
 
 using namespace std::chrono_literals;
 
@@ -242,6 +243,42 @@ TEST(Burn, DefeatClearsSurvivingEnemyAndIntermissionCannotResurrectMonolith)
     EXPECT_TRUE(game.isLost());
     EXPECT_EQ(game.getWaveNumber(), 1u);
     EXPECT_FLOAT_EQ(game.getNextWaveIn(), 0);
+}
+
+TEST(Burn, LethalPulseAtWaveDeadlineDefeatsBeforeSpawnAcrossFrameSlicings)
+{
+    // The last second ends with the wave deadline and a lethal monolith pulse.
+    // A split just under one float ulp of the delay must not spawn first.
+    for (const bool split : {false, true})
+    {
+        SCOPED_TRACE(split);
+        Core::Game game;
+        for (const auto& monster : game.getMonsters())
+            while (monster->isAlive())
+            {
+                game.selectMonster(monster.get());
+                ASSERT_TRUE(game.castBasicSpell());
+            }
+        ASSERT_FLOAT_EQ(game.getNextWaveIn(), Core::Game::waveDelay);
+        game.onUpdate(3.f);
+        auto& monolithe = game.getMonolithe();
+        ignite(game, {&monolithe});
+        monolithe.onTakingDamage({monolithe.getLife() - 2.f, Core::Damage::Normal});
+        ASSERT_FLOAT_EQ(monolithe.getLife(), 2.f);
+        const float tail = std::ldexp(1.f, -22);
+        if (split)
+        {
+            // Within one ulp of the deadline, this frame reaches it.
+            game.onUpdate(1.f - tail);
+            EXPECT_TRUE(game.isLost());
+            game.onUpdate(tail);
+        }
+        else
+            game.onUpdate(1.f);
+        EXPECT_TRUE(game.isLost());
+        EXPECT_EQ(game.getWaveNumber(), 1u);
+        EXPECT_EQ(game.getAliveMonsterCount(), 0u);
+    }
 }
 
 TEST(Burn, DecimalFramesResolveAtTheSameBoundaryAsAWholeSecond)
