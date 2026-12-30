@@ -239,3 +239,37 @@ TEST(Impact, NumberShowsLifeActuallyRemoved)
         EXPECT_EQ(row(output, {f.center.x - 1, f.center.y - 1}, 3), " -5");
     }
 }
+
+TEST(Impact, BannerAnnouncesTheLifeTheArenaNumberShows)
+{
+    struct Case { float life; float resistance; std::string number; };
+    // Normal hit, killing blow capped by remaining life, 50% resistance, fractional life rounded.
+    for (const auto& c : {Case{60.f, 0.f, "-20"}, Case{5.f, 0.f, "-5"}, Case{60.f, 50.f, "-10"},
+                          Case{2.4f, 0.f, "-2"}})
+    {
+        Fixture f{sprites, c.life};
+        f.target.setResistance(Core::Damage::Normal, c.resistance);
+        const auto p = f.center;
+        click(f.view, p);
+        f.view.onUpdate(0.05f);
+        const auto output = render(f.view, sprites);
+        const Position start{p.x - int(c.number.size() - 1) / 2, p.y - 4};
+        EXPECT_EQ(row(output, start, int(c.number.size())), c.number) << c.life;
+        EXPECT_NE(output.ToString().find("Sort de base : " + c.number + " PV sur la cible."), std::string::npos)
+            << c.life << " PV, " << c.resistance << "%";
+    }
+}
+
+TEST(Impact, ImmuneTargetBannerAnnouncesNoLoss)
+{
+    Fixture f{sprites};
+    f.target.setResistance(Core::Damage::Normal, 100.f);
+    const auto p = f.center;
+    click(f.view, p);
+    EXPECT_FLOAT_EQ(f.target.getLife(), 60.f);
+    f.view.onUpdate(0.05f);
+    const auto output = render(f.view, sprites);
+    EXPECT_EQ(row(output, {p.x - 1, p.y - 4}, 3), "   ");
+    EXPECT_NE(output.ToString().find("Sort de base : aucun PV retire."), std::string::npos);
+    EXPECT_EQ(output.ToString().find(" PV sur la cible."), std::string::npos);
+}

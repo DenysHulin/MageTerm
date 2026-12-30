@@ -115,7 +115,8 @@ namespace Terminal
                 float age = 0.f;
             };
             std::vector<Hit> m_hits;
-            void addHit(const Core::Destructible& target, Position position, float lifeBefore, bool sparks);
+            // Returns the life actually removed, as shown by the arena number.
+            int addHit(const Core::Destructible& target, Position position, float lifeBefore, bool sparks);
             void renderHits(ftxui::Screen& screen, bool numbers);
             [[nodiscard]] bool isFlashing(const Core::Destructible& target) const;
             [[nodiscard]] bool isDestructionPlaying() const;

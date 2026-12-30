@@ -679,8 +679,10 @@ namespace Terminal
         if (m_game.castBasicSpell())
         {
             m_progression.onWaveCleared(m_game);
-            addHit(*selected, target, lifeBefore, true);
-            report("Sort de base : -20 PV sur la cible.", Render::Color::Green);
+            // The banner announces the same amount as the arena number.
+            const int amount = addHit(*selected, target, lifeBefore, true);
+            report(amount > 0 ? "Sort de base : -" + std::to_string(amount) + " PV sur la cible."
+                              : "Sort de base : aucun PV retire.", Render::Color::Green);
         }
         else
             fail(cell, "Aucune cible vivante selectionnee.");
@@ -699,13 +701,14 @@ namespace Terminal
         report(std::move(message), Render::Color::Red);
     }
 
-    void GameView::addHit(const Core::Destructible& target, Position position, float lifeBefore, bool sparks)
+    int GameView::addHit(const Core::Destructible& target, Position position, float lifeBefore, bool sparks)
     {
         // Each hit restarts the flash and replaces the pending number on this target.
         std::erase_if(m_hits, [&](const Hit& hit) { return hit.target == &target; });
         const float removed = lifeBefore - target.getLife();
         const int amount = removed > 0.f ? std::max(1, int(std::lround(removed))) : 0;
         m_hits.push_back({&target, position, amount, !target.isAlive(), sparks});
+        return amount;
     }
 
     bool GameView::isFlashing(const Core::Destructible& target) const
