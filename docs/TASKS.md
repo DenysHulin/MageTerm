@@ -479,6 +479,20 @@ intègrent les décisions de conception et les critères de revue.
   espaces et `/tmp` en lecture seule ; aucun dossier résiduel ;
   `terminal_smoke.py` OK. Reste la revue de la PR.
 
+### Audit du 29 décembre 2026 — issue #17 (approuvée le 30 décembre 2026)
+
+- [x] **Le bandeau du sort de base annonce les PV réellement retirés.** Il
+  affichait toujours « -20 PV », même pour un coup fatal limité par les PV
+  restants ou réduit par une résistance. `addHit` renvoie désormais le montant
+  du chiffre d’impact (après résistance, plafonné, arrondi, au moins 1) et le
+  bandeau l’utilise. Sans perte (immunité) : « Sort de base : aucun PV
+  retire. », libellé modifiable par le propriétaire ; aucun monstre du jeu
+  n’a de résistance aux dégâts normaux aujourd’hui. Dégâts simulés inchangés.
+  Tests : `Impact.BannerAnnouncesTheLifeTheArenaNumberShows`,
+  `Impact.ImmuneTargetBannerAnnouncesNoLoss` et coup fatal à -5 PV de la
+  vague 2 dans `terminal_smoke.py`. 212/212 tests CTest Debug. Restent la
+  revue de la PR et l’essai en jeu par le propriétaire.
+
 ## Lecture des bilans datés
 
 Les résultats ci-dessous décrivent les scénarios exécutés à leur date.

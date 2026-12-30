@@ -77,6 +77,8 @@ class Session:
         self.data.clear()
         self.click(37, 8)
         self.wait(b"Vague : 2 | Ennemis : 4")
+        # The killing blow announces the 5 PV actually removed, like the arena number.
+        self.wait(b"Sort de base : -5 PV sur la cible.")
 
         self.triangle()
         self.wait(b"Soutien Eau : 1 monstre(s) gele(s), 1 touche(s).")
