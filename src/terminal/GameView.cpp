@@ -859,28 +859,27 @@ namespace Terminal
                 return;
             }
             // Project simulation centers without cell rounding or sprite separation.
+            // The game decides which candidates are frozen and which take the hit.
             const auto origin = toScreen(Core::Arena::center);
-            std::vector<Core::Destructible*> firstTouches;
-            std::vector<Target> hits;
-            std::vector<const Core::Monster*> frozen;
+            std::vector<const Core::Monster*> candidates;
+            std::vector<Target> inside;
             for (const auto& monster : m_game.getMonsters())
             {
                 const auto x = origin.x + (monster->centerX() - Core::Arena::center.x) * m_viewport.scaleX();
                 const auto y = origin.y + (monster->centerY() - Core::Arena::center.y) * m_viewport.scaleY();
                 if (monster->isAlive() && area->contains({float(x), float(y * m_cellAspect)}))
                 {
-                    // Only a monster that is not already frozen takes the hit.
-                    if (!monster->isSlowed())
-                    {
-                        firstTouches.push_back(monster.get());
-                        hits.push_back({monster.get(), displayedCenter(*monster), monster->getLife()});
-                    }
-                    monster->applyWaterSlow();
-                    frozen.push_back(monster.get());
+                    candidates.push_back(monster.get());
+                    inside.push_back({monster.get(), displayedCenter(*monster), monster->getLife()});
                 }
             }
-            // Free water hit: 10 water damage, no burn, no mana cost.
-            const auto touched = m_game.castAreaSpell(Core::Spell{{10.f, Core::Damage::Water}}, firstTouches);
+            const auto result = m_game.castWaterSupport(candidates);
+            const auto& frozen = result.frozen;
+            const auto touched = result.touched;
+            std::vector<Target> hits;
+            for (const auto* monster : result.firstTouches)
+                hits.push_back(*std::find_if(inside.begin(), inside.end(),
+                    [monster](const Target& target) { return target.entity == monster; }));
             m_progression.onWaveCleared(m_game);
             if (frozen.empty())
             {

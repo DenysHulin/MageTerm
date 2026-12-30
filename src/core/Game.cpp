@@ -216,6 +216,32 @@ namespace Core
         return count;
     }
 
+    Game::WaterSupport Game::castWaterSupport(std::span<const Monster* const> candidates)
+    {
+        ++m_castAttempts;
+        WaterSupport result;
+        if (isLost())
+            return result;
+        // Freeze every candidate before the hit, so a renewal never deals damage.
+        std::vector<Destructible*> firstTouches;
+        for (auto& monster : m_monsters)
+        {
+            if (!monster->isAlive() || std::find(candidates.begin(), candidates.end(), monster.get()) == candidates.end())
+                continue;
+            if (!monster->isSlowed())
+            {
+                firstTouches.push_back(monster.get());
+                result.firstTouches.push_back(monster.get());
+            }
+            monster->applyWaterSlow();
+            result.frozen.push_back(monster.get());
+        }
+        // Free water hit: no burn, no mana cost.
+        result.touched = m_player.castSpell(Spell{{waterSupportDamage, Damage::Water}}, firstTouches);
+        finishCombatStep();
+        return result;
+    }
+
     std::size_t Game::getAliveMonsterCount() const
     {
         return std::count_if(m_monsters.begin(), m_monsters.end(),

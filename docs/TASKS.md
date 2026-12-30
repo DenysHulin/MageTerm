@@ -493,6 +493,22 @@ intègrent les décisions de conception et les critères de revue.
   vague 2 dans `terminal_smoke.py`. 212/212 tests CTest Debug. Restent la
   revue de la PR et l’essai en jeu par le propriétaire.
 
+### Audit du 29 décembre 2026 — issue #18 (approuvée le 30 décembre 2026)
+
+- [x] **Les règles de Soutien Eau sont dans `Game`.** `GameView` construisait
+  le sort à 10 dégâts, choisissait les premières touches et gelait les
+  monstres avant `castAreaSpell`. `Game::castWaterSupport` valide désormais
+  les candidats (possédés, vivants, sans doublon), gèle chacun, applique la
+  touche gratuite aux seuls monstres qui n’étaient pas gelés, finalise le
+  combat et compte une tentative par geste. Il renvoie les monstres gelés,
+  les premières touches et le nombre touché. La vue garde la géométrie du
+  triangle, le refus d’une partie perdue, le tracé, les impacts et les
+  messages. Comportement observable inchangé. Tests : `WaterSupport.*` dans
+  `water_support_tests`, sans FTXUI, et
+  `Water.EachTriangleGestureIsOneAttemptAndALostGameIsRefused` ajouté avant
+  le déplacement. 219/219 tests CTest Debug, `terminal_smoke.py` et
+  `git diff --check` réussis. Reste la revue de la PR.
+
 ## Lecture des bilans datés
 
 Les résultats ci-dessous décrivent les scénarios exécutés à leur date.
