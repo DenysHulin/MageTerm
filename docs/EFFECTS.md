@@ -323,7 +323,7 @@ brûlés à distance 2 ou moins.
 
 Décision du Game Director du 29 décembre 2026 : l’affichage minimal est validé
 — marque sur le monstre, flash et chiffre à chaque pulsation, mort visible
-(§5.3), en orange —, à livrer dans une PR à part après la PR #12. L’étincelle
+(§5.3), en orange —. L’étincelle
 de propagation est une option, hors minimum validé.
 
 - **Marque** : `^` en `Indexed(208)`, alternant avec `Indexed(214)` toutes les
@@ -333,15 +333,21 @@ de propagation est une option, hors minimum validé.
   chaque monstre nouvellement embrasé, en 150 ms, puis flash sur le
   destinataire. La distance étant courte, l’étincelle ne fait qu’une ou deux
   cellules.
-- **Monolithe** : il peut brûler (marque `^` à droite de son sprite), mais il
-  n’est ni source ni cible de propagation.
+- **Monolithe** : il peut brûler (marque `^` à droite de son sprite, sur la
+  ligne du haut), mais il n’est ni source ni cible de propagation.
 
-Aujourd’hui, la brûlure est appliquée côté règles mais n’a aucun affichage : un
-monstre qui brûle a le même aspect qu’un autre, seuls sa barre de vie et la
-ligne « Cible : monstre - X/Y PV » bougent. Le gel ne l’annule pas : les deux
-marques peuvent coexister. Avec l’équilibrage actuel, les monstres des vagues 1
-à 3 meurent sur l’impact et ne brûlent jamais ; seul le monolithe brûle. Pour
-voir un monstre brûler : à partir de la vague 4.
+Livré le 29 décembre 2026 (PR #14) : marque `^` en `Indexed(208)` alternant
+avec `Indexed(214)` toutes les 250 ms selon l’âge de la brûlure, flash `White`
+de 100 ms et chiffre du montant réel à chaque pulsation (`White` sur un
+monstre, `RedLight` sur le monolithe), mort visible sur une pulsation mortelle.
+En 16 couleurs, la marque suit le repli du feu (`YellowLight`). Restent dans
+T18 : l’étincelle de propagation (option), la marque de gel (à valider), la
+limite de deux marques puis `+`.
+
+Le gel n’annule pas la brûlure : les deux marques peuvent coexister. Avec
+l’équilibrage actuel, les monstres des vagues 1 à 3 meurent sur l’impact et ne
+brûlent jamais ; seul le monolithe brûle. Pour voir un monstre brûler : à
+partir de la vague 4.
 
 ### 6.2 Gel
 
@@ -359,7 +365,11 @@ Aujourd’hui, le gel n’a aucun affichage.
 
 - **Position** : à droite de la barre de vie, sur la même ligne ; en mode
   compact, à droite de `[m]` ; pour le monolithe, à droite du sprite.
-- **Nombre** : deux marques au plus par entité ; au-delà, `+`.
+- **Nombre** : deux marques au plus par entité ; au-delà, `+` (pas encore
+  implémentée).
+- **Case occupée** : la marque n’est dessinée que sur une case libre. En mode
+  compact, si un voisin occupe la case, la marque est omise pour cette image
+  (R1).
 - **Couche** : au-dessus de l’entité, sous la sélection.
 
 ### 6.4 Réservations
