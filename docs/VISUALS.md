@@ -7,7 +7,7 @@
 Décisions validées par le Game Director le 28 décembre 2026 :
 
 1. Pas de mage sur le plateau. L’attaque de base ne part d’aucune direction : le
-   trait parti du monolithe est supprimé ; le sort se manifeste par un petit
+   trait parti du monolithe est supprimé ; l’attaque se manifeste par un petit
    effet d’impact sur le monstre touché.
 2. Chaque tentative de sort montre son issue dans l’arène : réussite, réussite
    sans effet, échec, annulation.
@@ -15,8 +15,9 @@ Décisions validées par le Game Director le 28 décembre 2026 :
 Ces deux décisions sont appliquées dans les sections concernées ; le reste du
 document demeure une proposition à valider.
 
-2 janvier 2027 : l’attaque déclenchée au clic est l’« attaque de base » ; elle
-ne fait pas partie du roster des sorts et n’a ni élément ni couleur élémentaire.
+Décision du 2 janvier 2027 : l’attaque déclenchée au clic est l’« attaque de
+base » ; elle ne fait pas partie du roster des sorts et n’a ni élément ni
+couleur élémentaire.
 
 Ce document fixe le cadre commun des effets visuels de MageTerm : ce qui est
 autorisé, ce qui est interdit, quelle couleur signifie quoi, dans quel ordre

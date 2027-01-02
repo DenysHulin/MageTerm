@@ -91,7 +91,7 @@ ni chiffre. Le message « Cercle de feu : aucune cible. » l’annonce.
 
 ## 2. Impact de l’attaque de base
 
-L’attaque de base n’a ni trait ni direction. Il se manifeste uniquement sur le
+L’attaque de base n’a ni trait ni direction. Elle se manifeste uniquement sur le
 monstre touché, au relâchement du clic.
 
 L’attaque de base n’est pas un sort : elle n’a ni élément, ni couleur
