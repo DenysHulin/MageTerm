@@ -277,3 +277,31 @@ TEST(CombatFeedback, NumberMovesAsideRatherThanCoverANeighboursSelection)
         EXPECT_EQ(row(output, {full ? p.x + 1 : p.x - 1, side.y}, 2), "-2");
     }
 }
+
+TEST(CombatFeedback, NumberNearAnArenaEdgeMovesInsideAndStaysWhole)
+{
+    for (const auto size : {sprites, compact})
+    {
+        for (const bool left : {true, false})
+        {
+            SCOPED_TRACE(std::to_string(size.width) + (left ? " left" : " right"));
+            const bool full = size.width == sprites.width;
+            Core::Game game;
+            clearWave(game);
+            Terminal::GameView view{game};
+            render(view, size);
+            const auto arena = view.getArenaBounds();
+            const int edge = left ? arena.position.x + 1 : arena.position.x + arena.size.width - 2;
+            auto& target = spawnAt(game, view, {edge, view.toScreen(game.getMonolithe().getPosition()).y + 5});
+            render(view, size);
+            const auto p = view.monsterToScreen(target.getPosition());
+            ASSERT_EQ(p.x, edge);
+            click(view, p);
+            const auto output = render(view, size);
+            // Centred, "-20" would put one glyph on the arena frame.
+            const int y = full ? p.y - 4 : p.y - 1;
+            EXPECT_EQ(row(output, {left ? edge : edge - 2, y}, 3), "-20");
+            EXPECT_EQ(color(output, {left ? edge - 1 : edge + 1, y}), ftxui::Color::GrayLight);
+        }
+    }
+}

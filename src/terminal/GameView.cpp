@@ -821,13 +821,14 @@ namespace Terminal
             const int low = isMonolithe ? p.y - 2 : m_compact ? p.y - 1 : p.y - 4;
             const Position nominal{p.x - int(text.size() - 1) / 2, hit.age < 0.35f ? low : low - 1};
             const auto color = hit.age >= 0.6f ? Color::GrayDark : isMonolithe ? Color::RedLight : Color::White;
-            // A number never covers a selection or a health bar (R1): it slides
-            // sideways, then up, and is left out of this frame if no spot is free.
+            // A number is shown whole, inside the arena, and never covers a selection
+            // or a health bar (R1): it slides sideways, then up, and is left out of
+            // this frame if no spot fits.
             const auto free = [&](Position start)
             {
                 for (int i = 0; i < int(text.size()); ++i)
                     if (const Position cell{start.x + i, start.y};
-                        contains(inside, cell) && isSelectionOrHealthBar(cell))
+                        !contains(inside, cell) || isSelectionOrHealthBar(cell))
                         return false;
                 return true;
             };
@@ -842,8 +843,7 @@ namespace Terminal
             if (!spot)
                 continue;
             for (std::size_t i = 0; i < text.size(); ++i)
-                if (contains(inside, {spot->x + int(i), spot->y}))
-                    drawChar(screen, {spot->x + int(i), spot->y}, text[i], color);
+                drawChar(screen, {spot->x + int(i), spot->y}, text[i], color);
         }
     }
 
