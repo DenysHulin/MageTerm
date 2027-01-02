@@ -74,7 +74,7 @@ TEST(Impact, SpritesShowFlashSparksAndRisingNumberAtFixedInstants)
     EXPECT_EQ(color(output, {p.x - 1, p.y}), ftxui::Color::White);
     for (const int dx : {-2, 2})
     {
-        EXPECT_EQ(output.PixelAt(p.x + dx, p.y).character, "*");
+        EXPECT_EQ(output.PixelAt(p.x + dx, p.y).character, "+");
         EXPECT_EQ(color(output, {p.x + dx, p.y}), ftxui::Color::White);
     }
     EXPECT_EQ(row(output, {p.x - 1, p.y - 4}, 3), "-20");
@@ -82,7 +82,7 @@ TEST(Impact, SpritesShowFlashSparksAndRisingNumberAtFixedInstants)
 
     f.view.onUpdate(0.1f); // 150 ms
     output = render(f.view, sprites);
-    EXPECT_EQ(color(output, {p.x - 2, p.y - 1}), ftxui::Color::Yellow);
+    EXPECT_EQ(color(output, {p.x - 2, p.y - 1}), ftxui::Color::Red);
     for (const int dx : {-2, 2})
     {
         EXPECT_EQ(output.PixelAt(p.x + dx, p.y).character, ".");
@@ -104,7 +104,7 @@ TEST(Impact, SpritesShowFlashSparksAndRisingNumberAtFixedInstants)
     f.view.onUpdate(0.2f); // 650 ms: fading
     output = render(f.view, sprites);
     EXPECT_EQ(row(output, {p.x - 1, p.y - 5}, 3), "-20");
-    EXPECT_EQ(color(output, {p.x - 1, p.y - 5}), ftxui::Color::GrayLight);
+    EXPECT_EQ(color(output, {p.x - 1, p.y - 5}), ftxui::Color::GrayDark);
 
     f.view.onUpdate(0.1f); // 750 ms: gone
     output = render(f.view, sprites);
@@ -170,7 +170,7 @@ TEST(Impact, KilledTargetFlashesThenFadesAtItsLastPosition)
         EXPECT_EQ(output.PixelAt(glyph.x, glyph.y).character, size.width == sprites.width ? "/" : "m");
         EXPECT_EQ(color(output, glyph), ftxui::Color::White);
         EXPECT_EQ(row(output, {p.x - 1, numberRow}, 3), "-20");
-        expectSparks(output, "*", ftxui::Color::White);
+        expectSparks(output, "+", ftxui::Color::White);
 
         f.view.onUpdate(0.1f); // 150 ms
         output = render(f.view, size);
@@ -203,7 +203,7 @@ TEST(Impact, EmptyCellClickHitsSelectedTargetWherever)
     const auto output = render(f.view, sprites);
     EXPECT_EQ(output.PixelAt(empty.x, empty.y).character, before.PixelAt(empty.x, empty.y).character);
     EXPECT_EQ(color(output, {f.center.x - 2, f.center.y - 1}), ftxui::Color::White);
-    EXPECT_EQ(output.PixelAt(f.center.x - 2, f.center.y).character, "*");
+    EXPECT_EQ(output.PixelAt(f.center.x - 2, f.center.y).character, "+");
     EXPECT_EQ(row(output, {f.center.x - 1, f.center.y - 4}, 3), "-20");
 }
 
@@ -218,7 +218,7 @@ TEST(Impact, RapidClicksRestartFlashAndReplaceNumber)
     f.view.onUpdate(0.05f);
     const auto output = render(f.view, sprites);
     EXPECT_EQ(color(output, {p.x - 2, p.y - 1}), ftxui::Color::White);
-    EXPECT_EQ(output.PixelAt(p.x + 2, p.y).character, "*");
+    EXPECT_EQ(output.PixelAt(p.x + 2, p.y).character, "+");
     EXPECT_EQ(row(output, {p.x - 1, p.y - 4}, 3), "-20");
     EXPECT_EQ(row(output, {p.x - 1, p.y - 5}, 3), "   ");
 }

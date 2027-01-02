@@ -407,8 +407,8 @@ statuts existeront.
 
 L’aperçu d’un sort est dessiné avec son signe, dans la couleur de son élément.
 Pour une fusion, il alterne les signes des composants. L’attaque de base n’est
-pas un sort : elle n’a pas d’aperçu au grimoire. Aujourd’hui, il est jaune pour
-tous les sorts, comme la sélection.
+pas un sort : elle n’a pas d’aperçu au grimoire. Aujourd’hui (PR #31), l’aperçu
+est encore dessiné en `*`, dans la couleur de l’élément.
 
 ## 8. Lexique des glyphes
 
