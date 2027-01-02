@@ -4,9 +4,16 @@
 
 namespace Terminal
 {
-    void EffectLayer::add(Plane plane, float duration, Draw draw)
+    void EffectLayer::add(Plane plane, float duration, Draw draw, const void* owner)
     {
-        m_effects.push_back({plane, duration, std::move(draw)});
+        remove(owner);
+        m_effects.push_back({plane, duration, std::move(draw), owner});
+    }
+
+    void EffectLayer::remove(const void* owner)
+    {
+        if (owner)
+            std::erase_if(m_effects, [owner](const Effect& effect) { return effect.owner == owner; });
     }
 
     void EffectLayer::advance(float deltaTime)

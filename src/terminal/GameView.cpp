@@ -24,6 +24,7 @@ namespace Terminal
         constexpr float flashDuration = 0.1f;
         constexpr float hitDuration = 0.7f;
         constexpr float deathDuration = 0.4f;
+        constexpr float sparksDuration = 2.f * flashDuration;
         // docs/EFFECTS.md 5.5: the end-of-game panel waits 600 ms after a hit destroys the monolith.
         constexpr float destructionDuration = 0.6f;
         // Owner decision: a successful fire circle is orange so it never reads as a red failure.
@@ -464,7 +465,6 @@ namespace Terminal
         }
         const auto monolithePosition = toScreen(monolithe.getPosition());
         m_effects.draw(screen, Plane::Point);
-        renderHits(screen, false);
         drawSprite(screen, {monolithePosition.x - 2, monolithePosition.y - 1}, monolitheSprite,
                    isFlashing(monolithe) ? Color::White : !monolithe.isAlive() ? Color::GrayDark : Color::Cyan);
         if (!m_compact)
@@ -498,7 +498,7 @@ namespace Terminal
         }
         renderStatuses(screen);
         m_effects.draw(screen, Plane::Status);
-        renderHits(screen, true);
+        renderNumbers(screen);
         m_effects.draw(screen, Plane::Number);
 
         const auto drawTrace = [&](const Input::Drawing& drawing, char glyph, Color color)
@@ -714,10 +714,19 @@ namespace Terminal
         std::erase_if(m_hits, [&](const Hit& hit) { return hit.target == &target; });
         const float removed = lifeBefore - target.getLife();
         const int amount = removed > 0.f ? std::max(1, int(std::lround(removed))) : 0;
-        m_hits.push_back({&target, position, amount, !target.isAlive(), sparks});
-        if (!target.isAlive() && &target != &m_game.getMonolithe())
-            m_effects.add(Plane::Point, deathDuration, [this, position](ftxui::Screen& screen, float age)
-                { drawDeath(screen, position, age); });
+        m_hits.push_back({&target, position, amount, !target.isAlive()});
+        // One point effect per hit keeps death and sparks in impact order.
+        const bool dies = !target.isAlive() && &target != &m_game.getMonolithe();
+        m_effects.remove(&target);
+        if (dies || sparks)
+            m_effects.add(Plane::Point, dies ? deathDuration : sparksDuration,
+                [this, &target, position, dies, sparks](ftxui::Screen& screen, float age)
+                {
+                    if (dies)
+                        drawDeath(screen, position, age);
+                    if (sparks && age < sparksDuration)
+                        drawSparks(screen, target, position, age);
+                }, &target);
         return amount;
     }
 
@@ -734,7 +743,7 @@ namespace Terminal
             { return hit.target == monolithe && hit.killed && hit.age < destructionDuration; });
     }
 
-    void GameView::renderHits(ftxui::Screen& screen, bool numbers)
+    void GameView::renderNumbers(ftxui::Screen& screen)
     {
         using namespace Render;
         const auto arena = m_viewport.bounds();
@@ -751,28 +760,35 @@ namespace Terminal
                 if (monster.get() == hit.target && monster->isAlive())
                     hit.position = displayedCenter(*monster);
             const auto p = hit.position;
-            if (numbers)
-            {
-                if (hit.amount == 0)
-                    continue;
-                const auto text = "-" + std::to_string(hit.amount);
-                const int low = isMonolithe ? p.y - 2 : m_compact ? p.y - 1 : p.y - 4;
-                const Position start{p.x - int(text.size() - 1) / 2, hit.age < 0.35f ? low : low - 1};
-                const auto color = hit.age >= 0.6f ? Color::GrayDark : isMonolithe ? Color::RedLight : Color::White;
-                for (std::size_t i = 0; i < text.size(); ++i)
-                    if (contains(inside, {start.x + int(i), start.y}))
-                        drawChar(screen, {start.x + int(i), start.y}, text[i], color);
+            if (hit.amount == 0)
                 continue;
-            }
-            // Sparks sit in the blank cells beside the sprite eyes, inside the selection frame.
-            if (hit.sparks && !m_compact && !isMonolithe && hit.age < 2.f * flashDuration)
-            {
-                const bool lit = hit.age < flashDuration;
-                for (const int dx : {-2, 2})
-                    if (contains(inside, {p.x + dx, p.y})) // Never over the arena frame.
-                        drawChar(screen, {p.x + dx, p.y}, lit ? '+' : '.', lit ? Color::White : Color::GrayDark);
-            }
+            const auto text = "-" + std::to_string(hit.amount);
+            const int low = isMonolithe ? p.y - 2 : m_compact ? p.y - 1 : p.y - 4;
+            const Position start{p.x - int(text.size() - 1) / 2, hit.age < 0.35f ? low : low - 1};
+            const auto color = hit.age >= 0.6f ? Color::GrayDark : isMonolithe ? Color::RedLight : Color::White;
+            for (std::size_t i = 0; i < text.size(); ++i)
+                if (contains(inside, {start.x + int(i), start.y}))
+                    drawChar(screen, {start.x + int(i), start.y}, text[i], color);
         }
+    }
+
+    void GameView::drawSparks(ftxui::Screen& screen, const Core::Destructible& target, Position p, float age) const
+    {
+        using namespace Render;
+        if (m_compact || &target == &m_game.getMonolithe())
+            return;
+        // Follow a living target; a dead one keeps its last displayed position.
+        for (const auto& monster : m_game.getMonsters())
+            if (monster.get() == &target && monster->isAlive())
+                p = displayedCenter(*monster);
+        const auto arena = m_viewport.bounds();
+        const Rect inside{{arena.position.x + 1, arena.position.y + 1},
+                          {arena.size.width - 2, arena.size.height - 2}};
+        // Sparks sit in the blank cells beside the sprite eyes, inside the selection frame.
+        const bool lit = age < flashDuration;
+        for (const int dx : {-2, 2})
+            if (contains(inside, {p.x + dx, p.y})) // Never over the arena frame.
+                drawChar(screen, {p.x + dx, p.y}, lit ? '+' : '.', lit ? Color::White : Color::GrayDark);
     }
 
     void GameView::drawDeath(ftxui::Screen& screen, Position p, float age) const

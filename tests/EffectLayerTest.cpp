@@ -74,6 +74,14 @@ TEST(EffectLayer, DrawsOnlyTheRequestedPlaneAndTheNewestEffectWins)
     auto output = blank({1, 1});
     effects.draw(output, Terminal::Plane::Point);
     EXPECT_EQ(output.PixelAt(0, 0).character, "b");
+    // An owner's new effect replaces its previous one.
+    const int owner = 0;
+    effects.add(Terminal::Plane::Point, 1.f, glyph('c'), &owner);
+    effects.add(Terminal::Plane::Point, 1.f, glyph('d'), &owner);
+    effects.remove(&owner);
+    output = blank({1, 1});
+    effects.draw(output, Terminal::Plane::Point);
+    EXPECT_EQ(output.PixelAt(0, 0).character, "b");
     effects.clear();
     output = blank({1, 1});
     effects.draw(output, Terminal::Plane::Point);
@@ -126,4 +134,35 @@ TEST(EffectLayer, DeathShowsItsPhasesUnderASelectionFrameAndAHealthBar)
                 EXPECT_EQ(output.PixelAt(x, y).foreground_color, ftxui::Color(ftxui::Color::Yellow))
                     << milliseconds << ": " << x << "," << y;
     }
+}
+
+TEST(EffectLayer, LaterDeathIsDrawnOverTheSparksOfAnEarlierOne)
+{
+    constexpr Size size{120, 40};
+    Core::Game game;
+    Terminal::GameView view{game};
+    render(view, size);
+    // Kills a newcomer displayed at the requested cell.
+    const auto killAt = [&](Position cell)
+    {
+        const auto monolithe = game.getMonolithe().getPosition();
+        const auto center = view.toScreen(monolithe);
+        const auto scale = view.toScreen({monolithe.x + 100, monolithe.y + 100});
+        const auto world = [](int cells, int perHundred) { return int(std::lround(cells * 100.f / perHundred)); };
+        auto& monster = game.spawnMonster({monolithe.x + world(cell.x - center.x, scale.x - center.x),
+                                           monolithe.y + world(cell.y - center.y, scale.y - center.y)});
+        monster.onTakingDamage({50.f, Core::Damage::Normal});
+        render(view, size);
+        const auto shown = view.monsterToScreen(monster.getPosition());
+        EXPECT_EQ(shown.x, cell.x);
+        EXPECT_EQ(shown.y, cell.y);
+        click(view, shown);
+        EXPECT_FALSE(monster.isAlive());
+    };
+    killAt({70, 15});
+    view.onUpdate(0.05f);
+    killAt({71, 15});
+    const auto output = render(view, size);
+    // (72,15) holds the first spark and the second monster's right eye.
+    EXPECT_EQ(output.PixelAt(72, 15).character, "o");
 }
