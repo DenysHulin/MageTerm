@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 #include <span>
+#include <vector>
 
 namespace Input
 {
@@ -19,6 +20,45 @@ namespace Input
         {
             const double x = double(a.x) - b.x, y = double(a.y) - b.y;
             return x * x + y * y;
+        }
+
+        // True when four points of the ink enclose clearly more than three do:
+        // a truncated tip or another fourth side. Both maxima are taken on the
+        // convex hull.
+        bool hasFourthCorner(std::span<const Point> ink)
+        {
+            std::vector<Point> points(ink.begin(), ink.end()), hull;
+            std::ranges::sort(points, [](Point p, Point q) {
+                return p.x < q.x || (p.x == q.x && p.y < q.y);
+            });
+            for (int chain = 0; chain < 2; ++chain) // Lower, then upper.
+            {
+                const auto start = hull.size();
+                for (auto p : points)
+                {
+                    while (hull.size() >= start + 2 &&
+                           cross(hull[hull.size() - 2], hull.back(), p) <= 0)
+                        hull.pop_back();
+                    hull.push_back(p);
+                }
+                hull.pop_back(); // It starts the other chain.
+                std::ranges::reverse(points);
+            }
+            double three = 0, four = 0;
+            for (std::size_t i = 0; i < hull.size(); ++i)
+                for (std::size_t j = i + 2; j < hull.size(); ++j)
+                {
+                    // Farthest point on each side of the diagonal i-j.
+                    double left = 0, right = 0;
+                    for (std::size_t k = 0; k < hull.size(); ++k)
+                    {
+                        auto& side = k > i && k < j ? left : right;
+                        side = std::max(side, std::abs(cross(hull[i], hull[j], hull[k])));
+                    }
+                    three = std::max({three, left, right});
+                    four = std::max(four, left + right);
+                }
+            return four > 1.11 * three;
         }
     }
 
@@ -64,7 +104,7 @@ namespace Input
         // the original endpoints, before considering the wraparound edge.
         constexpr double edgeTolerance = 0.08; // Fraction of the longest side.
         // A straight side drawn cell by cell deviates by at most half a cell
-        // diagonal; a distinct fourth side, even short, deviates further.
+        // diagonal. A fourth side about that short can still fit under it.
         const double staircase = diagonal / 4.;
         std::array corners{a, b, c};
         std::ranges::sort(corners);
@@ -84,10 +124,11 @@ namespace Input
                         sideFits(1, *corners[1], *corners[2]) &&
                         sideFits(2, *corners[2], *corners[0]);
         // The corners are quantized too, which tilts both adjacent sides: also
-        // try each one moved by 0.35 cell. Half a cell would accept a closed
-        // four-sided shape. Slivers (height under 25% of the longest side) keep
-        // the strict corners: they look like lines.
-        if (!straight && quantized && 4. * std::abs(cross(*a, *b, *c)) >= longest)
+        // try each one moved by 0.35 cell. Slivers (height under 25% of the longest side) keep
+        // the strict corners: they look like lines. Neither does ink with a
+        // fourth corner, which the move would absorb.
+        if (!straight && quantized && 4. * std::abs(cross(*a, *b, *c)) >= longest &&
+            !hasFourthCorner(vertices))
         {
             std::array<std::array<Point, 9>, 3> nudged;
             for (int i = 0; i < 3; ++i)

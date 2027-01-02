@@ -820,14 +820,21 @@ namespace
         return {stroke};
     }
 
-    // Accepted drawings out of 144: 3 sizes, 12 orientations, 4 sub-cell offsets.
-    int acceptedTriangles(const std::vector<Input::Point>& unit)
+    // The full catalog, fed with cells twice as tall as wide.
+    Input::SymbolInputHelper terminalHelper()
     {
         Input::SymbolInputHelper helper;
         for (const auto& symbol : Core::prototypeCatalog().symbols())
             for (const auto& example : symbol.examples)
                 helper.addSymbol(symbol.id, example);
         helper.setInputCell({1.f, 2.f});
+        return helper;
+    }
+
+    // Accepted drawings out of 144: 3 sizes, 12 orientations, 4 sub-cell offsets.
+    int acceptedTriangles(const std::vector<Input::Point>& unit)
+    {
+        const auto helper = terminalHelper();
         int accepted = 0;
         for (float size : {14.f, 18.f, 24.f})
             for (int turn = 0; turn < 12; ++turn)
@@ -861,7 +868,7 @@ TEST(Water, CellQuantizedTrianglesAreRecognizedInAnyOrientation)
 {
     // Owner report: exact hand-drawn triangles were refused once snapped to
     // cells, because the snapped corners tilt both adjacent sides.
-    EXPECT_GE(acceptedTriangles(regularPolygon(3)), 124); // 62 with strict corners.
+    EXPECT_GE(acceptedTriangles(regularPolygon(3)), 100); // 62 with strict corners.
 }
 
 TEST(Water, CellQuantizedCirclesSquaresLinesAndScribblesStayRejected)
@@ -876,4 +883,20 @@ TEST(Water, CellQuantizedCirclesSquaresLinesAndScribblesStayRejected)
     EXPECT_EQ(acceptedTriangles({{-.5f, 0}, {.5f, 0}, {-.5f, 0}}), 0);
     EXPECT_EQ(acceptedTriangles({{-.5f, -.3f}, {.4f, -.1f}, {-.3f, .1f}, {.5f, .3f},
                                  {-.1f, -.4f}, {.1f, .5f}, {-.5f, -.3f}}), 0);
+}
+
+TEST(Water, CellQuantizedTruncatedTipsAreNotAbsorbedByTheCornerMove)
+{
+    // Review of PR #34: the short side is 20% of the base, two columns wide.
+    const auto helper = terminalHelper();
+    for (int i = 0; i < 22; ++i)
+        for (int j = 0; j < 22; ++j)
+        {
+            const float x = i / 22.f, y = j / 11.f;
+            const auto match = helper.recognize(quantizedStroke(
+                {{40 + x, 16 + y}, {50 + x, 16 + y}, {46 + x, 24 + y}, {44 + x, 24 + y}, {40 + x, 16 + y}}));
+            ASSERT_FALSE(match && match->name == "triangle") << i << ',' << j;
+        }
+    // Other sizes and orientations: no more than the strict corners accepted.
+    EXPECT_LE(acceptedTriangles({{-.5f, -.35f}, {.5f, -.35f}, {.1f, .35f}, {-.1f, .35f}, {-.5f, -.35f}}), 2);
 }

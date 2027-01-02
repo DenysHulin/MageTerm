@@ -65,12 +65,16 @@ conservées lors de ces opérations.
 (`Terminal::GameView` passe 1 × rapport des cellules). Un triangle qui se
 termine dans une cellule voisine du départ, diagonale comprise, reste alors
 fermé, même si une cellule dépasse 10 % de son plus grand côté ; l’écart est
-mesuré par axe, donc deux colonnes restent ouvertes. Les côtés tolèrent une
-demi-diagonale de cellule (l’escalier d’un trait droit) en plus des 8 %, ce
-qui n’absorbe pas un quatrième côté. Les coins relevés étant eux aussi arrondis,
-ce contrôle essaie en plus chaque coin déplacé de 0,35 cellule, sauf pour un
-triangle haut de moins de 25 % de son plus grand côté. Un triangle haut d’au plus une diagonale
-de cellule reste refusé. La valeur par défaut, nulle, garde les seules
+mesuré par axe, donc deux colonnes restent ouvertes. L’écart toléré entre
+le tracé et chaque côté est la plus grande de deux valeurs : 8 % du plus grand
+côté, ou une demi-diagonale de cellule (l’escalier d’un trait droit). Ces
+tolérances n’excluent pas toujours un quatrième côté court, proche de la taille
+d’une cellule. Les coins relevés étant eux aussi arrondis, un tracé refusé par
+ce contrôle est réessayé avec chaque coin déplacé de 0,35 cellule. Ce second
+essai n’a pas lieu si le triangle est haut de moins de 25 % de son plus grand
+côté, ni si quatre points du tracé enferment une aire supérieure de plus de
+11 % à celle que trois points peuvent enfermer (quatrième coin). Un triangle
+haut d’au plus une diagonale de cellule reste refusé. La valeur par défaut, nulle, garde les seules
 tolérances relatives.
 
 Les références sont des polylignes, sans segment entre deux traits. Plusieurs
