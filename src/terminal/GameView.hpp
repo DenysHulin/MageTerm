@@ -115,13 +115,17 @@ namespace Terminal
                 float age = 0.f;
             };
             std::vector<Hit> m_hits;
+            // Two glyphs beside a hit target: the base attack's + or a spell's sign.
+            struct Marker { char glyph; ftxui::Color color; };
             EffectLayer m_effects;
             void drawDeath(ftxui::Screen& screen, Position position, float age) const;
-            void drawSparks(ftxui::Screen& screen, const Core::Destructible& target, Position position, float age) const;
+            void drawMarkers(ftxui::Screen& screen, const Core::Destructible& target, Position position,
+                             const Marker& marker, float age) const;
             // Returns the life this hit removed, rounded like the arena number. A click
-            // is the player's base attack: it adds sparks and is never rate limited.
-            int addHit(const Core::Destructible& target, Position position, float lifeBefore, bool click);
-            void showMonolitheDamage();
+            // is the player's base attack: it adds + markers and is never rate limited.
+            int addHit(const Core::Destructible& target, Position position, float lifeBefore, bool click,
+                       std::optional<Marker> sign = std::nullopt);
+            void showMonolitheDamage(std::optional<Marker> sign = std::nullopt);
             [[nodiscard]] bool isSelectionOrHealthBar(Position cell) const;
             float m_monolitheLife; // Last monolith life shown.
             void renderNumbers(ftxui::Screen& screen);

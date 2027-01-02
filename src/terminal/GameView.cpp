@@ -21,10 +21,13 @@ namespace Terminal
         constexpr std::array<std::string_view, 3> monolitheSprite{
             R"( /\ )", "[##]", "[##]"
         };
+        constexpr std::array<std::string_view, 3> destroyedMonolitheSprite{
+            R"( /\ )", "[xx]", "[xx]"
+        };
         constexpr float flashDuration = 0.1f;
         constexpr float hitDuration = 0.7f;
         constexpr float deathDuration = 0.4f;
-        constexpr float sparksDuration = 2.f * flashDuration;
+        constexpr float markerDuration = 2.f * flashDuration;
         // docs/EFFECTS.md 5: one flash, number and frame alert per entity in this
         // span; only the player's base attack clicks are not limited.
         constexpr float hitCooldown = 0.5f;
@@ -470,7 +473,9 @@ namespace Terminal
         }
         const auto monolithePosition = toScreen(monolithe.getPosition());
         m_effects.draw(screen, Plane::Point);
-        drawSprite(screen, {monolithePosition.x - 2, monolithePosition.y - 1}, monolitheSprite,
+        // docs/EFFECTS.md 5.5: a destroyed monolith turns its # into x after the flash.
+        drawSprite(screen, {monolithePosition.x - 2, monolithePosition.y - 1},
+                   monolithe.isAlive() || isFlashing(monolithe) ? monolitheSprite : destroyedMonolitheSprite,
                    isFlashing(monolithe) ? Color::White : !monolithe.isAlive() ? Color::GrayDark : Color::Cyan);
         if (!m_compact)
             drawText(screen, {monolithePosition.x - 4, monolithePosition.y + 2}, "MONOLITHE");
@@ -713,7 +718,8 @@ namespace Terminal
         report(std::move(message), Render::Color::Red);
     }
 
-    int GameView::addHit(const Core::Destructible& target, Position position, float lifeBefore, bool click)
+    int GameView::addHit(const Core::Destructible& target, Position position, float lifeBefore, bool click,
+                         std::optional<Marker> sign)
     {
         const float removed = std::max(0.f, lifeBefore - target.getLife());
         const auto rounded = [](float life) { return life > 0.f ? std::max(1, int(std::lround(life))) : 0; };
@@ -726,9 +732,25 @@ namespace Terminal
         // Too soon for another flash and number: the shown number takes the life
         // removed since it appeared. A killing hit always restarts, so that the
         // death and the destruction play in full.
+        const auto marker = click ? std::optional{Marker{'+', Render::Color::White}} : sign;
+        const bool dies = killed && !isMonolithe;
+        // One point effect per hit keeps death and markers in impact order.
+        const auto addPointEffect = [&]
+        {
+            if (dies || marker)
+                m_effects.add(Plane::Point, dies ? deathDuration : markerDuration,
+                    [this, &target, position, dies, marker](ftxui::Screen& screen, float age)
+                    {
+                        if (dies)
+                            drawDeath(screen, position, age);
+                        if (marker && age < markerDuration)
+                            drawMarkers(screen, target, position, *marker, age);
+                    }, &target);
+        };
         if (recent && !click && !killed)
         {
             previous->removed = total;
+            addPointEffect(); // A spell still shows its sign.
             return rounded(removed);
         }
         if (previous != m_hits.end())
@@ -737,27 +759,17 @@ namespace Terminal
         if (isMonolithe && !recent)
             m_effects.add(Plane::Zone, alertDuration, [this](ftxui::Screen& screen, float)
                 { Render::drawRect(screen, m_viewport.bounds(), Render::Color::RedLight); });
-        // One point effect per hit keeps death and sparks in impact order.
-        const bool dies = killed && !isMonolithe;
-        if (dies || click)
-            m_effects.add(Plane::Point, dies ? deathDuration : sparksDuration,
-                [this, &target, position, dies, click](ftxui::Screen& screen, float age)
-                {
-                    if (dies)
-                        drawDeath(screen, position, age);
-                    if (click && age < sparksDuration)
-                        drawSparks(screen, target, position, age);
-                }, &target);
+        addPointEffect();
         return rounded(removed);
     }
 
-    void GameView::showMonolitheDamage()
+    void GameView::showMonolitheDamage(std::optional<Marker> sign)
     {
         // Monster attacks, burn pulses and area spells all show through here.
         const auto& monolithe = m_game.getMonolithe();
         const float before = std::exchange(m_monolitheLife, monolithe.getLife());
         if (monolithe.getLife() < before)
-            addHit(monolithe, toScreen(monolithe.getPosition()), before, false);
+            addHit(monolithe, toScreen(monolithe.getPosition()), before, false, sign);
     }
 
     bool GameView::isSelectionOrHealthBar(Position cell) const
@@ -847,10 +859,11 @@ namespace Terminal
         }
     }
 
-    void GameView::drawSparks(ftxui::Screen& screen, const Core::Destructible& target, Position p, float age) const
+    void GameView::drawMarkers(ftxui::Screen& screen, const Core::Destructible& target, Position p,
+                               const Marker& marker, float age) const
     {
         using namespace Render;
-        if (m_compact || &target == &m_game.getMonolithe())
+        if (m_compact)
             return;
         // Follow a living target; a dead one keeps its last displayed position.
         for (const auto& monster : m_game.getMonsters())
@@ -859,11 +872,12 @@ namespace Terminal
         const auto arena = m_viewport.bounds();
         const Rect inside{{arena.position.x + 1, arena.position.y + 1},
                           {arena.size.width - 2, arena.size.height - 2}};
-        // Sparks sit in the blank cells beside the sprite eyes, inside the selection frame.
+        // Markers sit two cells aside: beside a monster's eyes, inside its selection
+        // frame. Drawn under the entities, the monolith sprite covers its left one.
         const bool lit = age < flashDuration;
         for (const int dx : {-2, 2})
             if (contains(inside, {p.x + dx, p.y})) // Never over the arena frame.
-                drawChar(screen, {p.x + dx, p.y}, lit ? '+' : '.', lit ? Color::White : Color::GrayDark);
+                drawChar(screen, {p.x + dx, p.y}, lit ? marker.glyph : '.', lit ? marker.color : Color::GrayDark);
     }
 
     void GameView::drawDeath(ftxui::Screen& screen, Position p, float age) const
@@ -939,10 +953,10 @@ namespace Terminal
         }
         // Records life before an area cast so each hit target gets a flash and its real number.
         struct Target { Core::Destructible* entity; Position position; float life; };
-        const auto showHits = [&](const std::vector<Target>& targets)
+        const auto showHits = [&](const std::vector<Target>& targets, const Marker& sign)
         {
             for (const auto& target : targets)
-                addHit(*target.entity, target.position, target.life, false);
+                addHit(*target.entity, target.position, target.life, false, sign);
         };
         if (m_lastRecognition->match->name == "triangle" && m_catalog.findSpell("water.triangle"))
         {
@@ -987,7 +1001,7 @@ namespace Terminal
                 return;
             }
             if (touched > 0)
-                showHits(hits);
+                showHits(hits, {'o', Color::BlueLight});
             const auto frozenAlive = std::count_if(frozen.begin(), frozen.end(),
                 [](const Core::Monster* monster) { return monster->isAlive(); });
             m_trace = Trace{drawing, '*', Color::BlueLight, 1.2f, 1.2f};
@@ -1017,6 +1031,8 @@ namespace Terminal
         }
         std::vector<Core::Destructible*> targets;
         std::vector<Target> hits;
+        std::optional<Marker> monolitheSign;
+        const Marker fireSign{'^', fireColor};
         for (const auto& monster : m_game.getMonsters())
         {
             const auto position = displayedCenter(*monster);
@@ -1031,10 +1047,11 @@ namespace Terminal
         if (area->contains({float(center.x), float(center.y) * m_cellAspect}))
         {
             targets.push_back(&monolithe);
+            monolitheSign = fireSign;
         }
         const auto spell = definition.circleDamage->makeSpell(m_lastRecognition->drawingDuration);
         const auto count = m_game.castAreaSpell(spell, targets);
-        showMonolitheDamage();
+        showMonolitheDamage(monolitheSign);
         m_progression.onWaveCleared(m_game);
         Input::Stroke ring;
         for (int i = 0; i <= 64; ++i)
@@ -1049,7 +1066,7 @@ namespace Terminal
             report(definition.label + " : aucune cible.", Color::Yellow);
             return;
         }
-        showHits(hits);
+        showHits(hits, fireSign);
         m_trace = Trace{{ring}, '*', fireColor, 1.2f, 1.2f, 0.f, area, fireFlicker};
         report(definition.label + " : " + std::to_string(count) + (count == 1 ? " cible." : " cibles."), Color::Green);
     }

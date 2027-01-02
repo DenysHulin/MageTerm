@@ -6,9 +6,12 @@
 
 #include <ftxui/component/mouse.hpp>
 #include <ftxui/screen/screen.hpp>
+#include <ftxui/screen/terminal.hpp>
 #include <gtest/gtest.h>
 #include <cmath>
+#include <numbers>
 #include <string>
+#include <vector>
 
 namespace
 {
@@ -45,6 +48,62 @@ namespace
     ftxui::Color color(const ftxui::Screen& output, Position p)
     {
         return output.PixelAt(p.x, p.y).foreground_color;
+    }
+
+    struct PaletteGuard
+    {
+        ftxui::Terminal::Color previous = ftxui::Terminal::ColorSupport();
+        PaletteGuard() { ftxui::Terminal::SetColorSupport(ftxui::Terminal::Color::Palette256); }
+        ~PaletteGuard() { ftxui::Terminal::SetColorSupport(previous); }
+    };
+
+    // Holds the left button along the cells, releases, then lets recognition happen.
+    void gesture(Terminal::GameView& view, const std::vector<Position>& cells)
+    {
+        static std::chrono::milliseconds time{0}; // Gestures never share an instant.
+        const Input::LeftGestureInput::TimePoint start{};
+        ftxui::Mouse event;
+        event.button = ftxui::Mouse::Left;
+        event.motion = ftxui::Mouse::Pressed;
+        for (const auto cell : cells)
+        {
+            event.x = cell.x;
+            event.y = cell.y;
+            view.onMouse(event, start + (time += std::chrono::milliseconds{1}));
+        }
+        event.motion = ftxui::Mouse::Released;
+        view.onMouse(event, start + time);
+        time += std::chrono::milliseconds{500};
+        view.onUpdate(0.f, start + time);
+        ASSERT_TRUE(view.getLastRecognition());
+        ASSERT_TRUE(view.getLastRecognition()->match);
+    }
+
+    void circle(Terminal::GameView& view, Position center, int radius)
+    {
+        std::vector<Position> cells;
+        for (int i = 0; i <= 64; ++i)
+        {
+            const float angle = 2.f * std::numbers::pi_v<float> * i / 64.f;
+            cells.push_back({center.x + int(std::lround(radius * std::cos(angle))),
+                             center.y + int(std::lround(radius * std::sin(angle) / 2.f))});
+        }
+        gesture(view, cells);
+    }
+
+    void triangle(Terminal::GameView& view, Position center)
+    {
+        const Position left{center.x - 9, center.y + 4};
+        gesture(view, {left, {center.x, center.y - 5}, {center.x + 9, center.y + 4}, left});
+    }
+
+    // The sign beside a hit target at a fixed instant after the impact.
+    void expectSign(const ftxui::Screen& output, Position cell, int ms, const std::string& sign, ftxui::Color element)
+    {
+        SCOPED_TRACE(std::to_string(cell.x) + "," + std::to_string(cell.y));
+        EXPECT_EQ(output.PixelAt(cell.x, cell.y).character, ms < 100 ? sign : ms < 200 ? "." : " ");
+        if (ms < 200)
+            EXPECT_EQ(color(output, cell), ms < 100 ? element : ftxui::Color(ftxui::Color::GrayDark));
     }
 
     // Removes the first wave so that only the test's monsters take up room.
@@ -303,5 +362,143 @@ TEST(CombatFeedback, NumberNearAnArenaEdgeMovesInsideAndStaysWhole)
             EXPECT_EQ(row(output, {left ? edge : edge - 2, y}, 3), "-20");
             EXPECT_EQ(color(output, {left ? edge - 1 : edge + 1, y}), ftxui::Color::GrayLight);
         }
+    }
+}
+
+TEST(CombatFeedback, FireCircleShowsItsSignBesideEachTargetWithinTheSelectionAndBar)
+{
+    PaletteGuard guard;
+    Core::Game game;
+    clearWave(game);
+    Terminal::GameView view{game};
+    render(view, sprites);
+    const auto c = view.toScreen(game.getMonolithe().getPosition());
+    auto& target = spawnAt(game, view, {c.x + 18, c.y});
+    render(view, sprites);
+    const auto p = view.monsterToScreen(target.getPosition());
+    game.selectMonster(&target);
+
+    circle(view, p, 8);
+    ASSERT_LT(target.getLife(), 60.f);
+    ASSERT_TRUE(target.isAlive());
+    int elapsed = 0;
+    for (const int ms : {0, 99, 100, 199, 200})
+    {
+        SCOPED_TRACE(ms);
+        view.onUpdate((ms - elapsed) / 1000.f);
+        elapsed = ms;
+        const auto output = render(view, sprites);
+        for (const int dx : {-2, 2})
+            expectSign(output, {p.x + dx, p.y}, ms, "^", ftxui::Color::Palette256(208));
+        for (const int x : {p.x - 3, p.x + 3})
+            EXPECT_EQ(color(output, {x, p.y}), ftxui::Color::Yellow);
+        EXPECT_EQ(output.PixelAt(p.x - 2, p.y - 3).background_color, ftxui::Color(ftxui::Color::Green));
+    }
+}
+
+TEST(CombatFeedback, FireCircleShowsItsSignBesideTheMonolithAndOverADyingMonster)
+{
+    PaletteGuard guard;
+    Core::Game game;
+    clearWave(game);
+    Terminal::GameView view{game};
+    render(view, sprites);
+    const auto c = view.toScreen(game.getMonolithe().getPosition());
+    auto& weak = spawnAt(game, view, {c.x + 12, c.y});
+    weak.onTakingDamage({50.f, Core::Damage::Normal});
+    render(view, sprites);
+    const auto p = view.monsterToScreen(weak.getPosition());
+
+    circle(view, {c.x + 6, c.y}, 12);
+    ASSERT_FALSE(weak.isAlive());
+    ASSERT_LT(game.getMonolithe().getLife(), 100.f);
+    const auto output = render(view, sprites);
+    // The monolith sprite covers its left sign.
+    expectSign(output, {c.x + 2, c.y}, 0, "^", ftxui::Color::Palette256(208));
+    EXPECT_EQ(row(output, {c.x - 2, c.y}, 4), "[##]");
+    for (const int dx : {-2, 2})
+        expectSign(output, {p.x + dx, p.y}, 0, "^", ftxui::Color::Palette256(208));
+}
+
+TEST(CombatFeedback, WaterTriangleShowsItsSignOnFirstTouchOnly)
+{
+    Core::Game game;
+    Terminal::GameView view{game};
+    render(view, sprites);
+    clearWave(game);
+    game.onUpdate(.01f);
+    view.onUpdate(0.f); // The first cleared wave grants Water Support.
+    game.onUpdate(Core::Game::waveDelay);
+    clearWave(game);
+    render(view, sprites);
+    const auto c = view.toScreen(game.getMonolithe().getPosition());
+    auto& target = spawnAt(game, view, {c.x + 18, c.y});
+    render(view, sprites);
+    const auto p = view.monsterToScreen(target.getPosition());
+
+    triangle(view, p);
+    ASSERT_FLOAT_EQ(target.getLife(), 50.f);
+    int elapsed = 0;
+    for (const int ms : {0, 99, 100, 199, 200})
+    {
+        SCOPED_TRACE(ms);
+        view.onUpdate((ms - elapsed) / 1000.f);
+        elapsed = ms;
+        const auto output = render(view, sprites);
+        for (const int dx : {-2, 2})
+            expectSign(output, {p.x + dx, p.y}, ms, "o", ftxui::Color::BlueLight);
+    }
+    view.onUpdate(.4f);
+    triangle(view, p); // Still frozen: renewed, no damage, no sign.
+    ASSERT_FLOAT_EQ(target.getLife(), 50.f);
+    const auto output = render(view, sprites);
+    for (const int dx : {-2, 2})
+        EXPECT_EQ(output.PixelAt(p.x + dx, p.y).character, " ");
+}
+
+TEST(CombatFeedback, CompactModeShowsNoSign)
+{
+    Core::Game game;
+    clearWave(game);
+    Terminal::GameView view{game};
+    render(view, compact);
+    const auto c = view.toScreen(game.getMonolithe().getPosition());
+    auto& target = spawnAt(game, view, {c.x + 8, c.y});
+    render(view, compact);
+    const auto p = view.monsterToScreen(target.getPosition());
+    circle(view, p, 6);
+    ASSERT_LT(target.getLife(), 60.f);
+    const auto output = render(view, compact);
+    // On the right of [m], ^ is the burn mark (6.3), not an impact sign.
+    EXPECT_EQ(output.PixelAt(p.x - 2, p.y).character, " ");
+}
+
+TEST(CombatFeedback, DestroyedMonolithTurnsItsHashesIntoXFrom100To600Ms)
+{
+    for (const auto size : {sprites, compact})
+    {
+        SCOPED_TRACE(size.width);
+        Core::Game game;
+        Terminal::GameView view{game};
+        render(view, size);
+        const auto c = view.toScreen(game.getMonolithe().getPosition());
+        game.getMonolithe().onTakingDamage({100.f, Core::Damage::Normal});
+        view.onUpdate(0.f);
+        int elapsed = 0;
+        for (const int ms : {0, 99, 101, 350, 599})
+        {
+            SCOPED_TRACE(ms);
+            view.onUpdate((ms - elapsed) / 1000.f);
+            elapsed = ms;
+            const auto output = render(view, size);
+            for (const int y : {c.y, c.y + 1})
+            {
+                EXPECT_EQ(row(output, {c.x - 2, y}, 4), ms < 100 ? "[##]" : "[xx]");
+                EXPECT_EQ(color(output, {c.x - 1, y}),
+                          ftxui::Color(ms < 100 ? ftxui::Color::White : ftxui::Color::GrayDark));
+            }
+        }
+        view.onUpdate(.002f); // 601 ms
+        EXPECT_NE(render(view, size).ToString().find("PARTIE TERMINEE"), std::string::npos);
     }
 }
