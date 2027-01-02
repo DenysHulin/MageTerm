@@ -67,7 +67,9 @@ termine dans une cellule voisine du départ, diagonale comprise, reste alors
 fermé, même si une cellule dépasse 10 % de son plus grand côté ; l’écart est
 mesuré par axe, donc deux colonnes restent ouvertes. Les côtés tolèrent une
 demi-diagonale de cellule (l’escalier d’un trait droit) en plus des 8 %, ce
-qui n’absorbe pas un quatrième côté. Un triangle haut d’au plus une diagonale
+qui n’absorbe pas un quatrième côté. Les coins relevés étant eux aussi arrondis,
+ce contrôle essaie en plus chaque coin déplacé de 0,35 cellule, sauf pour un
+triangle haut de moins de 25 % de son plus grand côté. Un triangle haut d’au plus une diagonale
 de cellule reste refusé. La valeur par défaut, nulle, garde les seules
 tolérances relatives.
 

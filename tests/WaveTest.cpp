@@ -8,6 +8,8 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <numbers>
+#include <vector>
 
 namespace
 {
@@ -794,4 +796,84 @@ TEST(Water, TerminalTriangleClosedWithinOneCellIsRecognized)
         view.render(output);
         EXPECT_EQ(output.ToString().find("Soutien Eau") != std::string::npos, test.triangle);
     }
+}
+
+namespace
+{
+    // Deterministic 80x24 mouse stroke (cell aspect 2): one event per cell
+    // crossed along a closed polygon, reported at the cell's own coordinates.
+    Input::Drawing quantizedStroke(const std::vector<Input::Point>& corners)
+    {
+        Input::Stroke stroke;
+        for (std::size_t i = 0; i + 1 < corners.size(); ++i)
+        {
+            for (int step = 0; step <= 200; ++step)
+            {
+                const float t = step / 200.f;
+                const float x = corners[i].x + t * (corners[i + 1].x - corners[i].x);
+                const float y = corners[i].y + t * (corners[i + 1].y - corners[i].y);
+                const Input::Point cell{std::floor(x), 2.f * std::floor(y / 2.f)};
+                if (stroke.empty() || stroke.back().x != cell.x || stroke.back().y != cell.y)
+                    stroke.push_back(cell);
+            }
+        }
+        return {stroke};
+    }
+
+    // Accepted drawings out of 144: 3 sizes, 12 orientations, 4 sub-cell offsets.
+    int acceptedTriangles(const std::vector<Input::Point>& unit)
+    {
+        Input::SymbolInputHelper helper;
+        for (const auto& symbol : Core::prototypeCatalog().symbols())
+            for (const auto& example : symbol.examples)
+                helper.addSymbol(symbol.id, example);
+        helper.setInputCell({1.f, 2.f});
+        int accepted = 0;
+        for (float size : {14.f, 18.f, 24.f})
+            for (int turn = 0; turn < 12; ++turn)
+                for (float offset : {0.f, .25f, .5f, .75f})
+                {
+                    const float angle = turn * std::numbers::pi_v<float> / 6.f + .1f;
+                    std::vector<Input::Point> corners;
+                    for (auto p : unit)
+                        corners.push_back(
+                            {40.f + offset + size * (p.x * std::cos(angle) - p.y * std::sin(angle)),
+                             30.f + 2.f * offset + size * (p.x * std::sin(angle) + p.y * std::cos(angle))});
+                    const auto match = helper.recognize(quantizedStroke(corners));
+                    accepted += match && match->name == "triangle";
+                }
+        return accepted;
+    }
+
+    std::vector<Input::Point> regularPolygon(int sides)
+    {
+        std::vector<Input::Point> corners;
+        for (int i = 0; i <= sides; ++i)
+        {
+            const float angle = 2.f * std::numbers::pi_v<float> * (i % sides) / sides;
+            corners.push_back({.55f * std::cos(angle), .55f * std::sin(angle)});
+        }
+        return corners;
+    }
+}
+
+TEST(Water, CellQuantizedTrianglesAreRecognizedInAnyOrientation)
+{
+    // Owner report: exact hand-drawn triangles were refused once snapped to
+    // cells, because the snapped corners tilt both adjacent sides.
+    EXPECT_GE(acceptedTriangles(regularPolygon(3)), 124); // 62 with strict corners.
+}
+
+TEST(Water, CellQuantizedCirclesSquaresLinesAndScribblesStayRejected)
+{
+    for (int sides : {4, 5, 6, 48})
+    {
+        SCOPED_TRACE(sides);
+        EXPECT_EQ(acceptedTriangles(regularPolygon(sides)), 0);
+    }
+    EXPECT_EQ(acceptedTriangles({{-.5f, -.25f}, {.5f, -.25f}, {.5f, .25f}, {-.5f, .25f}, {-.5f, -.25f}}), 0);
+    EXPECT_EQ(acceptedTriangles({{-.5f, 0}, {.5f, 0}}), 0);
+    EXPECT_EQ(acceptedTriangles({{-.5f, 0}, {.5f, 0}, {-.5f, 0}}), 0);
+    EXPECT_EQ(acceptedTriangles({{-.5f, -.3f}, {.4f, -.1f}, {-.3f, .1f}, {.5f, .3f},
+                                 {-.1f, -.4f}, {.1f, .5f}, {-.5f, -.3f}}), 0);
 }

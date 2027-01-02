@@ -68,19 +68,49 @@ namespace Input
         const double staircase = diagonal / 4.;
         std::array corners{a, b, c};
         std::ranges::sort(corners);
-        for (int i = 0; i < 3; ++i)
-        {
-            const auto start = corners[i], end = corners[(i + 1) % 3];
-            const double length = squared(*start, *end);
-            for (auto it = start; it != end; )
+        const auto sideFits = [&](int i, Point from, Point to) {
+            const double length = squared(from, to);
+            for (auto it = corners[i]; it != corners[(i + 1) % 3]; )
             {
-                const double area = cross(*start, *end, *it);
+                const double area = cross(from, to, *it);
                 if (area * area > std::max(edgeTolerance * edgeTolerance * longest, staircase) * length)
-                    return std::nullopt;
+                    return false;
                 if (++it == vertices.end())
                     it = vertices.begin();
             }
+            return true;
+        };
+        bool straight = sideFits(0, *corners[0], *corners[1]) &&
+                        sideFits(1, *corners[1], *corners[2]) &&
+                        sideFits(2, *corners[2], *corners[0]);
+        // The corners are quantized too, which tilts both adjacent sides: also
+        // try each one moved by 0.35 cell. Half a cell would accept a closed
+        // four-sided shape. Slivers (height under 25% of the longest side) keep
+        // the strict corners: they look like lines.
+        if (!straight && quantized && 4. * std::abs(cross(*a, *b, *c)) >= longest)
+        {
+            std::array<std::array<Point, 9>, 3> nudged;
+            for (int i = 0; i < 3; ++i)
+            {
+                int n = 0;
+                for (float x : {-.35f, 0.f, .35f})
+                    for (float y : {-.35f, 0.f, .35f})
+                        nudged[i][n++] = {corners[i]->x + x * inputCell.x,
+                                          corners[i]->y + y * inputCell.y};
+            }
+            // One position per corner, shared by its two sides.
+            std::array<std::array<std::array<bool, 9>, 9>, 3> fits;
+            for (int i = 0; i < 3; ++i)
+                for (int j = 0; j < 9; ++j)
+                    for (int k = 0; k < 9; ++k)
+                        fits[i][j][k] = sideFits(i, nudged[i][j], nudged[(i + 1) % 3][k]);
+            for (int j = 0; j < 9 && !straight; ++j)
+                for (int k = 0; k < 9 && !straight; ++k)
+                    for (int l = 0; l < 9 && !straight; ++l)
+                        straight = fits[0][j][k] && fits[1][k][l] && fits[2][l][j];
         }
+        if (!straight)
+            return std::nullopt;
         return TriangleArea{*a, *b, *c};
     }
 
