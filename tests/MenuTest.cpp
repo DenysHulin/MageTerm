@@ -29,7 +29,7 @@ namespace
     void destroyMonolithe(Core::Game& game)
     {
         Core::Destructible* target = &game.getMonolithe();
-        ASSERT_EQ(game.castAreaSpell(Core::Spell{{100, Core::Damage::Fire}}, {&target, 1}).touched, 1u);
+        ASSERT_EQ(game.castAreaSpell(Core::Spell{{100, Core::Damage::Fire}}, {&target, 1}), 1u);
     }
 }
 
@@ -39,7 +39,7 @@ TEST(Menu, SummaryShowsActualWaveAndEnemies)
     std::vector<Core::Destructible*> enemies;
     for (const auto& enemy : game.getMonsters())
         enemies.push_back(enemy.get());
-    ASSERT_EQ(game.castAreaSpell(Core::Spell{{100, Core::Damage::Fire}}, enemies).touched, 4u);
+    ASSERT_EQ(game.castAreaSpell(Core::Spell{{100, Core::Damage::Fire}}, enemies), 4u);
     game.onUpdate(Core::Game::waveDelay);
     destroyMonolithe(game);
     Terminal::GameView view{game};

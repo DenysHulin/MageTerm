@@ -259,7 +259,6 @@ Sur `feat/spell-progression` (874dd1a) :
 Ces sujets relèvent du game design ou de l’UX ; le guide fournit des
 signatures visuelles mais ne décide pas de leur existence :
 
-- affichage du mana ;
 - règles des statuts (durée, cumul, propagation). La brûlure et le gel
   existent sur `feat/spell-progression` ; le guide décrit leur affichage, pas
   leurs règles ;

@@ -18,7 +18,7 @@ namespace Core
     class Game
     {
         public:
-            explicit Game(float initialMana = 0.f);
+            Game();
             Game(const Game&) = delete;
             Game& operator=(const Game&) = delete;
             Game(Game&&) = delete;
@@ -32,7 +32,7 @@ namespace Core
             [[nodiscard]] bool tracksBoss(const std::string& encounter) const { return m_bosses.contains(encounter); }
             void selectMonster(Monster* monster);
             [[nodiscard]] bool castBasicSpell();
-            [[nodiscard]] CastResult castAreaSpell(const Spell& spell, std::span<Destructible* const> targets);
+            [[nodiscard]] std::size_t castAreaSpell(const Spell& spell, std::span<Destructible* const> targets);
             // Water Support (triangle): one attempt for the whole gesture. Each owned,
             // living candidate is frozen; only those not already frozen take the free
             // water hit. Duplicates, foreign or dead monsters count once or not at all.
@@ -69,7 +69,6 @@ namespace Core
             std::vector<std::unique_ptr<Monster>> m_monsters;
             // A null pointer records a victory after simultaneous damage, across waves.
             std::unordered_map<std::string, const Monster*> m_bosses;
-            float m_initialMana;
             Player m_player;
             std::size_t m_castAttempts = 0;
             Monster* m_selectedMonster = nullptr;

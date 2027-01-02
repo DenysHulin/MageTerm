@@ -25,12 +25,11 @@ namespace Core
     struct CircleDamageEffect
     {
         Damage damage;
-        float manaCost = 0.f;
         bool ignites = false;
 
         [[nodiscard]] Spell makeSpell(std::chrono::duration<float> drawingDuration) const
         {
-            return Spell{impact(drawingDuration), manaCost, ignites};
+            return Spell{impact(drawingDuration), ignites};
         }
 
         static constexpr float damagePerSecond = 5.f;

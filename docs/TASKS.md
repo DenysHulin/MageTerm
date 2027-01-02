@@ -548,6 +548,29 @@ intègrent les décisions de conception et les critères de revue.
   Debug, `terminal_smoke.py` et `git diff --check` réussis. Reste la revue de
   la PR.
 
+### Retrait du mana — issues #27 (T22) et #28 (T23)
+
+- [x] **T22 — Le cœur de jeu n’a plus de mana.** `Player` ne garde plus de
+  solde, `Game` ne prend plus de mana initial, `Spell` et `CircleDamageEffect`
+  n’ont plus de coût (`manaCost`, `getManaCost`, contrôle du catalogue
+  supprimés). `Player::castSpell` et `Game::castAreaSpell` renvoient de nouveau
+  le nombre de cibles touchées : le `CastResult` de l’issue #19 et le refus
+  « mana insuffisant » sont retirés. La sauvegarde ne contenait pas de mana.
+  Dégâts, brûlure, gel, acquisitions et reconnaissance inchangés ; les refus
+  de symbole, de cible et de disponibilité restent distincts. Tests :
+  `AreaSpell.SuccessiveCastsAreNeverBlocked`, `AreaSpell.EmptyAreaTouchesNothing`,
+  `AreaSpell.GameOverPreventsDamage` ; les tests qui lançaient avec 0 ou 12
+  mana lancent sans ressource.
+- [x] **T23 — L’interface ne montre plus de mana.** La ligne « Mana : 0 » de
+  la fiche du cercle de feu est retirée du grimoire ; les lignes suivantes
+  remontent d’une ligne. Plus aucun message de jeu ne parle de mana. Test :
+  `Grimoire.MouseNavigationShowsAvailableSpellsAndGesturePreview` vérifie
+  l’absence de « Mana » et la ligne du monolithe.
+  223/223 tests CTest Debug, `terminal_smoke.py`, `terminal_v06.py` et
+  `git diff --check` réussis. Docs alignées sur la branche de conception
+  `3f71658` pour README, SAVE, VISUALS et EFFECTS ; VISION et FUSIONS
+  restent à cette branche. Reste la revue de la PR.
+
 ## Lecture des bilans datés
 
 Les résultats ci-dessous décrivent les scénarios exécutés à leur date.

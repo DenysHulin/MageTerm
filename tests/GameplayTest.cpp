@@ -112,7 +112,6 @@ TEST(Gameplay, BasicSpellDamagesOnlySelectedMonsterAndUsesResistance)
     EXPECT_FLOAT_EQ(first.getLife(), 20);
     EXPECT_FLOAT_EQ(second.getLife(), 50);
     EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 100);
-    EXPECT_FLOAT_EQ(game.getPlayer().getMana(), 0);
 }
 
 TEST(Gameplay, DeadSelectionClearsAndSceneCanRestart)
