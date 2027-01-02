@@ -6,12 +6,11 @@
 
 namespace Core
 {
-    Spell::Spell(Damage damage, float manaCost, bool ignites)
-        : m_manaCost(manaCost), m_damage(damage), m_ignites(ignites)
+    Spell::Spell(Damage damage, bool ignites)
+        : m_damage(damage), m_ignites(ignites)
     {
-        if ((ignites && damage.type != Damage::Fire) || !std::isfinite(manaCost) || manaCost < 0.f ||
-            !std::isfinite(damage.amount) || damage.amount < 0.f)
-            throw std::invalid_argument("Invalid spell damage or mana cost");
+        if ((ignites && damage.type != Damage::Fire) || !std::isfinite(damage.amount) || damage.amount < 0.f)
+            throw std::invalid_argument("Invalid spell damage");
     }
 
     bool Spell::cast(Destructible& target) const

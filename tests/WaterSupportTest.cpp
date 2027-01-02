@@ -30,7 +30,7 @@ namespace
 
 TEST(WaterSupport, FirstTouchRenewalAndExpiry)
 {
-    Core::Game game{12.f};
+    Core::Game game;
     emptyArena(game);
     auto& target = game.spawnMonster({60, 25});
     ASSERT_FLOAT_EQ(target.getLife(), 60.f);
@@ -64,7 +64,6 @@ TEST(WaterSupport, FirstTouchRenewalAndExpiry)
     EXPECT_TRUE(target.isSlowed());
     EXPECT_EQ(result.touched, 1u);
     EXPECT_FLOAT_EQ(game.getMonolithe().getLife(), 100.f);
-    EXPECT_FLOAT_EQ(game.getPlayer().getMana(), 12.f);
 }
 
 TEST(WaterSupport, ResistanceReducesTheHit)
@@ -173,7 +172,7 @@ TEST(WaterSupport, LostGameIsProtected)
     Core::Game game;
     auto& target = *game.getMonsters().front();
     Core::Destructible* monolithe = &game.getMonolithe();
-    ASSERT_EQ(game.castAreaSpell(Core::Spell{{100, Core::Damage::Fire}}, {&monolithe, 1}).touched, 1u);
+    ASSERT_EQ(game.castAreaSpell(Core::Spell{{100, Core::Damage::Fire}}, {&monolithe, 1}), 1u);
     ASSERT_TRUE(game.isLost());
     const auto result = game.castWaterSupport(only(target));
     EXPECT_TRUE(result.frozen.empty());

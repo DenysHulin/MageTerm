@@ -12,7 +12,7 @@ externe ni de recette de fusion jouable. Les découvertes ont maintenant une
 | --- | --- |
 | `SymbolDefinition` | Identifiant stable, libellé affiché, exemples de dessins multi-traits. |
 | `SpellDefinition` | Identifiant stable, libellé, symbole éventuel et effet de dégâts circulaires éventuel. |
-| `CircleDamageEffect` | Dégâts typés, coût de mana et activation de la brûlure (`ignites`). |
+| `CircleDamageEffect` | Dégâts typés et activation de la brûlure (`ignites`). |
 | `RecipeDefinition` | Identifiant stable, liste des composants et identifiant du sort obtenu. |
 | `SpellDiscoveries` | Identifiants des sorts et recettes connus du grimoire. |
 | `RunSpellbook` | Identifiants des sorts disponibles pendant la partie. |
@@ -39,11 +39,9 @@ n’autorisent pas de reprendre une partie interrompue.
 
 - `basic` : métadonnées du sort de base, au clic court gauche. Ses dégâts restent
   définis par `Core::Spell` et appliqués à la cible sélectionnée.
-- `fire.circle` : symbole `cercle`, 30 dégâts de base de type `Fire`, coût de mana 0.
-  La base et le coût sont éditables dans `prototypeCatalog()`. Avec un coût
-  positif, un solde insuffisant et au moins une cible vivante dans la zone, le
-  sort est refusé sans débit ni dégâts : « Cercle de feu : mana insuffisant. ».
-  Une zone vide reste « aucune cible », quel que soit le solde.
+- `fire.circle` : symbole `cercle`, 30 dégâts de base de type `Fire`.
+  La base est éditable dans `prototypeCatalog()`. Aucun sort n’a de coût :
+  le jeu n’a pas de mana.
   `CircleDamageEffect::impact` ajoute 5 dégâts par seconde de dessin valide
   une fois par lancement, avant les résistances de chaque cible.
 - `trait` et `croix` : symboles de diagnostic, sans effet de combat associé.
@@ -91,7 +89,7 @@ Les contrôles couvrent :
 - les libellés absents et les exemples de gestes absents, dégénérés ou non finis ;
 - les symboles de sorts, les composants et les résultats de recettes inconnus ;
 - les recettes ayant moins de deux composants ;
-- les dégâts/coûts invalides, un effet de cercle sans symbole, une zone sans deux
+- les dégâts invalides, un effet de cercle sans symbole, une zone sans deux
   axes non nuls ou plusieurs effets de cercle concurrents pour le même symbole.
 
 Un résultat de fusion est un sort comme un autre et peut être un composant d’une

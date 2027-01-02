@@ -26,7 +26,7 @@ namespace
     void lose(Core::Game& game)
     {
         Core::Destructible* monolithe = &game.getMonolithe();
-        ASSERT_EQ(game.castAreaSpell(Core::Spell{{100, Core::Damage::Fire}}, {&monolithe, 1}).touched, 1u);
+        ASSERT_EQ(game.castAreaSpell(Core::Spell{{100, Core::Damage::Fire}}, {&monolithe, 1}), 1u);
     }
 }
 
@@ -52,6 +52,8 @@ TEST(Grimoire, MouseNavigationShowsAvailableSpellsAndGesturePreview)
     EXPECT_NE(output.ToString().find("Brulure : 3 x 2"), std::string::npos);
     EXPECT_NE(output.ToString().find("30 + 5/s de dessin"), std::string::npos);
     EXPECT_NE(output.ToString().find("Symbole : cercle"), std::string::npos);
+    EXPECT_NE(output.ToString().find("Le monolithe peut aussi etre touche."), std::string::npos);
+    EXPECT_EQ(output.ToString().find("Mana"), std::string::npos); // No mana in the game (#28).
     EXPECT_NE(output.ToString().find("*"), std::string::npos);
     EXPECT_EQ(view.getButtonBounds(Command::Next).size.width, 0);
     click(view, Command::Back);

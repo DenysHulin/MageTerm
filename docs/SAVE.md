@@ -34,7 +34,7 @@ et la fin du fichier. Le format est limité à 256 Kio et à 10 000 entrées par
 Une version future ou un identifiant inconnu n’est pas ignoré : le fichier reste
 protégé pour éviter de perdre une progression issue d’un autre catalogue.
 
-Il n’y a pas de PV, mana, vague, ennemi, sélection ou geste enregistré. Le livre
+Il n’y a pas de PV, vague, ennemi, sélection ou geste enregistré. Le livre
 de sorts disponibles pour la partie est recréé ; la connaissance du grimoire est
 conservée. La consultation du grimoire ne débloque pas ses sorts pour une nouvelle
 partie. Les deux sorts du prototype deviennent disponibles au clic sur Jouer. L’accueil

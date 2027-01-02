@@ -12,7 +12,6 @@ Les fichiers Markdown ne sont pas chargés directement par le jeu.
 - Commande : clic court gauche, lancement au relâchement.
 - Cible du prototype : monstre sélectionné ; cliquer sur un monstre le sélectionne.
 - Effet : 20 dégâts normaux, avec les résistances de la cible.
-- Coût : 0 mana.
 - Disponibilité du prototype : au démarrage d’une partie par Jouer.
 - Découverte : dès sa disponibilité, conservée dans le grimoire.
 - Contribution à une fusion : à définir.
@@ -25,7 +24,6 @@ Les fichiers Markdown ne sont pas chargés directement par le jeu.
 - Zone : position et taille du cercle reconnu, selon le centre affiché des cibles.
 - Effet : 20 dégâts de feu instantanés par cible, une seule fois, résistances appliquées.
 - Cibles : tous les monstres dans la zone et le monolithe s’il s’y trouve, bord inclus.
-- Coût : 0 mana.
 - Disponibilité du prototype : au démarrage d’une partie par Jouer.
 - Découverte : dès sa disponibilité, conservée dans le grimoire.
 - Recettes utilisant ce sort : à définir.
@@ -53,7 +51,7 @@ applique les [dégâts d’eau et le gel](#soutien-eau) selon l’état de chaqu
    selon une liste explicite indépendante des effets du catalogue.
 2. Refuser tout clic ou geste correspondant à un sort indisponible. Garder
    la sélection, même vide ou si le clic vise un autre monstre. Aucun lancement,
-   aucune substitution, aucun coût, aucun dégât et aucune découverte.
+   aucune substitution, aucun dégât et aucune découverte.
 3. Acquérir un sort le rend utilisable dès la saisie suivante sans le lancer.
    Sa découverte persiste au grimoire. Hors liste initiale, il faut l’acquérir
    à nouveau à chaque partie.
@@ -77,9 +75,8 @@ signale un refus.
 
 **Contrôles de régression pour G05/P03**
 
-- Sur chaque refus, compter **zéro appel au lancement**, même avec un coût
-  nul. Un solde de mana inchangé ne suffit pas. Vérifier séparément les PV,
-  les découvertes et, au clic, la sélection.
+- Sur chaque refus, compter **zéro appel au lancement**.
+  Vérifier séparément les PV, les découvertes et, au clic, la sélection.
 - Retirer tour à tour chaque sort initial de la liste de test. Comparer les
   saisies avant et après `grantSpell()`. L’attribution, même répétée, ne
   lance rien. Mesurer les dégâts à la saisie suivante.
@@ -125,7 +122,7 @@ suffit jamais à établir sa disponibilité. Voir [progression](SAVE.md).
 **Conception validée pour G05.** Si le monolithe survit à la vague 1, le
 joueur débloque le soutien Eau. Au lancement uniquement, le triangle fermé
 cible les monstres dont le centre se trouve dans le triangle tracé, bord
-inclus. Le sort est gratuit et ne touche jamais le monolithe.
+inclus. Le sort ne touche jamais le monolithe.
 
 **Dégâts et gel validés le 27 décembre.** La première touche inflige
 10 dégâts d’eau à chaque monstre non gelé. Dans le prototype, la résistance
@@ -134,7 +131,7 @@ pendant 2 s et marchent à 50 % de leur vitesse habituelle. Le gel ne change
 pas la cadence d’attaque, ne provoque aucune conduction et n’interagit pas avec le feu.
 Toucher à nouveau un monstre encore gelé renouvelle les 2 s sans dégâts
 supplémentaires ni cumul. Après expiration, la prochaine touche inflige
-de nouveau des dégâts. Reste à évaluer en jeu si les relances gratuites
+de nouveau des dégâts. Reste à évaluer en jeu si les relances successives
 permettent de maintenir le gel en permanence.
 
 **Seuils validés par le propriétaire.** Soit L la longueur du plus grand
@@ -172,8 +169,6 @@ priorité uniquement sur le trait, avant le contrôle de disponibilité.
   et lancer le sort dès la saisie suivante avec un triangle fermé.
 - Pour un triangle par ailleurs valide dont le plus grand côté mesure
   100 unités, accepter un écart de 10 unités et refuser 10,1 unités.
-- Avec 0 mana, vérifier que le sort fonctionne. Avec une réserve positive,
-  vérifier qu’elle reste inchangée après le lancement et la relance.
 - Placer trois monstres sans résistance à l’eau à 60 PV, leurs centres
   respectivement à l’intérieur, sur un côté et juste dehors. Au lancement,
   vérifier 50, 50 et 60 PV et des vitesses de 50 %, 50 % et 100 %.
@@ -230,7 +225,7 @@ Préciser la durée, le cumul et les interactions avec le monolithe.
 - Commande ou symbole, avec exemples de tracés :
 - Cible et zone :
 - Effet et type :
-- Valeurs, durée et coût :
+- Valeurs et durée :
 - Conditions de disponibilité pendant une partie :
 - Acquisition/récompense :
 - Retour visuel en cas de réussite et d’échec :

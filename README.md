@@ -88,7 +88,7 @@ pendant le décompte. Un tracé de 1 s peut donc lui coûter 41 PV au total.
 Pour une reconnaissance lisible, dessiner un cercle d’au moins environ 4 lignes
 de haut avec les cellules usuelles. Plusieurs arcs sont possibles en reprenant
 avant le délai de 500 ms. Annuler avant la reconnaissance empêche le lancement.
-Le sort est disponible directement pour tester le prototype, sans coût de mana.
+Le sort est disponible directement pour tester le prototype.
 Le catalogue complet, les acquisitions et les fusions restent à définir.
 
 Le clic court tolère de petits mouvements. Par défaut, un déplacement d’au moins
@@ -143,8 +143,8 @@ vague suivante.
 
 Le réglage provisoire de `Core::Game::startNextWave` donne aux monstres ordinaires
 20 PV en vague 1, puis 5 PV de plus par vague, même après le plafond de 12 ennemis.
-Ils avancent à 2,7 unités/s. Un clic court inflige 20 dégâts normaux sans coût
-de mana et suffit donc à tuer un monstre de vague 1. Le monolithe a 100 PV
+Ils avancent à 2,7 unités/s. Un clic court inflige 20 dégâts normaux
+et suffit donc à tuer un monstre de vague 1. Le monolithe a 100 PV
 et subit 10 dégâts par seconde par monstre au contact.
 Les 30 dégâts de base du cercle sont dans `Core::prototypeCatalog()`
 (`src/core/spells/SpellCatalog.cpp`), sous l’identifiant `fire.circle`.
@@ -202,7 +202,7 @@ dont le centre simulé se trouve dans le triangle, côtés et sommets inclus.
 Le décalage graphique des monstres superposés ne change pas cette position.
 Sortir ensuite de la zone ne retire pas l’effet. Y entrer ne le déclenche pas.
 
-Le lancement est gratuit. Chaque cible qui n’est pas encore gelée subit
+Chaque cible qui n’est pas encore gelée subit
 10 dégâts d’eau avant résistances. Les cibles sont ensuite gelées : elles
 marchent à 50 % de leur vitesse pendant 2 s, sans changement de cadence
 d’attaque. Une relance renouvelle les 2 s pour les seules cibles touchées,

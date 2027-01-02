@@ -8,7 +8,7 @@
 
 namespace Core
 {
-    Game::Game(float initialMana) : m_initialMana(initialMana) { reset(); }
+    Game::Game() { reset(); }
 
     void Game::reset()
     {
@@ -16,7 +16,7 @@ namespace Core
         m_monsters.clear();
         m_bosses.clear();
         m_monolithe = Monolithe{};
-        m_player = Player{m_initialMana};
+        m_player = Player{};
         m_castAttempts = 0;
         m_waveNumber = 0;
         m_lastClearedWave = 0;
@@ -206,20 +206,20 @@ namespace Core
         return cast;
     }
 
-    CastResult Game::castAreaSpell(const Spell& spell, std::span<Destructible* const> targets)
+    std::size_t Game::castAreaSpell(const Spell& spell, std::span<Destructible* const> targets)
     {
         ++m_castAttempts;
         if (isLost())
-            return {};
+            return 0;
         std::vector<Destructible*> ownedTargets;
         for (const auto& monster : m_monsters)
             if (monster->isAlive() && std::find(targets.begin(), targets.end(), monster.get()) != targets.end())
                 ownedTargets.push_back(monster.get());
         if (m_monolithe.isAlive() && std::find(targets.begin(), targets.end(), &m_monolithe) != targets.end())
             ownedTargets.push_back(&m_monolithe);
-        const auto result = m_player.castSpell(spell, ownedTargets);
+        const auto count = m_player.castSpell(spell, ownedTargets);
         finishCombatStep();
-        return result;
+        return count;
     }
 
     Game::WaterSupport Game::castWaterSupport(std::span<const Monster* const> candidates)
@@ -242,8 +242,8 @@ namespace Core
             monster->applyWaterSlow();
             result.frozen.push_back(monster.get());
         }
-        // Free water hit: no burn, no mana cost.
-        result.touched = m_player.castSpell(Spell{{waterSupportDamage, Damage::Water}}, firstTouches).touched;
+        // Water hit: no burn.
+        result.touched = m_player.castSpell(Spell{{waterSupportDamage, Damage::Water}}, firstTouches);
         finishCombatStep();
         return result;
     }

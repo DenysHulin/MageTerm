@@ -28,7 +28,7 @@ le joueur regarde, et jamais par la couleur seule.
 Un échec ne prend jamais la couleur d’un élément et ne produit ni flash ni
 chiffre. Sans couleur, une réussite se reconnaît aux étincelles, au contour et
 aux chiffres ; un échec au `x` immobile. Les règles de jeu ne changent pas : un
-refus garde la sélection, ne lance rien, ne coûte rien, ne blesse rien.
+refus garde la sélection, ne lance rien, ne blesse rien.
 
 ### 1.1 Tracé en cours
 
