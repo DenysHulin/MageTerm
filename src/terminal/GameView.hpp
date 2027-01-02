@@ -110,7 +110,7 @@ namespace Terminal
             {
                 const Core::Destructible* target;
                 Position position;
-                int amount;
+                float removed; // Life removed since this number appeared.
                 bool killed;
                 float age = 0.f;
             };
@@ -118,8 +118,12 @@ namespace Terminal
             EffectLayer m_effects;
             void drawDeath(ftxui::Screen& screen, Position position, float age) const;
             void drawSparks(ftxui::Screen& screen, const Core::Destructible& target, Position position, float age) const;
-            // Returns the life actually removed, as shown by the arena number.
-            int addHit(const Core::Destructible& target, Position position, float lifeBefore, bool sparks);
+            // Returns the life this hit removed, rounded like the arena number. A click
+            // is the player's base attack: it adds sparks and is never rate limited.
+            int addHit(const Core::Destructible& target, Position position, float lifeBefore, bool click);
+            void showMonolitheDamage();
+            [[nodiscard]] bool isSelectionOrHealthBar(Position cell) const;
+            float m_monolitheLife; // Last monolith life shown.
             void renderNumbers(ftxui::Screen& screen);
             [[nodiscard]] bool isFlashing(const Core::Destructible& target) const;
             [[nodiscard]] bool isDestructionPlaying() const;

@@ -25,6 +25,10 @@ namespace Terminal
         constexpr float hitDuration = 0.7f;
         constexpr float deathDuration = 0.4f;
         constexpr float sparksDuration = 2.f * flashDuration;
+        // docs/EFFECTS.md 5: one flash, number and frame alert per entity in this
+        // span; only the player's base attack clicks are not limited.
+        constexpr float hitCooldown = 0.5f;
+        constexpr float alertDuration = 0.2f;
         // docs/EFFECTS.md 5.5: the end-of-game panel waits 600 ms after a hit destroys the monolith.
         constexpr float destructionDuration = 0.6f;
         // Owner decision: a successful fire circle is orange so it never reads as a red failure.
@@ -48,7 +52,8 @@ namespace Terminal
     GameView::GameView(Core::Game& game, const Core::SpellCatalog& catalog, Core::Progression* progression, StartScreen start)
         : m_game(game), m_catalog(catalog), m_localProgression(m_catalog),
           m_progression(progression ? *progression : m_localProgression),
-          m_reportPersistence(progression != nullptr)
+          m_reportPersistence(progression != nullptr),
+          m_monolitheLife(game.getMonolithe().getLife())
     {
         if (!progression && catalog.findSpell("water.triangle"))
             m_localProgression.configureRewards({"water.triangle", {}});
@@ -708,26 +713,76 @@ namespace Terminal
         report(std::move(message), Render::Color::Red);
     }
 
-    int GameView::addHit(const Core::Destructible& target, Position position, float lifeBefore, bool sparks)
+    int GameView::addHit(const Core::Destructible& target, Position position, float lifeBefore, bool click)
     {
-        // Each hit restarts the flash and replaces the pending number on this target.
-        std::erase_if(m_hits, [&](const Hit& hit) { return hit.target == &target; });
-        const float removed = lifeBefore - target.getLife();
-        const int amount = removed > 0.f ? std::max(1, int(std::lround(removed))) : 0;
-        m_hits.push_back({&target, position, amount, !target.isAlive()});
+        const float removed = std::max(0.f, lifeBefore - target.getLife());
+        const auto rounded = [](float life) { return life > 0.f ? std::max(1, int(std::lround(life))) : 0; };
+        const bool isMonolithe = &target == &m_game.getMonolithe();
+        const bool killed = !target.isAlive();
+        const auto previous = std::find_if(m_hits.begin(), m_hits.end(),
+            [&](const Hit& hit) { return hit.target == &target; });
+        const bool recent = previous != m_hits.end() && previous->age < hitCooldown;
+        const float total = recent && !click ? previous->removed + removed : removed;
+        // Too soon for another flash and number: the shown number takes the life
+        // removed since it appeared. A killing hit always restarts, so that the
+        // death and the destruction play in full.
+        if (recent && !click && !killed)
+        {
+            previous->removed = total;
+            return rounded(removed);
+        }
+        if (previous != m_hits.end())
+            m_hits.erase(previous);
+        m_hits.push_back({&target, position, total, killed});
+        if (isMonolithe && !recent)
+            m_effects.add(Plane::Zone, alertDuration, [this](ftxui::Screen& screen, float)
+                { Render::drawRect(screen, m_viewport.bounds(), Render::Color::RedLight); });
         // One point effect per hit keeps death and sparks in impact order.
-        const bool dies = !target.isAlive() && &target != &m_game.getMonolithe();
-        m_effects.remove(&target);
-        if (dies || sparks)
+        const bool dies = killed && !isMonolithe;
+        if (dies || click)
             m_effects.add(Plane::Point, dies ? deathDuration : sparksDuration,
-                [this, &target, position, dies, sparks](ftxui::Screen& screen, float age)
+                [this, &target, position, dies, click](ftxui::Screen& screen, float age)
                 {
                     if (dies)
                         drawDeath(screen, position, age);
-                    if (sparks && age < sparksDuration)
+                    if (click && age < sparksDuration)
                         drawSparks(screen, target, position, age);
                 }, &target);
-        return amount;
+        return rounded(removed);
+    }
+
+    void GameView::showMonolitheDamage()
+    {
+        // Monster attacks, burn pulses and area spells all show through here.
+        const auto& monolithe = m_game.getMonolithe();
+        const float before = std::exchange(m_monolitheLife, monolithe.getLife());
+        if (monolithe.getLife() < before)
+            addHit(monolithe, toScreen(monolithe.getPosition()), before, false);
+    }
+
+    bool GameView::isSelectionOrHealthBar(Position cell) const
+    {
+        for (const auto& monster : m_game.getMonsters())
+        {
+            if (!monster->isAlive())
+                continue;
+            const auto p = displayedCenter(*monster);
+            const bool selected = monster.get() == m_game.getSelectedMonster();
+            if (m_compact)
+            {
+                if (selected && cell.y == p.y && std::abs(cell.x - p.x) == 1)
+                    return true;
+                continue;
+            }
+            if (cell.y == p.y - 3 && std::abs(cell.x - p.x) <= 2)
+                return true;
+            const auto frame = monsterBounds(p);
+            if (selected && Render::contains(frame, cell) &&
+                (cell.x == frame.position.x || cell.x == frame.position.x + frame.size.width - 1 ||
+                 cell.y == frame.position.y || cell.y == frame.position.y + frame.size.height - 1))
+                return true;
+        }
+        return false;
     }
 
     bool GameView::isFlashing(const Core::Destructible& target) const
@@ -760,15 +815,35 @@ namespace Terminal
                 if (monster.get() == hit.target && monster->isAlive())
                     hit.position = displayedCenter(*monster);
             const auto p = hit.position;
-            if (hit.amount == 0)
+            if (hit.removed <= 0.f)
                 continue;
-            const auto text = "-" + std::to_string(hit.amount);
+            const auto text = "-" + std::to_string(std::max(1, int(std::lround(hit.removed))));
             const int low = isMonolithe ? p.y - 2 : m_compact ? p.y - 1 : p.y - 4;
-            const Position start{p.x - int(text.size() - 1) / 2, hit.age < 0.35f ? low : low - 1};
+            const Position nominal{p.x - int(text.size() - 1) / 2, hit.age < 0.35f ? low : low - 1};
             const auto color = hit.age >= 0.6f ? Color::GrayDark : isMonolithe ? Color::RedLight : Color::White;
+            // A number never covers a selection or a health bar (R1): it slides
+            // sideways, then up, and is left out of this frame if no spot is free.
+            const auto free = [&](Position start)
+            {
+                for (int i = 0; i < int(text.size()); ++i)
+                    if (const Position cell{start.x + i, start.y};
+                        contains(inside, cell) && isSelectionOrHealthBar(cell))
+                        return false;
+                return true;
+            };
+            std::optional<Position> spot;
+            for (int up = 0; up <= 2 && !spot; ++up)
+                for (const int dx : {0, -1, 1, -2, 2, -3, 3})
+                    if (const Position start{nominal.x + dx, nominal.y - up}; free(start))
+                    {
+                        spot = start;
+                        break;
+                    }
+            if (!spot)
+                continue;
             for (std::size_t i = 0; i < text.size(); ++i)
-                if (contains(inside, {start.x + int(i), start.y}))
-                    drawChar(screen, {start.x + int(i), start.y}, text[i], color);
+                if (contains(inside, {spot->x + int(i), spot->y}))
+                    drawChar(screen, {spot->x + int(i), spot->y}, text[i], color);
         }
     }
 
@@ -832,16 +907,11 @@ namespace Terminal
 
     void GameView::showBurnPulses()
     {
-        // Each pulse flashes its target and shows the life it removed; a lethal
+        // Each pulse flashes its monster and shows the life it removed; a lethal
         // one plays the usual death at the last displayed position.
         for (const auto& pulse : m_game.takeBurnPulses())
         {
-            const auto& monolithe = m_game.getMonolithe();
-            if (pulse.target == &monolithe)
-            {
-                addHit(monolithe, toScreen(monolithe.getPosition()), monolithe.getLife() + pulse.damage, false);
-                continue;
-            }
+            // A monolith pulse is part of showMonolitheDamage.
             for (const auto& monster : m_game.getMonsters())
                 if (monster.get() == pulse.target)
                     addHit(*monster, displayedCenter(*monster), monster->getLife() + pulse.damage, false);
@@ -961,11 +1031,10 @@ namespace Terminal
         if (area->contains({float(center.x), float(center.y) * m_cellAspect}))
         {
             targets.push_back(&monolithe);
-            if (monolithe.isAlive())
-                hits.push_back({&monolithe, center, monolithe.getLife()});
         }
         const auto spell = definition.circleDamage->makeSpell(m_lastRecognition->drawingDuration);
         const auto count = m_game.castAreaSpell(spell, targets);
+        showMonolitheDamage();
         m_progression.onWaveCleared(m_game);
         Input::Stroke ring;
         for (int i = 0; i <= 64; ++i)
@@ -1025,6 +1094,7 @@ namespace Terminal
         std::erase_if(m_hits, [](const Hit& hit) { return hit.age >= hitDuration; });
         m_effects.advance(deltaTime);
         showBurnPulses();
+        showMonolitheDamage();
         if (m_focused && !m_game.isLost() && !m_titleOpen)
             process(m_input.update(now));
         if (!m_titleOpen)
@@ -1035,6 +1105,7 @@ namespace Terminal
     {
         m_centers.clear();
         m_game.reset();
+        m_monolitheLife = m_game.getMonolithe().getLife();
         cancelGesture();
         m_summaryVisible = false;
         m_titleOpen = false;
