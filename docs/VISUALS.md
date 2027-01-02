@@ -136,12 +136,12 @@ L’éclair est la base du flash d’impact : la cible est dessinée en `White`
 pendant 100 ms, sans attribut. L’inverse ne s’y substitue que si le Game
 Director valide les attributs.
 
-### 4.2 En cours sur `feat/spell-progression`
+### 4.2 Brûlure et gel
 
 | Rôle | Couleur | Glyphe | Mouvement |
 | --- | --- | --- | --- |
 | Brûlure | `Indexed(208)`, alternant avec `Indexed(214)` | `^` | scintillement, 4 alternances par seconde |
-| Gel | `BlueLight` | `*` | statique |
+| Gel | `BlueLight` | `~` | statique |
 
 ### 4.3 Réservations
 
@@ -210,7 +210,7 @@ Du fond vers l’avant :
 
 1. Cadre de l’arène.
 2. Zones (cercle de feu, triangle d’eau).
-3. Effets ponctuels (étincelles d’impact, mort d’un monstre).
+3. Effets ponctuels (marqueurs d’impact, mort d’un monstre).
 4. Entités : monolithe, monstres, avec leur barre de vie et leur libellé.
 5. Statuts (glyphes attachés à une entité).
 6. Sélection.
@@ -219,7 +219,7 @@ Du fond vers l’avant :
 
 La couche la plus haute gagne sur une cellule. Entre deux effets de la même
 couche, le plus récent gagne. Un effet ponctuel passe sous les entités : les
-étincelles d’impact bordent le sprite sans le recouvrir, la mort d’un monstre
+marqueurs d’impact bordent le sprite sans le recouvrir, la mort d’un monstre
 occupe sa dernière position affichée.
 
 ## 6. Temps

@@ -26,9 +26,9 @@ le joueur regarde, et jamais par la couleur seule.
 | Annulation | le tracé s’éteint en `.` `GrayDark` ; pas de `x` | 300 ms | gris : « Geste annule. » |
 
 Un échec ne prend jamais la couleur d’un élément et ne produit ni flash ni
-chiffre. Sans couleur, une réussite se reconnaît aux étincelles, au contour et
-aux chiffres ; un échec au `x` immobile. Les règles de jeu ne changent pas : un
-refus garde la sélection, ne lance rien, ne blesse rien.
+chiffre. Sans couleur, une réussite se reconnaît aux marqueurs ou au signe du
+sort, au contour et aux chiffres ; un échec au `x` immobile. Les règles de jeu
+ne changent pas : un refus garde la sélection, ne lance rien, ne blesse rien.
 
 ### 1.1 Tracé en cours
 
@@ -101,7 +101,7 @@ L’attaque de base n’est pas un sort : elle n’a ni élément, ni couleur
 | --- | --- |
 | 0–100 ms | éclair : la cible est dessinée en `White` ; en mode sprites, deux marqueurs `+` `White` bordent le sprite à mi-hauteur (une à gauche, une à droite) |
 | 100–200 ms | les marqueurs s’éteignent en `.` `GrayDark` |
-| 0–700 ms | chiffre de dégâts : montant réel précédé de `-` ; 350 ms en position basse, 250 ms en position haute, 100 ms en `GrayLight` |
+| 0–700 ms | chiffre de dégâts : montant réel précédé de `-` ; 350 ms en position basse, 250 ms en position haute, 100 ms en `GrayDark` |
 | cible tuée | mort du monstre à sa dernière position : 100 ms d’éclair, 150 ms en `x` `GrayLight`, 150 ms en `.` `GrayDark` |
 
 ```
@@ -133,7 +133,7 @@ l’arène. À 0–100 ms, la cible est dessinée en `White` (éclair) et deux
 marqueurs `+` `White` la bordent à mi-hauteur ; de 100 à 200 ms, ils
 s’éteignent en `.` `GrayDark`. Le chiffre est en position basse, au-dessus de
 la barre de vie, de 0 à 350 ms ; il monte d’une cellule de 350 à 600 ms, puis
-passe en `GrayLight` de 600 à 700 ms. Le montant affiché est le montant réel ;
+passe en `GrayDark` de 600 à 700 ms. Le montant affiché est le montant réel ;
 aujourd’hui, « -20 » est écrit en dur.
 
 Le marqueur `+` est neutre : il n’est le signe d’aucun sort et ne recouvre pas
@@ -189,16 +189,16 @@ est jaune vif.
 |             ^ ^ ^ ^ ^         | |             ^ ^ ^ ^ ^         |
 +-------------------------------+ +-------------------------------+
 
-900–1200 ms
-+-------------------------------+
-|             .   .   .         |
-|         ,               .     |
-|       .                   ,   |
-|      ,                     .  |
-|       .                   ,   |
-|         .               ,     |
-|             .   .   .         |
-+-------------------------------+
+900–1050 ms                      1050–1200 ms
++-------------------------------+ +-------------------------------+
+|             ^   ^   ^         | |             .   .   .         |
+|         ^               ^     | |         ,               .     |
+|       ^                   ^   | |       .                   ,   |
+|      ^                     ^  | |      ,                     .  |
+|       ^                   ^   | |       .                   ,   |
+|         ^               ^     | |         .               ,     |
+|             ^   ^   ^         | |             .   .   .         |
++-------------------------------+ +-------------------------------+
 ```
 
 Aujourd’hui (PR #12) : contour `*` en `Indexed(208)` alternant avec
@@ -346,7 +346,7 @@ validé.
 - **Marque** : `^` en `Indexed(208)`, alternant avec `Indexed(214)` toutes les
   250 ms, pendant toute la durée. La marque reprend le signe du feu.
 - **Pulsation** : flash de 100 ms et chiffre du montant réel (§5.2).
-- **Propagation** : une étincelle `*` `Indexed(208)` va du monstre source à
+- **Propagation** : une étincelle `^` `Indexed(208)` va du monstre source à
   chaque monstre nouvellement embrasé, en 150 ms, puis flash sur le
   destinataire. La distance étant courte, l’étincelle ne fait qu’une ou deux
   cellules.
@@ -371,10 +371,9 @@ partir de la vague 4.
 En cours sur `feat/spell-progression` (874dd1a) : 50 % de la vitesse pendant
 2 s, sans cumul ; toucher à nouveau un monstre gelé renouvelle les 2 s.
 
-- **Marque** : `*` en `BlueLight` pendant 2 s, `Blue` sur les 500 dernières
-  millisecondes. Le glyphe `*` est la seule forme ASCII qui évoque la glace ;
-  en marque d’état, à droite de la barre de vie, il ne se confond pas avec
-  les étincelles des effets.
+- **Marque** : `~` en `BlueLight` pendant 2 s, `Blue` sur les 500 dernières
+  millisecondes. Le glyphe `~` n’est le signe d’aucun sort confirmé ; à revoir
+  avec le roster.
 
 Aujourd’hui, le gel n’a aucun affichage.
 
@@ -419,6 +418,7 @@ tous les sorts, comme la sélection.
 | `^` | signe du cercle de feu, brûlure |
 | `o` | signe du triangle d’eau, goutte |
 | `+` | marqueur de l’attaque de base, coin du cadre |
+| `~` | marque de gel (proposée, à valider) |
 | `.` `,` | extinction |
 | `-` `_` `/` `\` `\|` | traits : bord d’arène |
 | `x` | refus, mort |
