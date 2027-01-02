@@ -4,6 +4,7 @@
 #include "../core/spells/SpellCatalog.hpp"
 #include "../core/progression/Progression.hpp"
 #include "ArenaViewport.hpp"
+#include "EffectLayer.hpp"
 #include "../input/LeftGestureInput.hpp"
 #include "../input/CircleArea.hpp"
 #include <ftxui/screen/color.hpp>
@@ -115,6 +116,8 @@ namespace Terminal
                 float age = 0.f;
             };
             std::vector<Hit> m_hits;
+            EffectLayer m_effects;
+            void drawDeath(ftxui::Screen& screen, Position position, float age) const;
             // Returns the life actually removed, as shown by the arena number.
             int addHit(const Core::Destructible& target, Position position, float lifeBefore, bool sparks);
             void renderHits(ftxui::Screen& screen, bool numbers);

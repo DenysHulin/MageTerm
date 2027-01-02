@@ -23,6 +23,7 @@ namespace Terminal
         };
         constexpr float flashDuration = 0.1f;
         constexpr float hitDuration = 0.7f;
+        constexpr float deathDuration = 0.4f;
         // docs/EFFECTS.md 5.5: the end-of-game panel waits 600 ms after a hit destroys the monolith.
         constexpr float destructionDuration = 0.6f;
         // Owner decision: a successful fire circle is orange so it never reads as a red failure.
@@ -383,6 +384,7 @@ namespace Terminal
             cancelGesture();
             m_centers.clear();
             m_hits.clear();
+            m_effects.clear();
             m_trace.reset();
             m_lastRecognition.reset();
         }
@@ -440,6 +442,7 @@ namespace Terminal
             textAt(3, "Progression non enregistree ; fichier existant conserve.", Color::Yellow);
 
         drawRect(screen, arena, Color::GrayLight);
+        m_effects.draw(screen, Plane::Zone);
         if (m_trace && m_trace->embers && !m_compact && !m_input.hasGesture())
         {
             // Fixed embers below the entities: positions depend on the cell only, 8 at most.
@@ -460,6 +463,7 @@ namespace Terminal
                     }
         }
         const auto monolithePosition = toScreen(monolithe.getPosition());
+        m_effects.draw(screen, Plane::Point);
         renderHits(screen, false);
         drawSprite(screen, {monolithePosition.x - 2, monolithePosition.y - 1}, monolitheSprite,
                    isFlashing(monolithe) ? Color::White : !monolithe.isAlive() ? Color::GrayDark : Color::Cyan);
@@ -493,7 +497,9 @@ namespace Terminal
             }
         }
         renderStatuses(screen);
+        m_effects.draw(screen, Plane::Status);
         renderHits(screen, true);
+        m_effects.draw(screen, Plane::Number);
 
         const auto drawTrace = [&](const Input::Drawing& drawing, char glyph, Color color)
         {
@@ -709,6 +715,9 @@ namespace Terminal
         const float removed = lifeBefore - target.getLife();
         const int amount = removed > 0.f ? std::max(1, int(std::lround(removed))) : 0;
         m_hits.push_back({&target, position, amount, !target.isAlive(), sparks});
+        if (!target.isAlive() && &target != &m_game.getMonolithe())
+            m_effects.add(Plane::Point, deathDuration, [this, position](ftxui::Screen& screen, float age)
+                { drawDeath(screen, position, age); });
         return amount;
     }
 
@@ -755,19 +764,6 @@ namespace Terminal
                         drawChar(screen, {start.x + int(i), start.y}, text[i], color);
                 continue;
             }
-            if (hit.killed && !isMonolithe && hit.age < 0.4f)
-            {
-                // Death at the last displayed position: flash, then x, then dot.
-                const char glyph = hit.age < flashDuration ? 0 : hit.age < 0.25f ? 'x' : '.';
-                const auto color = glyph == 0 ? Color::White : glyph == 'x' ? Color::GrayLight : Color::GrayDark;
-                if (m_compact)
-                    drawChar(screen, p, glyph ? glyph : 'm', color);
-                else
-                    for (int y = 0; y < int(monsterSprite.size()); ++y)
-                        for (int x = 0; x < int(monsterSprite[y].size()); ++x)
-                            if (monsterSprite[y][x] != ' ')
-                                drawChar(screen, {p.x - 2 + x, p.y - 1 + y}, glyph ? glyph : monsterSprite[y][x], color);
-            }
             // Sparks sit in the blank cells beside the sprite eyes, inside the selection frame.
             if (hit.sparks && !m_compact && !isMonolithe && hit.age < 2.f * flashDuration)
             {
@@ -777,6 +773,21 @@ namespace Terminal
                         drawChar(screen, {p.x + dx, p.y}, lit ? '+' : '.', lit ? Color::White : Color::GrayDark);
             }
         }
+    }
+
+    void GameView::drawDeath(ftxui::Screen& screen, Position p, float age) const
+    {
+        using namespace Render;
+        // Death at the last displayed position: flash, then x, then dot.
+        const char glyph = age < flashDuration ? 0 : age < 0.25f ? 'x' : '.';
+        const auto color = glyph == 0 ? Color::White : glyph == 'x' ? Color::GrayLight : Color::GrayDark;
+        if (m_compact)
+            drawChar(screen, p, glyph ? glyph : 'm', color);
+        else
+            for (int y = 0; y < int(monsterSprite.size()); ++y)
+                for (int x = 0; x < int(monsterSprite[y].size()); ++x)
+                    if (monsterSprite[y][x] != ' ')
+                        drawChar(screen, {p.x - 2 + x, p.y - 1 + y}, glyph ? glyph : monsterSprite[y][x], color);
     }
 
     void GameView::renderStatuses(ftxui::Screen& screen)
@@ -996,6 +1007,7 @@ namespace Terminal
         for (auto& hit : m_hits)
             hit.age += deltaTime;
         std::erase_if(m_hits, [](const Hit& hit) { return hit.age >= hitDuration; });
+        m_effects.advance(deltaTime);
         showBurnPulses();
         if (m_focused && !m_game.isLost() && !m_titleOpen)
             process(m_input.update(now));
@@ -1015,6 +1027,7 @@ namespace Terminal
         m_wantsQuit = false;
         beginRun();
         m_hits.clear();
+        m_effects.clear();
         m_trace.reset();
         report("Clique sur le monstre pour lancer le sort de base.");
     }
