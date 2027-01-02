@@ -53,7 +53,7 @@ sur les fenêtres trop petites pour l’arène si elles font au moins 32 × 3 ce
 
 Maintenir le bouton gauche et déplacer la souris dessine un symbole. Les traits
 sont réunis jusqu’à **500 ms après le dernier relâchement** : reprendre avant ce
-délai ajoute un trait au même dessin. Le tracé est visible en cyan. Chaque
+délai ajoute un trait au même dessin. Le tracé est visible en blanc. Chaque
 tentative se termine par une issue visible dans l’arène : l’effet du sort, avec
 un éclair et les dégâts sur chaque cible touchée ; le contour seul, brièvement,
 si la zone est vide ; un `x` rouge immobile puis un point gris en cas de refus

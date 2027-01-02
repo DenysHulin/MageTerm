@@ -439,7 +439,7 @@ namespace Terminal
         if (persistenceProblem())
             textAt(3, "Progression non enregistree ; fichier existant conserve.", Color::Yellow);
 
-        drawRect(screen, arena);
+        drawRect(screen, arena, Color::GrayLight);
         if (m_trace && m_trace->embers && !m_compact && !m_input.hasGesture())
         {
             // Fixed embers below the entities: positions depend on the cell only, 8 at most.
@@ -472,7 +472,8 @@ namespace Terminal
                 continue;
             const auto position = displayedCenter(*monster);
             const bool selected = monster.get() == m_game.getSelectedMonster();
-            const auto color = isFlashing(*monster) ? Color::White : selected ? Color::Yellow : Color::Red;
+            // Selection is the yellow frame or brackets only: the monster itself stays red.
+            const auto color = isFlashing(*monster) ? Color::White : Color::Red;
             if (m_compact)
             {
                 drawChar(screen, position, 'm', color);
@@ -512,7 +513,7 @@ namespace Terminal
             }
         };
         if (m_input.hasGesture())
-            drawTrace(m_input.drawing(), '*', Color::Cyan);
+            drawTrace(m_input.drawing(), '*', Color::White);
         else if (m_trace)
         {
             const bool fading = m_trace->age >= m_trace->fadeAt;
@@ -748,7 +749,7 @@ namespace Terminal
                 const auto text = "-" + std::to_string(hit.amount);
                 const int low = isMonolithe ? p.y - 2 : m_compact ? p.y - 1 : p.y - 4;
                 const Position start{p.x - int(text.size() - 1) / 2, hit.age < 0.35f ? low : low - 1};
-                const auto color = hit.age >= 0.6f ? Color::GrayLight : isMonolithe ? Color::RedLight : Color::White;
+                const auto color = hit.age >= 0.6f ? Color::GrayDark : isMonolithe ? Color::RedLight : Color::White;
                 for (std::size_t i = 0; i < text.size(); ++i)
                     if (contains(inside, {start.x + int(i), start.y}))
                         drawChar(screen, {start.x + int(i), start.y}, text[i], color);
@@ -772,7 +773,8 @@ namespace Terminal
             {
                 const bool lit = hit.age < flashDuration;
                 for (const int dx : {-2, 2})
-                    drawChar(screen, {p.x + dx, p.y}, lit ? '*' : '.', lit ? Color::White : Color::GrayDark);
+                    if (contains(inside, {p.x + dx, p.y})) // Never over the arena frame.
+                        drawChar(screen, {p.x + dx, p.y}, lit ? '+' : '.', lit ? Color::White : Color::GrayDark);
             }
         }
     }
