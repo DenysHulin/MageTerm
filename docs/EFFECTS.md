@@ -96,9 +96,9 @@ monstre touché, au relâchement du clic.
 
 | Temps | Effet |
 | --- | --- |
-| 0–100 ms | éclair : la cible est dessinée en `White` ; en mode sprites, deux étincelles `*` `White` bordent le sprite à mi-hauteur (une à gauche, une à droite) |
+| 0–100 ms | éclair : la cible est dessinée en `White` ; en mode sprites, deux étincelles `+` `White` bordent le sprite à mi-hauteur (une à gauche, une à droite) |
 | 100–200 ms | les étincelles s’éteignent en `.` `GrayDark` |
-| 0–700 ms | chiffre de dégâts : montant réel précédé de `-` ; 350 ms en position basse, 250 ms en position haute, 100 ms en `GrayLight` |
+| 0–700 ms | chiffre de dégâts : montant réel précédé de `-` ; 350 ms en position basse, 250 ms en position haute, 100 ms en `GrayDark` |
 | cible tuée | mort du monstre à sa dernière position : 100 ms d’éclair, 150 ms en `x` `GrayLight`, 150 ms en `.` `GrayDark` |
 
 ```
@@ -109,7 +109,7 @@ t = 0–100 ms                      t = 100–200 ms
 |                      #####    | |                      #####    |
 |                               | |                               |
 |               /\     /\_/\    | |               /\     /\_/\    |
-|              [##]   * o o *   | |              [##]   . o o .   |
+|              [##]   + o o +   | |              [##]   . o o .   |
 |              [##]     \_/     | |              [##]     \_/     |
 +-------------------------------+ +-------------------------------+
 
@@ -127,10 +127,10 @@ t = 350–600 ms                    t = 600–700 ms
 
 Les quatre images montrent le même cadre, avec le monolithe au centre de
 l’arène. À 0–100 ms, la cible est dessinée en `White` (éclair) et deux
-étincelles `*` `White` la bordent à mi-hauteur ; de 100 à 200 ms, elles
+étincelles `+` `White` la bordent à mi-hauteur ; de 100 à 200 ms, elles
 s’éteignent en `.` `GrayDark`. Le chiffre est en position basse, au-dessus de
 la barre de vie, de 0 à 350 ms ; il monte d’une cellule de 350 à 600 ms, puis
-passe en `GrayLight` de 600 à 700 ms. Le montant affiché est le montant réel ;
+passe en `GrayDark` de 600 à 700 ms. Le montant affiché est le montant réel ;
 aujourd’hui, « -20 » est écrit en dur.
 
 - **Position du chiffre** : au-dessus de la barre de vie en mode sprites,
@@ -256,7 +256,7 @@ monolithe, au-dessus de son sprite. Position haute : une cellule plus haut.
 | --- | --- | --- |
 | 0–350 ms | basse | `White` sur un monstre, `RedLight` sur le monolithe |
 | 350–600 ms | haute | `White` sur un monstre, `RedLight` sur le monolithe |
-| 600–700 ms | haute | `GrayLight` |
+| 600–700 ms | haute | `GrayDark` |
 
 `White` sur un monstre, `RedLight` sur le monolithe. L’extinction se fait par
 la couleur, sans attribut. Un seul chiffre par entité et par tranche de 500 ms,
@@ -390,14 +390,15 @@ statuts existeront.
 ## 7. Grimoire
 
 L’aperçu d’un sort (21 × 7 en `*`) prend la couleur de son élément :
-`White` pour le sort de base, `Indexed(208)` pour le feu, `Blue` pour
-l’eau. Aujourd’hui, il est jaune pour tous les sorts, comme la sélection.
+`Indexed(208)` pour le feu, `Blue` pour l’eau. L’attaque de base se lance
+d’un clic : elle n’a pas d’aperçu de geste.
 
 ## 8. Lexique des glyphes
 
 | Glyphe | Sens |
 | --- | --- |
 | `*` | étincelle, tracé ; glace en marque d’état |
+| `+` | étincelle d’impact de l’attaque de base |
 | `^` | flamme, brûlure |
 | `o` | goutte |
 | `.` `,` | braise, extinction |

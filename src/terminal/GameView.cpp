@@ -749,7 +749,7 @@ namespace Terminal
                 const auto text = "-" + std::to_string(hit.amount);
                 const int low = isMonolithe ? p.y - 2 : m_compact ? p.y - 1 : p.y - 4;
                 const Position start{p.x - int(text.size() - 1) / 2, hit.age < 0.35f ? low : low - 1};
-                const auto color = hit.age >= 0.6f ? Color::GrayLight : isMonolithe ? Color::RedLight : Color::White;
+                const auto color = hit.age >= 0.6f ? Color::GrayDark : isMonolithe ? Color::RedLight : Color::White;
                 for (std::size_t i = 0; i < text.size(); ++i)
                     if (contains(inside, {start.x + int(i), start.y}))
                         drawChar(screen, {start.x + int(i), start.y}, text[i], color);
@@ -773,7 +773,8 @@ namespace Terminal
             {
                 const bool lit = hit.age < flashDuration;
                 for (const int dx : {-2, 2})
-                    drawChar(screen, {p.x + dx, p.y}, lit ? '*' : '.', lit ? Color::White : Color::GrayDark);
+                    if (contains(inside, {p.x + dx, p.y})) // Never over the arena frame.
+                        drawChar(screen, {p.x + dx, p.y}, lit ? '+' : '.', lit ? Color::White : Color::GrayDark);
             }
         }
     }

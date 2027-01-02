@@ -76,7 +76,7 @@ le jeu reste jouable.
 
 **R3 — Dans l’arène, une couleur a un seul sens.** Le cyan est au monolithe,
 le rouge aux monstres et au refus, l’orange au feu, le jaune à la sélection,
-le blanc au geste en cours. Le vert n’y sert qu’à la barre de vie.
+le blanc au geste en cours et au libellé `MONOLITHE`. Le vert n’y sert qu’à la barre de vie.
 
 **R4 — Le temps est une fonction.** Un effet est une fonction pure du temps
 écoulé depuis son déclenchement et de ses paramètres. Aucun effet ne dépend
@@ -117,7 +117,7 @@ blanc vif et `GrayLight` le gris clair ; `GrayDark` est le gris foncé.
 | Tracé en cours | `White` | `*` | statique |
 | Symbole reconnu (diagnostic) | `GrayLight` | `*` | statique, puis extinction |
 | Symbole non reconnu, lancement refusé | `RedLight`, puis `GrayDark` | `x`, puis `.` | statique, puis extinction |
-| Impact du sort de base | `White`, puis `GrayDark` | `*`, puis `.` | statique, puis extinction |
+| Impact de l’attaque de base | `White`, puis `GrayDark` | `+`, puis `.` | statique, puis extinction |
 | Feu | `White`, `Indexed(208)`, `Indexed(214)`, `GrayDark` | `*`, `^`, `.` `,` | scintillement |
 | Eau | `BlueLight`, `Blue`, `GrayLight` | `*`, `/` `\` `_`, `o` | pulsation |
 | Barre de vie | `Green` sur `GrayDark` | glyphes actuels | statique |

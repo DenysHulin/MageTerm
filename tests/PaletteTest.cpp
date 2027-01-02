@@ -1,10 +1,12 @@
 // docs/VISUALS.md 4: semantic palette of the arena and of the grimoire preview.
 #include "Game.hpp"
+#include "../src/core/Arena.hpp"
 #include "../src/terminal/GameView.hpp"
 
 #include <ftxui/component/mouse.hpp>
 #include <ftxui/screen/screen.hpp>
 #include <gtest/gtest.h>
+#include <cstdlib>
 #include <map>
 #include <set>
 #include <string>
@@ -214,4 +216,95 @@ TEST(Palette, GrimoirePreviewTakesTheElementColour)
         render(view, size);
     }
     EXPECT_TRUE(expected.empty());
+}
+
+TEST(Palette, ImpactDuringAGestureKeepsSharedColoursDistinct)
+{
+    for (const auto size : {Size{80, 24}, Size{64, 30}})
+    {
+        SCOPED_TRACE(std::to_string(size.width) + "x" + std::to_string(size.height));
+        Core::Game game;
+        auto& target = game.spawnMonster({Core::Arena::center.x + 25, Core::Arena::center.y});
+        Terminal::GameView view{game};
+        render(view, size);
+        const auto p = view.monsterToScreen(target.getPosition());
+        const auto arena = view.getArenaBounds();
+        const int y = arena.position.y + 1;
+        mouse(view, p, true, 0ms);
+        mouse(view, p, false, 10ms);
+        mouse(view, {arena.position.x + 1, y}, true, 50ms); // Gesture begun during the impact.
+        mouse(view, {arena.position.x + 5, y}, true, 60ms);
+        view.onUpdate(0.05f, start + 60ms);
+        auto output = render(view, size);
+        const bool compact = output.PixelAt(p.x, p.y).character == "m";
+        const int numberRow = compact ? p.y - 1 : p.y - 4;
+
+        const auto expect = [&](Position cell, const std::string& glyph, ftxui::Color color)
+        {
+            EXPECT_EQ(output.PixelAt(cell.x, cell.y).character, glyph) << cell.x << ',' << cell.y;
+            EXPECT_EQ(output.PixelAt(cell.x, cell.y).foreground_color, color) << cell.x << ',' << cell.y;
+        };
+        const auto expectFrameAndTrace = [&]
+        {
+            expect({arena.position.x, arena.position.y}, "+", ftxui::Color::GrayLight);
+            expect({arena.position.x + 1, arena.position.y}, "-", ftxui::Color::GrayLight);
+            expect({arena.position.x + 3, y}, "*", ftxui::Color::White);
+        };
+        expectFrameAndTrace();
+        expect({p.x - 1, numberRow}, "-", ftxui::Color::White);
+        if (!compact) // No sparks in compact mode.
+            for (const int dx : {-2, 2})
+                expect({p.x + dx, p.y}, "+", ftxui::Color::White);
+        // Only the trace draws a white star.
+        for (int row = arena.position.y; row < arena.position.y + arena.size.height; ++row)
+            for (int x = arena.position.x; x < arena.position.x + arena.size.width; ++x)
+                if (output.PixelAt(x, row).character == "*" &&
+                    output.PixelAt(x, row).foreground_color == ftxui::Color::White)
+                    EXPECT_EQ(row, y);
+
+        view.onUpdate(0.57f, start + 620ms);
+        output = render(view, size);
+        expectFrameAndTrace();
+        // The fading number is dark grey: its "-" differs from the light grey frame.
+        expect({p.x - 1, numberRow - 1}, "-", ftxui::Color::GrayDark);
+    }
+}
+
+TEST(Palette, ImpactSparksNeverOverwriteTheArenaFrame)
+{
+    const Size size{64, 30};
+    Core::Game probe;
+    Terminal::GameView projection{probe};
+    render(projection, size);
+    const auto arena = projection.getArenaBounds();
+    for (const int column : {arena.position.x, arena.position.x + arena.size.width - 1})
+    {
+        SCOPED_TRACE(column);
+        // A world position, possibly outside the arena, whose outer spark falls on the frame.
+        const int side = column == arena.position.x ? -1 : 1;
+        const int wanted = column - 2 * side;
+        int worldX = Core::Arena::center.x;
+        while (projection.toScreen({worldX, Core::Arena::center.y}).x != wanted && std::abs(worldX) < 1000)
+            worldX += side;
+        ASSERT_EQ(projection.toScreen({worldX, Core::Arena::center.y}).x, wanted);
+
+        Core::Game game;
+        auto& target = game.spawnMonster({worldX, Core::Arena::center.y});
+        Terminal::GameView view{game};
+        render(view, size);
+        const auto p = view.monsterToScreen(target.getPosition());
+        ASSERT_EQ(p.x + 2 * side, column);
+        game.selectMonster(&target);
+        mouse(view, {arena.position.x + 2, arena.position.y + 2}, true, 0ms);
+        mouse(view, {arena.position.x + 2, arena.position.y + 2}, false, 10ms);
+        ASSERT_LT(target.getLife(), target.getMaxLife());
+        for (const float elapsed : {0.05f, 0.1f}) // Lit, then fading.
+        {
+            view.onUpdate(elapsed);
+            const auto output = render(view, size);
+            const auto& pixel = output.PixelAt(column, p.y);
+            EXPECT_NE(pixel.character, "+");
+            EXPECT_NE(pixel.character, ".");
+        }
+    }
 }
