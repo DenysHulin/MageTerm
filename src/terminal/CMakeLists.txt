@@ -3,6 +3,7 @@ add_library(mageterm_terminal STATIC
     GameView.cpp
     GameViewGrimoire.cpp
     ArenaViewport.cpp
+    EffectLayer.cpp
     ../rendering/RenderHelper.cpp
 )
 
