@@ -77,6 +77,9 @@ namespace
             Core::Destructible* targets[] = {&entity};
             ASSERT_EQ(game.castAreaSpell(effect.makeSpell({}), targets), 1u);
             ASSERT_TRUE(entity.isBurning());
+            // The view shows any monolith damage it discovers: let that expire.
+            view.onUpdate(0.f);
+            view.onUpdate(1.f);
         }
 
         [[nodiscard]] bool isSprites() const { return size.width == sprites.width; }
