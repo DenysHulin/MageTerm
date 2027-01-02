@@ -6,7 +6,11 @@ Le tableau des sept éléments présente les pistes de conception. Le [catalogue
 décrit les structures techniques et les [fusions](FUSIONS.md) ont leur propre fiche.
 Les fichiers Markdown ne sont pas chargés directement par le jeu.
 
-## Sort de base actuel
+## Attaque de base actuelle
+
+Décision du 2 janvier 2027 : l’attaque déclenchée au clic est l’« attaque de base ».
+Elle ne fait pas partie du roster des sorts : pas d’élément, pas de couleur
+élémentaire, pas de signe de sort. L’identifiant `basic` est conservé.
 
 - Identifiant : `basic`.
 - Commande : clic court gauche, lancement au relâchement.
@@ -14,7 +18,7 @@ Les fichiers Markdown ne sont pas chargés directement par le jeu.
 - Effet : 20 dégâts normaux, avec les résistances de la cible.
 - Disponibilité du prototype : au démarrage d’une partie par Jouer.
 - Découverte : dès sa disponibilité, conservée dans le grimoire.
-- Contribution à une fusion : à définir.
+- Contribution à une fusion : sans objet, l’attaque de base n’est pas un sort.
 
 ## Cercle de feu actuel
 

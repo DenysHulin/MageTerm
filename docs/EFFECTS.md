@@ -89,10 +89,13 @@ ni chiffre. Le message « Cercle de feu : aucune cible. » l’annonce.
 | --- | --- | --- |
 | 0–450 ms | contour de la zone, couleur de l’élément | — |
 
-## 2. Impact du sort de base
+## 2. Impact de l’attaque de base
 
-Le sort de base n’a ni trait ni direction. Il se manifeste uniquement sur le
+L’attaque de base n’a ni trait ni direction. Il se manifeste uniquement sur le
 monstre touché, au relâchement du clic.
+
+L’attaque de base n’est pas un sort : elle n’a ni élément, ni couleur
+élémentaire, ni signe de sort.
 
 | Temps | Effet |
 | --- | --- |
@@ -243,8 +246,8 @@ de refus (§1.5). En mode compact, le contour reste, les gouttes disparaissent.
 100 ms, sans attribut : la cible est dessinée en `White`. L’inverse (le rouge
 sur fond noir devient noir sur fond rouge) ne s’y substitue que si le Game
 Director valide les attributs. Le flash ne s’ajoute pas à un autre flash sur
-la même entité à moins de 500 ms d’écart ; les clics du joueur sur le sort de
-base ne sont pas limités, chaque coup relance l’éclair (§2).
+la même entité à moins de 500 ms d’écart ; les clics du joueur sur l’attaque
+de base ne sont pas limités, chaque coup relance l’éclair (§2).
 
 ### 5.2 Chiffre de dégâts
 
@@ -260,7 +263,7 @@ monolithe, au-dessus de son sprite. Position haute : une cellule plus haut.
 
 `White` sur un monstre, `RedLight` sur le monolithe. L’extinction se fait par
 la couleur, sans attribut. Un seul chiffre par entité et par tranche de 500 ms,
-sauf pour les clics du joueur sur le sort de base : chaque coup remplace le
+sauf pour les clics du joueur sur l’attaque de base : chaque coup remplace le
 chiffre en cours (§2).
 
 ### 5.3 Mort d’un monstre
@@ -390,8 +393,9 @@ statuts existeront.
 ## 7. Grimoire
 
 L’aperçu d’un sort (21 × 7 en `*`) prend la couleur de son élément :
-`White` pour le sort de base, `Indexed(208)` pour le feu, `Blue` pour
-l’eau. Aujourd’hui, il est jaune pour tous les sorts, comme la sélection.
+`Indexed(208)` pour le feu, `Blue` pour l’eau. Aujourd’hui, il est jaune pour
+tous les sorts, comme la sélection. L’attaque de base n’est pas un sort : elle
+n’a pas d’aperçu au grimoire.
 
 ## 8. Lexique des glyphes
 

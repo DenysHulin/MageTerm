@@ -75,7 +75,7 @@ protection, le blocage, les soins et le contrôle. Leurs cibles, effets, coûts 
 contraintes restent à concevoir.
 
 Décision validée le 7 décembre 2026 : le dessin utilise le bouton gauche.
-Le prototype distingue un clic court, dont le sort de base part au relâchement,
+Le prototype distingue un clic court, dont l’attaque de base part au relâchement,
 d’un maintien ou déplacement qui constitue un dessin. Le ciblage des autres
 sorts et le protocole de fusion restent à préciser. Le retour visuel montre le
 tracé et la reconnaissance ; les références de diagnostic ne définissent pas
