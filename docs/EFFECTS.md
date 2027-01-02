@@ -323,8 +323,8 @@ brûlés à distance 2 ou moins.
 
 Décision du Game Director du 29 décembre 2026 : l’affichage minimal est validé
 — marque sur le monstre, flash et chiffre à chaque pulsation, mort visible
-(§5.3), en orange —. L’étincelle
-de propagation est une option, hors minimum validé.
+(§5.3), en orange. L’étincelle de propagation est une option, hors minimum
+validé.
 
 - **Marque** : `^` en `Indexed(208)`, alternant avec `Indexed(214)` toutes les
   250 ms, pendant toute la durée.
