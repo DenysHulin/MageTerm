@@ -76,7 +76,9 @@ l’arène.
 
 **R2 — Jamais la couleur seule.** Chaque élément de jeu se reconnaît par trois
 signatures : une couleur, un glyphe ou une forme, un mouvement. En monochrome,
-le jeu reste jouable.
+le jeu reste jouable. Deux éléments de l’arène qui partagent une couleur ont
+des glyphes différents ; deux éléments qui partagent un glyphe ont des
+couleurs différentes.
 
 **R3 — Dans l’arène, une couleur a un seul sens.** Le cyan est au monolithe,
 le rouge aux monstres et au refus, l’orange au feu, le jaune à la sélection,
@@ -122,11 +124,11 @@ blanc vif et `GrayLight` le gris clair ; `GrayDark` est le gris foncé.
 | Symbole reconnu (diagnostic) | `GrayLight` | `*` | statique, puis extinction |
 | Symbole non reconnu, lancement refusé | `RedLight`, puis `GrayDark` | `x`, puis `.` | statique, puis extinction |
 | Impact de l’attaque de base | `White`, puis `GrayDark` | `+`, puis `.` | statique, puis extinction |
-| Feu | `White`, `Indexed(208)`, `Indexed(214)`, `GrayDark` | `*`, `^`, `.` `,` | scintillement |
-| Eau | `BlueLight`, `Blue`, `GrayLight` | `*`, `/` `\` `_`, `o` | pulsation |
+| Feu | `Indexed(208)`, `Indexed(214)`, `GrayDark` | `^`, puis `.` `,` | scintillement |
+| Eau | `Blue`, `BlueLight`, `GrayLight` | `o`, puis `.` | pulsation |
 | Barre de vie | `Green` sur `GrayDark` | glyphes actuels | statique |
-| Chiffre de dégâts sur un monstre | `White` | chiffres | montée d’une cellule |
-| Chiffre de dégâts sur le monolithe | `RedLight` | chiffres | montée d’une cellule |
+| Chiffre de dégâts sur un monstre | `White` | chiffres | montée d’une cellule, extinction en `GrayDark` |
+| Chiffre de dégâts sur le monolithe | `RedLight` | chiffres | montée d’une cellule, extinction en `GrayDark` |
 | Cadre de l’arène | `GrayLight` | `+ - \|` | statique ; `RedLight` en alerte |
 | Flash d’impact | `White` | glyphe de la cible | 100 ms, sans attribut ; inverse en option |
 
@@ -134,12 +136,12 @@ L’éclair est la base du flash d’impact : la cible est dessinée en `White`
 pendant 100 ms, sans attribut. L’inverse ne s’y substitue que si le Game
 Director valide les attributs.
 
-### 4.2 En cours sur `feat/spell-progression`
+### 4.2 Brûlure et gel
 
 | Rôle | Couleur | Glyphe | Mouvement |
 | --- | --- | --- | --- |
 | Brûlure | `Indexed(208)`, alternant avec `Indexed(214)` | `^` | scintillement, 4 alternances par seconde |
-| Gel | `BlueLight` | `*` | statique |
+| Gel | `BlueLight` | `~` | statique |
 
 ### 4.3 Réservations
 
@@ -147,15 +149,19 @@ Ces signatures sont réservées pour les éléments et les statuts évoqués dan
 les pistes de conception de `SPELLS.md` (« Les sept éléments »). Elles
 seront confirmées quand le contenu existera.
 
-| Élément | Couleur | Glyphes | Statut associé | Marque du statut |
-| --- | --- | --- | --- | --- |
-| Feu | `Indexed(208)`, `Indexed(214)` | `^` `*` | Brûlure | `^` |
-| Eau | `Blue`, `BlueLight` | `o` | Mouillé | `o` |
-| Terre | `Green` | `#` | Assommé | `#` |
-| Air | `GrayLight`, `White` | `-` `'` | Statique | `-` |
-| Nature | `GreenLight` | `%` | Poison | `%` |
-| Ténèbres | `Magenta` | `:` | Déprimé | `:` |
-| Lumière | `YellowLight` | `!` | Éclairé | `!` |
+| Élément | Couleur | Statut associé | Marque du statut |
+| --- | --- | --- | --- |
+| Feu | `Indexed(208)`, `Indexed(214)` | Brûlure | `^` |
+| Eau | `Blue`, `BlueLight` | Mouillé | `o` |
+| Terre | `Green` | Assommé | `#` |
+| Air | `GrayLight`, `White` | Statique | `-` |
+| Nature | `GreenLight` | Poison | `%` |
+| Ténèbres | `Magenta` | Déprimé | `:` |
+| Lumière | `YellowLight` | Éclairé | `!` |
+
+Les signes des sorts de chaque élément seront attribués à la validation du
+roster (`SPELLS.md`) : un signe différent par sort, deux sorts d’un même
+élément partageant la couleur.
 
 Sur un terminal 16 couleurs, le feu en repli occupe `YellowLight` : la
 réservation de la Lumière est à revoir avant d’implémenter ce contenu.
@@ -167,13 +173,44 @@ cyan pour les titres et les boutons au repos, jaune pour un bouton pressé et
 les avertissements, vert pour une réussite, rouge pour un échec. Ils sont
 spatialement séparés de l’arène, donc la règle R3 ne s’y applique pas.
 
+### 4.5 Signes des sorts
+
+Décision du Game Director du 2 janvier 2027 : chaque sort a une signature
+visuelle propre ; sa couleur reste celle de son élément. Deux sorts d’un même
+élément partagent la couleur et se distinguent par leur signe et leur effet.
+
+- S1 — Un signe par sort. Chaque sort a un signe : un glyphe ASCII unique,
+  différent de celui de tous les autres sorts, dessiné dans la couleur de
+  l’élément du sort.
+- S2 — Le signe partout. Le signe apparaît partout où le sort est représenté :
+  contour et intérieur de sa zone, impact sur chaque cible touchée, aperçu au
+  grimoire.
+- S3 — L’effet est propre au sort. Le signe, la forme et le rythme de l’effet
+  distinguent les sorts entre eux ; la couleur ne les distingue jamais.
+- S4 — Fusion. Le signe d’un sort de fusion est le mix des signes des sorts de
+  base de sa recette, dans l’ordre : le contour et l’intérieur alternent ces
+  signes, chacun dans la couleur de son élément ; à l’impact, les signes se
+  suivent côte à côte.
+- S5 — L’attaque de base n’est pas un sort. Elle n’a ni élément, ni couleur
+  élémentaire, ni signe. Son impact garde un marqueur neutre : `+` en `White`.
+- S6 — Les glyphes génériques ne sont pas des signes : tracé en cours `*`,
+  refus `x`, extinction `.` `,`, cadre `+ - |`, chiffres.
+
+| Sort | Élément | Couleur | Signe | Effet propre |
+| --- | --- | --- | --- | --- |
+| Cercle de feu | Feu | `Indexed(208)`, `Indexed(214)` | `^` | contour et intérieur en `^`, scintillement 208 ↔ 214 toutes les 125 ms |
+| Triangle d’eau | Eau | `Blue`, `BlueLight` | `o` | contour et intérieur en `o`, pulsation `Blue` ↔ `BlueLight` toutes les 500 ms |
+
+Les autres sorts du roster recevront leur signe à la validation du roster ;
+aucun signe n’est réservé avant.
+
 ## 5. Couches
 
 Du fond vers l’avant :
 
 1. Cadre de l’arène.
 2. Zones (cercle de feu, triangle d’eau).
-3. Effets ponctuels (étincelles d’impact, mort d’un monstre).
+3. Effets ponctuels (marqueurs d’impact, mort d’un monstre).
 4. Entités : monolithe, monstres, avec leur barre de vie et leur libellé.
 5. Statuts (glyphes attachés à une entité).
 6. Sélection.
@@ -182,7 +219,7 @@ Du fond vers l’avant :
 
 La couche la plus haute gagne sur une cellule. Entre deux effets de la même
 couche, le plus récent gagne. Un effet ponctuel passe sous les entités : les
-étincelles d’impact bordent le sprite sans le recouvrir, la mort d’un monstre
+marqueurs d’impact bordent le sprite sans le recouvrir, la mort d’un monstre
 occupe sa dernière position affichée.
 
 ## 6. Temps
@@ -192,7 +229,7 @@ occupe sa dernière position affichée.
 | Symbole reconnu (diagnostic) | 1 200 ms | 900 ms visible, 300 ms d’extinction |
 | Refus (symbole non reconnu, sort indisponible) | 600 ms | 450 ms en `x` `RedLight`, 150 ms en `.` `GrayDark` |
 | Annulation | 300 ms | `.` `GrayDark`, sans `x` |
-| Impact de l’attaque de base | 700 ms | éclair 100 ms, étincelles 100 ms, chiffre 700 ms |
+| Impact de l’attaque de base | 700 ms | éclair 100 ms, marqueurs 100 ms, chiffre 700 ms |
 | Flash d’impact | 100 ms | — |
 | Chiffre de dégâts | 700 ms | 350 ms en position basse, 250 ms en position haute, 100 ms d’extinction |
 | Cercle de feu | 1 200 ms | 150 ms d’allumage, 750 ms de flamme, 300 ms d’extinction |
@@ -266,6 +303,7 @@ signatures visuelles mais ne décide pas de leur existence :
 - règles des statuts (durée, cumul, propagation). La brûlure et le gel
   existent sur `feat/spell-progression` ; le guide décrit leur affichage, pas
   leurs règles ;
+- signes des sorts non confirmés (roster en attente de validation) ;
 - boss, récompenses, fusions.
 
 ## 11. Points à valider

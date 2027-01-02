@@ -20,21 +20,21 @@ le joueur regarde, et jamais par la couleur seule.
 
 | Issue | Dans l’arène | Durée | Ligne de statut |
 | --- | --- | --- | --- |
-| Réussite | l’effet du sort (éclair, étincelles et chiffre sur la cible, ou contour de zone en couleur d’élément), puis flash et chiffre sur chaque cible touchée | selon le sort | vert : « \<Sort\> : N cibles » |
+| Réussite | l’effet du sort (éclair, marqueur ou signe du sort et chiffre sur la cible, ou zone dessinée avec le signe du sort), puis flash et chiffre sur chaque cible touchée | selon le sort | vert : « \<Sort\> : N cibles » |
 | Réussite sans effet | contour de zone seul, couleur d’élément, sans intérieur, sans flash ni chiffre | 450 ms | jaune : « \<Sort\> : aucune cible » |
 | Échec | `x` `RedLight` immobile, sur le tracé (geste) ou sur la cellule cliquée (clic), puis `.` `GrayDark` ; aucun trait, aucun contour, aucun chiffre | 600 ms | rouge : raison |
 | Annulation | le tracé s’éteint en `.` `GrayDark` ; pas de `x` | 300 ms | gris : « Geste annule. » |
 
 Un échec ne prend jamais la couleur d’un élément et ne produit ni flash ni
-chiffre. Sans couleur, une réussite se reconnaît aux étincelles, au contour et
-aux chiffres ; un échec au `x` immobile. Les règles de jeu ne changent pas : un
-refus garde la sélection, ne lance rien, ne blesse rien.
+chiffre. Sans couleur, une réussite se reconnaît aux marqueurs ou au signe du
+sort, au contour et aux chiffres ; un échec au `x` immobile. Les règles de jeu
+ne changent pas : un refus garde la sélection, ne lance rien, ne blesse rien.
 
 ### 1.1 Tracé en cours
 
 `*` en `White` (aujourd’hui `Cyan`), du premier point tracé jusqu’à la
 reconnaissance du symbole, 500 ms après le dernier relâchement. Le glyphe ne
-change pas pendant le tracé.
+change pas pendant le tracé. Le `*` du tracé n’est le signe d’aucun sort.
 
 ### 1.2 Symbole reconnu, sort lancé
 
@@ -99,8 +99,8 @@ L’attaque de base n’est pas un sort : elle n’a ni élément, ni couleur
 
 | Temps | Effet |
 | --- | --- |
-| 0–100 ms | éclair : la cible est dessinée en `White` ; en mode sprites, deux étincelles `+` `White` bordent le sprite à mi-hauteur (une à gauche, une à droite) |
-| 100–200 ms | les étincelles s’éteignent en `.` `GrayDark` |
+| 0–100 ms | éclair : la cible est dessinée en `White` ; en mode sprites, deux marqueurs `+` `White` bordent le sprite à mi-hauteur (une à gauche, une à droite) |
+| 100–200 ms | les marqueurs s’éteignent en `.` `GrayDark` |
 | 0–700 ms | chiffre de dégâts : montant réel précédé de `-` ; 350 ms en position basse, 250 ms en position haute, 100 ms en `GrayDark` |
 | cible tuée | mort du monstre à sa dernière position : 100 ms d’éclair, 150 ms en `x` `GrayLight`, 150 ms en `.` `GrayDark` |
 
@@ -130,11 +130,14 @@ t = 350–600 ms                    t = 600–700 ms
 
 Les quatre images montrent le même cadre, avec le monolithe au centre de
 l’arène. À 0–100 ms, la cible est dessinée en `White` (éclair) et deux
-étincelles `+` `White` la bordent à mi-hauteur ; de 100 à 200 ms, elles
+marqueurs `+` `White` la bordent à mi-hauteur ; de 100 à 200 ms, ils
 s’éteignent en `.` `GrayDark`. Le chiffre est en position basse, au-dessus de
 la barre de vie, de 0 à 350 ms ; il monte d’une cellule de 350 à 600 ms, puis
 passe en `GrayDark` de 600 à 700 ms. Le montant affiché est le montant réel ;
 aujourd’hui, « -20 » est écrit en dur.
+
+Le marqueur `+` est neutre : il n’est le signe d’aucun sort et ne recouvre pas
+le cadre.
 
 - **Position du chiffre** : au-dessus de la barre de vie en mode sprites,
   au-dessus du glyphe en mode compact ; pour le monolithe, au-dessus de son
@@ -159,10 +162,13 @@ aujourd’hui. Le contour compte 65 points.
 
 | Temps | Contour | Intérieur |
 | --- | --- | --- |
-| 0–150 ms | `*` `White` | — |
-| 150–900 ms | `^`, alternant `Indexed(208)` et `Indexed(214)` toutes les 125 ms | braises `*` et `.` en `Indexed(208)`, 8 au plus |
-| 900–1050 ms | un point sur deux, `.` et `,` en `Indexed(208)` | — |
+| 0–150 ms | `^` `Indexed(214)` | — |
+| 150–900 ms | `^`, alternant `Indexed(208)` et `Indexed(214)` toutes les 125 ms | braises `^` en `Indexed(208)`, 8 au plus |
+| 900–1050 ms | un point sur deux, `^` en `Indexed(208)` | — |
 | 1050–1200 ms | un point sur deux, `.` et `,` en `GrayDark` | — |
+
+Le signe du cercle de feu est `^` : tout l’effet est dessiné avec ce signe,
+dans la couleur du feu.
 
 Les braises sont fixes : leur position dépend de la cellule, pas d’un tirage
 aléatoire renouvelé à chaque image. Chaque cible touchée reçoit un flash et
@@ -174,30 +180,31 @@ est jaune vif.
 ```
 0–150 ms                        150–900 ms
 +-------------------------------+ +-------------------------------+
-|             * * * * *         | |             ^ ^ ^ ^ ^         |
-|         *               *     | |         ^       .       ^     |
-|       *                   *   | |       ^    *      .       ^   |
-|      *                     *  | |      ^        .            ^  |
-|       *                   *   | |       ^    .      *       ^   |
-|         *               *     | |         ^       .       ^     |
-|             * * * * *         | |             ^ ^ ^ ^ ^         |
+|             ^ ^ ^ ^ ^         | |             ^ ^ ^ ^ ^         |
+|         ^               ^     | |         ^       ^       ^     |
+|       ^                   ^   | |       ^    ^      ^       ^   |
+|      ^                     ^  | |      ^        ^            ^  |
+|       ^                   ^   | |       ^    ^      ^       ^   |
+|         ^               ^     | |         ^       ^       ^     |
+|             ^ ^ ^ ^ ^         | |             ^ ^ ^ ^ ^         |
 +-------------------------------+ +-------------------------------+
 
-900–1200 ms
-+-------------------------------+
-|             .   .   .         |
-|         ,               .     |
-|       .                   ,   |
-|      ,                     .  |
-|       .                   ,   |
-|         .               ,     |
-|             .   .   .         |
-+-------------------------------+
+900–1050 ms                      1050–1200 ms
++-------------------------------+ +-------------------------------+
+|             ^   ^   ^         | |             .   .   .         |
+|         ^               ^     | |         ,               .     |
+|       ^                   ^   | |       .                   ,   |
+|      ^                     ^  | |      ,                     .  |
+|       ^                   ^   | |       .                   ,   |
+|         ^               ^     | |         .               ,     |
+|             ^   ^   ^         | |             .   .   .         |
++-------------------------------+ +-------------------------------+
 ```
 
-Sur `feat/spell-progression` (PR #12) : contour `*` en `Indexed(208)` alternant
-avec `Indexed(214)` toutes les 125 ms pendant 1,2 s, braises en `Indexed(208)` ;
-pas d’allumage ni d’extinction, qui relèvent de T17.
+Aujourd’hui (PR #12) : contour `*` en `Indexed(208)` alternant avec
+`Indexed(214)` toutes les 125 ms pendant 1,2 s, braises en `Indexed(208)` ;
+pas d’allumage ni d’extinction. Le passage au signe `^` et aux trois temps
+relève de T17.
 
 Avec la brûlure de `feat/spell-progression`, chaque cible effectivement brûlée
 porte en plus la marque de brûlure (§6.1) ; cette marque n’est pas encore
@@ -215,27 +222,29 @@ dégâts. Le sort ne touche jamais le monolithe.
 
 | Temps | Contour | Intérieur |
 | --- | --- | --- |
-| 0–150 ms | `*` `BlueLight` | — |
-| 150–900 ms | `/` `\` `_` en `Blue`, alternant avec `BlueLight` toutes les 500 ms | gouttes `o` en `BlueLight`, 6 au plus |
+| 0–150 ms | `o` `BlueLight` | — |
+| 150–900 ms | `o` en `Blue`, alternant avec `BlueLight` toutes les 500 ms | gouttes `o` en `BlueLight`, 6 au plus |
 | 900–1200 ms | un point sur deux, `.` en `GrayLight` | — |
 
-Les glyphes de contour suivent la pente de chaque côté (`/`, `\`, `_`, `|`).
-Chaque monstre touché pour la première fois reçoit un flash et un chiffre
-(§5.1, §5.2) ; les survivants portent la marque de gel (§6.2). Un monstre
-encore gelé qu’on touche à nouveau ne reçoit ni flash ni chiffre : sa marque
-est renouvelée. Avant l’acquisition du sort, le tracé reconnu affiche l’effet
-de refus (§1.5). En mode compact, le contour reste, les gouttes disparaissent.
+Le signe du triangle d’eau est `o` : contour et gouttes sont dessinés avec ce
+signe, dans la couleur de l’eau ; la forme du triangle reste donnée par la
+position des glyphes. Chaque monstre touché pour la première fois reçoit un
+flash et un chiffre (§5.1, §5.2) ; les survivants portent la marque de gel
+(§6.2). Un monstre encore gelé qu’on touche à nouveau ne reçoit ni flash ni
+chiffre : sa marque est renouvelée. Avant l’acquisition du sort, le tracé
+reconnu affiche l’effet de refus (§1.5). En mode compact, le contour reste,
+les gouttes disparaissent.
 
 ```
 0–150 ms                        150–900 ms
 +-------------------------------+ +-------------------------------+
-|               *               | |               /\              |
-|              * *              | |              /  \             |
-|             *   *             | |             / o  \            |
-|            *     *            | |            /   o  \           |
-|           *       *           | |           /  o     \          |
-|          *         *          | |          /     o    \         |
-|         * * * * * * *         | |         /____________\        |
+|               o               | |               oo              |
+|              o o              | |              o  o             |
+|             o   o             | |             o o  o            |
+|            o     o            | |            o   o  o           |
+|           o       o           | |           o  o     o          |
+|          o         o          | |          o     o    o         |
+|         o o o o o o o         | |         oooooooooooooo        |
 +-------------------------------+ +-------------------------------+
 ```
 
@@ -248,6 +257,10 @@ sur fond noir devient noir sur fond rouge) ne s’y substitue que si le Game
 Director valide les attributs. Le flash ne s’ajoute pas à un autre flash sur
 la même entité à moins de 500 ms d’écart ; les clics du joueur sur l’attaque
 de base ne sont pas limités, chaque coup relance l’éclair (§2).
+
+À l’impact d’un sort, son signe apparaît près de la cible (deux cellules à
+x±2, comme les marqueurs de l’attaque de base), dans la couleur de l’élément ;
+pour une fusion, les signes des composants se suivent côte à côte.
 
 ### 5.2 Chiffre de dégâts
 
@@ -262,9 +275,10 @@ monolithe, au-dessus de son sprite. Position haute : une cellule plus haut.
 | 600–700 ms | haute | `GrayDark` |
 
 `White` sur un monstre, `RedLight` sur le monolithe. L’extinction se fait par
-la couleur, sans attribut. Un seul chiffre par entité et par tranche de 500 ms,
-sauf pour les clics du joueur sur l’attaque de base : chaque coup remplace le
-chiffre en cours (§2).
+la couleur, sans attribut. Le `GrayDark` évite la collision avec le bord de
+l’arène (`-` en `GrayLight`). Un seul chiffre par entité et par tranche de
+500 ms, sauf pour les clics du joueur sur l’attaque de base : chaque coup
+remplace le chiffre en cours (§2).
 
 ### 5.3 Mort d’un monstre
 
@@ -330,9 +344,9 @@ Décision du Game Director du 29 décembre 2026 : l’affichage minimal est vali
 validé.
 
 - **Marque** : `^` en `Indexed(208)`, alternant avec `Indexed(214)` toutes les
-  250 ms, pendant toute la durée.
+  250 ms, pendant toute la durée. La marque reprend le signe du feu.
 - **Pulsation** : flash de 100 ms et chiffre du montant réel (§5.2).
-- **Propagation** : une étincelle `*` `Indexed(208)` va du monstre source à
+- **Propagation** : une étincelle `^` `Indexed(208)` va du monstre source à
   chaque monstre nouvellement embrasé, en 150 ms, puis flash sur le
   destinataire. La distance étant courte, l’étincelle ne fait qu’une ou deux
   cellules.
@@ -357,10 +371,9 @@ partir de la vague 4.
 En cours sur `feat/spell-progression` (874dd1a) : 50 % de la vitesse pendant
 2 s, sans cumul ; toucher à nouveau un monstre gelé renouvelle les 2 s.
 
-- **Marque** : `*` en `BlueLight` pendant 2 s, `Blue` sur les 500 dernières
-  millisecondes. Le glyphe `*` est la seule forme ASCII qui évoque la glace ;
-  en marque d’état, à droite de la barre de vie, il ne se confond pas avec
-  les étincelles des effets.
+- **Marque** : `~` en `BlueLight` pendant 2 s, `Blue` sur les 500 dernières
+  millisecondes. Le glyphe `~` n’est le signe d’aucun sort confirmé ; à revoir
+  avec le roster.
 
 Aujourd’hui, le gel n’a aucun affichage.
 
@@ -392,20 +405,22 @@ statuts existeront.
 
 ## 7. Grimoire
 
-L’aperçu d’un sort (21 × 7 en `*`) prend la couleur de son élément :
-`Indexed(208)` pour le feu, `Blue` pour l’eau. L’attaque de base n’est pas un
-sort : elle n’a pas d’aperçu au grimoire.
+L’aperçu d’un sort est dessiné avec son signe, dans la couleur de son élément.
+Pour une fusion, il alterne les signes des composants. L’attaque de base n’est
+pas un sort : elle n’a pas d’aperçu au grimoire. Aujourd’hui (PR #31), l’aperçu
+est encore dessiné en `*`, dans la couleur de l’élément.
 
 ## 8. Lexique des glyphes
 
 | Glyphe | Sens |
 | --- | --- |
-| `*` | étincelle, tracé ; glace en marque d’état |
-| `+` | étincelle d’impact de l’attaque de base |
-| `^` | flamme, brûlure |
-| `o` | goutte |
-| `.` `,` | braise, extinction |
-| `-` `_` `/` `\` `\|` | traits : contours |
+| `*` | tracé du geste |
+| `^` | signe du cercle de feu, brûlure |
+| `o` | signe du triangle d’eau, goutte |
+| `+` | marqueur de l’attaque de base, coin du cadre |
+| `~` | marque de gel (proposée, à valider) |
+| `.` `,` | extinction |
+| `-` `_` `/` `\` `\|` | traits : bord d’arène |
 | `x` | refus, mort |
-| `#` | bloc : monolithe, terre |
+| `#` | bloc : monolithe |
 | chiffres | dégâts |
