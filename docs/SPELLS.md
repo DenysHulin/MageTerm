@@ -151,8 +151,11 @@ Entrer après le lancement ne le déclenche pas.
 
 **Réglages techniques du prototype.** Tracer un seul trait d’au moins
 quatre points. L’écart latéral à la droite de chaque côté ne doit pas
-dépasser 8 % de L. Cette tolérance ne modifie ni les deux seuils validés
-ni la zone de ciblage. En cas d’ambiguïté, le triangle fermé valide a
+dépasser 8 % de L, ou une demi-diagonale de cellule si elle est plus grande.
+Les positions étant arrondies aux cellules, chaque coin peut être déplacé de
+0,35 cellule pour ce seul contrôle, si la hauteur atteint 25 % de L et si
+quatre points du tracé n’enferment pas plus de 11 % d’aire en plus que trois. Ces
+tolérances ne modifient ni les deux seuils validés ni la zone de ciblage. En cas d’ambiguïté, le triangle fermé valide a
 priorité uniquement sur le trait, avant le contrôle de disponibilité.
 
 **Critères de validation**
