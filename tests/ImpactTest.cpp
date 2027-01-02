@@ -82,7 +82,7 @@ TEST(Impact, SpritesShowFlashSparksAndRisingNumberAtFixedInstants)
 
     f.view.onUpdate(0.1f); // 150 ms
     output = render(f.view, sprites);
-    EXPECT_EQ(color(output, {p.x - 2, p.y - 1}), ftxui::Color::Yellow);
+    EXPECT_EQ(color(output, {p.x - 2, p.y - 1}), ftxui::Color::Red);
     for (const int dx : {-2, 2})
     {
         EXPECT_EQ(output.PixelAt(p.x + dx, p.y).character, ".");

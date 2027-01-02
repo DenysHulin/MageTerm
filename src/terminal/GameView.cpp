@@ -439,7 +439,7 @@ namespace Terminal
         if (persistenceProblem())
             textAt(3, "Progression non enregistree ; fichier existant conserve.", Color::Yellow);
 
-        drawRect(screen, arena);
+        drawRect(screen, arena, Color::GrayLight);
         if (m_trace && m_trace->embers && !m_compact && !m_input.hasGesture())
         {
             // Fixed embers below the entities: positions depend on the cell only, 8 at most.
@@ -472,7 +472,8 @@ namespace Terminal
                 continue;
             const auto position = displayedCenter(*monster);
             const bool selected = monster.get() == m_game.getSelectedMonster();
-            const auto color = isFlashing(*monster) ? Color::White : selected ? Color::Yellow : Color::Red;
+            // Selection is the yellow frame or brackets only: the monster itself stays red.
+            const auto color = isFlashing(*monster) ? Color::White : Color::Red;
             if (m_compact)
             {
                 drawChar(screen, position, 'm', color);
@@ -512,7 +513,7 @@ namespace Terminal
             }
         };
         if (m_input.hasGesture())
-            drawTrace(m_input.drawing(), '*', Color::Cyan);
+            drawTrace(m_input.drawing(), '*', Color::White);
         else if (m_trace)
         {
             const bool fading = m_trace->age >= m_trace->fadeAt;

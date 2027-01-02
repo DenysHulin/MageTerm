@@ -75,6 +75,11 @@ namespace Terminal
                     maxY > minY ? 4.f * m_cellAspect / (maxY - minY) : 1e6f);
                 const Rect preview{{panel.position.x + 36, panel.position.y + 7}, {21, 7}};
                 drawRect(screen, preview);
+                // docs/EFFECTS.md 7: the preview takes the color of the spell's element.
+                const auto type = spell.circleDamage ? spell.circleDamage->damage.type : Core::Damage::Normal;
+                const Color element = type == Core::Damage::Fire ? Color(Color::DarkOrange)
+                    : type == Core::Damage::Water || spell.id == "water.triangle" ? Color(Color::Blue)
+                    : Color(Color::White);
                 const auto project = [&](Input::Point p)
                 {
                     return Position{preview.position.x + 10 + int(std::lround((p.x - (minX + maxX) / 2) * scale)),
@@ -82,8 +87,8 @@ namespace Terminal
                 };
                 for (const auto& stroke : drawing)
                     for (std::size_t i = 0; i < stroke.size(); ++i)
-                        if (i == 0) drawChar(screen, project(stroke[i]), '*', Color::Yellow);
-                        else drawLine(screen, project(stroke[i - 1]), project(stroke[i]), '*', Color::Yellow);
+                        if (i == 0) drawChar(screen, project(stroke[i]), '*', element);
+                        else drawLine(screen, project(stroke[i - 1]), project(stroke[i]), '*', element);
             }
             if (spell.circleDamage)
             {
