@@ -6,14 +6,18 @@
 
 Décisions validées par le Game Director le 28 décembre 2026 :
 
-1. Pas de mage sur le plateau. Le sort de base ne part d’aucune direction : le
-   trait parti du monolithe est supprimé ; le sort se manifeste par un petit
+1. Pas de mage sur le plateau. L’attaque de base ne part d’aucune direction : le
+   trait parti du monolithe est supprimé ; l’attaque se manifeste par un petit
    effet d’impact sur le monstre touché.
 2. Chaque tentative de sort montre son issue dans l’arène : réussite, réussite
    sans effet, échec, annulation.
 
 Ces deux décisions sont appliquées dans les sections concernées ; le reste du
 document demeure une proposition à valider.
+
+Décision du 2 janvier 2027 : l’attaque déclenchée au clic est l’« attaque de
+base » ; elle ne fait pas partie du roster des sorts et n’a ni élément ni
+couleur élémentaire.
 
 Ce document fixe le cadre commun des effets visuels de MageTerm : ce qui est
 autorisé, ce qui est interdit, quelle couleur signifie quoi, dans quel ordre
@@ -188,7 +192,7 @@ occupe sa dernière position affichée.
 | Symbole reconnu (diagnostic) | 1 200 ms | 900 ms visible, 300 ms d’extinction |
 | Refus (symbole non reconnu, sort indisponible) | 600 ms | 450 ms en `x` `RedLight`, 150 ms en `.` `GrayDark` |
 | Annulation | 300 ms | `.` `GrayDark`, sans `x` |
-| Impact du sort de base | 700 ms | éclair 100 ms, étincelles 100 ms, chiffre 700 ms |
+| Impact de l’attaque de base | 700 ms | éclair 100 ms, étincelles 100 ms, chiffre 700 ms |
 | Flash d’impact | 100 ms | — |
 | Chiffre de dégâts | 700 ms | 350 ms en position basse, 250 ms en position haute, 100 ms d’extinction |
 | Cercle de feu | 1 200 ms | 150 ms d’allumage, 750 ms de flamme, 300 ms d’extinction |
@@ -203,7 +207,7 @@ occupe sa dernière position affichée.
 Un même effet ne se déclenche pas deux fois sur la même entité à moins de
 500 ms d’écart (chiffre, flash, alerte du cadre). Cette limite évite le
 clignotement quand plusieurs monstres attaquent le monolithe. Les clics du
-joueur sur le sort de base ne sont pas limités : chaque coup relance l’éclair
+joueur sur l’attaque de base ne sont pas limités : chaque coup relance l’éclair
 et remplace le chiffre en cours (`EFFECTS.md` §2).
 
 ## 7. Confort et accessibilité
